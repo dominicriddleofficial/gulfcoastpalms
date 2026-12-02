@@ -1,5 +1,5 @@
 import { createContext, createElement, useContext, useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useBusinessContext } from "@/contexts/BusinessContext";
 import type { User } from "@supabase/supabase-js";
@@ -9,6 +9,26 @@ import {
   setOfflineMode,
   isOfflineMode,
 } from "@/lib/offlineMode";
+import {
+  type RecoveryResult,
+  classifyCheckError,
+  withTimeout,
+  saveReturnPath,
+  readReturnPath,
+  clearReturnPath,
+  hasCrewIntent,
+  resolveRecoveryRoute,
+} from "@/lib/platformRecovery";
+
+export type { RecoveryResult } from "@/lib/platformRecovery";
+
+export interface RecoveryStatus {
+  /** A live connection check (manual or automatic) is running. */
+  checking: boolean;
+  /** Outcome of the most recent finished check, null before any. */
+  result: RecoveryResult | null;
+  at: number;
+}
 
 export interface BusinessAccess {
   id: string;
@@ -51,8 +71,13 @@ export interface PlatformAuthState {
   signOut: () => Promise<void>;
   /** True when running read-only from the local mirror (auth unreachable). */
   offlineMode: boolean;
-  /** Re-attempt auth. Resolves true when live mode was restored. */
-  retryConnection: () => Promise<boolean>;
+  /**
+   * Re-attempt auth against the server. Resolves "online" only after the
+   * session AND workspace access were verified live. Manual and automatic
+   * retries share one in-flight check.
+   */
+  retryConnection: () => Promise<RecoveryResult>;
+  recovery: RecoveryStatus;
 }
 
 const PlatformAuthContext = createContext<PlatformAuthState | null>(null);
@@ -200,8 +225,15 @@ function usePlatformAuthState(): PlatformAuthState {
     hydrated?.businessAccess ?? [],
   );
   const [offlineMode, setOfflineModeState] = useState(false);
+  const offlineModeRef = useRef(false);
+  const loadGenRef = useRef(0);
+  const retryInFlightRef = useRef<Promise<RecoveryResult> | null>(null);
+  const [recovery, setRecovery] = useState<RecoveryStatus>({ checking: false, result: null, at: 0 });
   const { selectedBusinessId, setSelectedBusinessId } = useBusinessContext();
   const navigate = useNavigate();
+  const location = useLocation();
+  const locationRef = useRef(location);
+  locationRef.current = location;
   const hadSessionRef = useRef(hydrated !== null);
   const initialSessionLoadedRef = useRef(hydrated !== null);
   const isAdminRef = useRef(hydrated?.isAdmin ?? false);
@@ -228,6 +260,7 @@ function usePlatformAuthState(): PlatformAuthState {
   }, []);
 
   const exitOfflineMode = useCallback(() => {
+    offlineModeRef.current = false;
     setOfflineMode(false);
     setOfflineModeState(false);
   }, []);
@@ -251,20 +284,28 @@ function usePlatformAuthState(): PlatformAuthState {
     if (!selectedBusinessIdRef.current) {
       setSelectedBusinessIdRef.current(businessId);
     }
+    offlineModeRef.current = true;
     setOfflineMode(true, savedAt);
     setOfflineModeState(true);
     setLoading(false);
     setInitialSessionChecked(true);
     // Land the user somewhere the cached mirror can actually serve: the
     // crew/owner schedule. Dashboard KPIs need live queries.
-    const path = typeof window !== "undefined" ? window.location.pathname : "";
+    // Remember where they were heading so recovery can bring them back.
+    const path = locationRef.current.pathname;
     if (path === "/platform" || path === "/platform/login") {
-      navigate("/platform/crew", { replace: true });
+      if (path === "/platform") saveReturnPath(path + locationRef.current.search);
+      navigate("/platform/crew", { replace: true, state: { offlineFallback: true } });
     }
     return true;
   }, [navigate]);
 
-  const loadPlatformAccess = useCallback(async (user: User, isCancelled: () => boolean) => {
+  const loadPlatformAccess = useCallback(async (user: User, isCancelledOuter: () => boolean): Promise<RecoveryResult> => {
+    // Overlapping loads (late INITIAL_SESSION + SIGNED_IN + retry): only the
+    // newest one may write state.
+    const gen = ++loadGenRef.current;
+    const isCancelled = () => isCancelledOuter() || gen !== loadGenRef.current;
+    const wasOffline = offlineModeRef.current;
     // Don't flip back to loading=true if we already hydrated real data —
     // that would re-show the loading gate during background revalidation.
     if (userIdRef.current !== user.id) setLoading(true);
@@ -276,10 +317,10 @@ function usePlatformAuthState(): PlatformAuthState {
       // Step 4 (businesses + business_settings) still runs after because it
       // depends on the business ids returned by step 3.
       const [
-        { data: workspaces },
-        { data: roles },
-        { data: access },
-      ] = await Promise.all([
+        { data: workspaces, error: workspacesError },
+        { data: roles, error: rolesError },
+        { data: access, error: accessError },
+      ] = await withTimeout(Promise.all([
         supabase
           .from("workspaces")
           .select("id")
@@ -300,20 +341,25 @@ function usePlatformAuthState(): PlatformAuthState {
           `)
           .eq("user_id", user.id)
           .eq("active_status", "active"),
-      ]);
-      if (isCancelled()) return;
+      ]));
+      if (isCancelled()) return "offline";
+      // Never read a failed lookup as "no access" — that is an outage or an
+      // expired session, handled below.
+      const lookupError = workspacesError || rolesError || accessError;
+      if (lookupError) throw lookupError;
 
       const owner = !!(workspaces && workspaces.length > 0);
       const isAdmin = roles?.some(r => r.role === "admin") || false;
 
-      const { data: climber, error: climberError } = await supabase.rpc("climber_session");
-      if (isCancelled()) return;
+      const { data: climber, error: climberError } = await withTimeout(supabase.rpc("climber_session"));
+      if (isCancelled()) return "offline";
       if (climberError) throw climberError;
       if (!climberError && climber && typeof climber === "object" && !Array.isArray(climber)) {
         const c = climber as { business_id?: string; active?: boolean; name?: string; shortcode?: string };
         setUserId(user.id); setUserEmail(user.email ?? ""); setIsOwner(false); isAdminRef.current = false;
         clearAllSnapshots();
-        if (!c.active || !c.business_id) { setBusinessAccess([]); setAccessDenied(true); setLoading(false); return; }
+        exitOfflineMode();
+        if (!c.active || !c.business_id) { setBusinessAccess([]); setAccessDenied(true); setLoading(false); return "no-access"; }
         const entry: BusinessAccess = { id: "", business_id: c.business_id, role_name: "arborist_only", default_business: true,
           can_view_all_business_data: false, can_manage_leads: false, can_manage_quotes: false, can_manage_jobs: false,
           can_manage_schedule: false, can_manage_invoices: false, can_manage_payments: false, can_manage_communications: false,
@@ -321,8 +367,8 @@ function usePlatformAuthState(): PlatformAuthState {
           business: { id: c.business_id, public_brand_name: c.name ?? "Gulf Coast Palms", shortcode: "GCP", logo_url: null } };
         setBusinessAccess([entry]); setSelectedBusinessIdRef.current(c.business_id); setAccessDenied(false); setLoading(false);
         try { window.localStorage.removeItem(snapshotKey(user.id)); } catch { /* no offline CRM snapshot for climbers */ }
-        if (!window.location.pathname.match(/^\/platform\/(arborist-quotes|climber-account)$/)) navigate("/platform/arborist-quotes", { replace: true });
-        return;
+        if (!locationRef.current.pathname.match(/^\/platform\/(arborist-quotes|climber-account)$/)) navigate("/platform/arborist-quotes", { replace: true });
+        return "online";
       }
 
     if (!owner && !isAdmin && (!access || access.length === 0)) {
@@ -335,7 +381,8 @@ function usePlatformAuthState(): PlatformAuthState {
       isAdminRef.current = false;
       // No platform access — drop any stale snapshot for this user.
       try { window.localStorage.removeItem(snapshotKey(user.id)); } catch { /* ignore */ }
-      return;
+      exitOfflineMode();
+      return "no-access";
     }
 
     // Step 4: businesses + business_settings. They only depend on the
@@ -386,8 +433,9 @@ function usePlatformAuthState(): PlatformAuthState {
         .select("business_id, default_business_color") as unknown as Promise<{ data: Settings[] | null }>;
     }
 
-    const { data: businesses } = await businessesPromise;
-    if (isCancelled()) return;
+    const { data: businesses, error: businessesError } = (await withTimeout(businessesPromise)) as { data: Biz[] | null; error?: unknown };
+    if (isCancelled()) return "offline";
+    if (businessesError) throw businessesError;
 
     const bizMap = new Map((businesses || []).map((b) => [b.id, b]));
     const enrichedAccess: BusinessAccess[] =
@@ -437,6 +485,20 @@ function usePlatformAuthState(): PlatformAuthState {
     }
 
       setLoading(false);
+      // Session and workspace access are now verified live — only here may
+      // the app leave offline read-only mode.
+      exitOfflineMode();
+
+      const path = locationRef.current.pathname;
+      const target = resolveRecoveryRoute({
+        path,
+        isOwner: owner || isAdmin,
+        returnTo: readReturnPath(),
+        recoveredFromOffline: wasOffline,
+        crewIntent: hasCrewIntent(),
+      });
+      clearReturnPath();
+      if (target && target !== path) navigate(target, { replace: true });
 
       // Persist the colorless snapshot immediately so the next cold start
       // has hydratable shell state even if business_settings is still in flight.
@@ -474,16 +536,25 @@ function usePlatformAuthState(): PlatformAuthState {
           selectedBusinessId: selectedBusinessIdRef.current,
         });
       }).catch(() => { /* non-critical — colors stay undefined */ });
+      return "online";
     } catch (error) {
-      if (isCancelled()) return;
+      if (isCancelled()) return classifyCheckError(error);
       if (import.meta.env.DEV) {
         console.error("[usePlatformAuth] Failed to load platform access:", error);
       }
+      const kind = classifyCheckError(error);
+      // Already read-only: stay there (caches kept), report the reason.
+      if (offlineModeRef.current) { setLoading(false); return kind; }
+      // Outage or expired token: prefer the truthful read-only copy.
+      const entered = await tryEnterOfflineMode();
+      if (isCancelled()) return kind;
+      if (entered) return kind;
       clearAuthState();
-      setAccessDenied(true);
       setLoading(false);
+      if (kind === "expired") navigate("/platform/login?reauth=1", { replace: true });
+      return kind;
     }
-  }, [clearAuthState, navigate]);
+  }, [clearAuthState, navigate, exitOfflineMode, tryEnterOfflineMode]);
 
   useEffect(() => {
     let cancelled = false;
@@ -523,9 +594,12 @@ function usePlatformAuthState(): PlatformAuthState {
       }
     };
 
+    // Slow auth is NOT a decision: the timer only unblocks the UI. A late
+    // INITIAL_SESSION is still handled (initialHandled stays false) and
+    // recovers the app to live mode.
+    let lateLoginTimer: number | undefined;
     const hardStopTimer = window.setTimeout(() => {
       if (cancelled || initialHandled) return;
-      initialHandled = true;
       initialSessionLoadedRef.current = true;
       setInitialSessionChecked(true);
       // Snapshot-aware: if we hydrated from a valid snapshot, the user had a
@@ -537,10 +611,17 @@ function usePlatformAuthState(): PlatformAuthState {
       }
       // Auth timed out with no hydratable session — offline copy or login.
       void tryEnterOfflineMode().then((entered) => {
-        if (cancelled || entered) return;
-        clearAuthState();
-        setLoading(false);
-        navigate("/platform/login", { replace: true });
+        if (cancelled || entered || initialHandled) return;
+        const toLogin = () => {
+          if (cancelled || initialHandled) return;
+          initialHandled = true;
+          clearAuthState();
+          setLoading(false);
+          navigate("/platform/login", { replace: true });
+        };
+        // A stored session may still be refreshing — give it longer.
+        if (readPersistedSupabaseSession()) lateLoginTimer = window.setTimeout(toLogin, 7500);
+        else toLogin();
       });
     }, 2500);
 
@@ -605,6 +686,7 @@ function usePlatformAuthState(): PlatformAuthState {
       cancelled = true;
       window.clearTimeout(hardStopTimer);
       window.clearTimeout(fallbackTimer);
+      if (lateLoginTimer !== undefined) window.clearTimeout(lateLoginTimer);
       subscription.unsubscribe();
     };
   }, [clearAuthState, loadPlatformAccess, navigate, hydrated]);
@@ -613,37 +695,60 @@ function usePlatformAuthState(): PlatformAuthState {
    * Re-attempt auth. Used by the offline banner's Retry button and by the
    * background recovery poll. Returns true when live mode was restored.
    */
-  const retryConnection = useCallback(async (): Promise<boolean> => {
-    try {
-      const { data, error } = await supabase.auth.getSession();
-      const user = data?.session?.user ?? null;
-      if (error || !user) {
-        // Still down — try one explicit refresh before giving up.
-        const refreshed = await supabase.auth.refreshSession();
-        const rUser = refreshed.data?.session?.user ?? null;
-        if (refreshed.error || !rUser) return false;
-        exitOfflineMode();
-        await loadPlatformAccess(rUser, () => false);
-        return true;
+  const retryConnection = useCallback((): Promise<RecoveryResult> => {
+    if (retryInFlightRef.current) return retryInFlightRef.current;
+    setRecovery((r) => ({ ...r, checking: true }));
+    const run = async (): Promise<RecoveryResult> => {
+      try {
+        // getUser() asks the server, unlike getSession() which reads storage.
+        let user: User | null = null;
+        try {
+          const res = await withTimeout(supabase.auth.getUser());
+          if (res.error) throw res.error;
+          user = res.data.user;
+          if (!user) throw Object.assign(new Error("no session"), { name: "AuthSessionMissingError" });
+        } catch (err) {
+          const kind = classifyCheckError(err);
+          if (kind !== "expired") return kind;
+          // Server reachable but token refused — try one refresh.
+          try {
+            const refreshed = await withTimeout(supabase.auth.refreshSession());
+            if (refreshed.error || !refreshed.data.session?.user) {
+              return refreshed.error ? classifyCheckError(refreshed.error) : "expired";
+            }
+            user = refreshed.data.session.user;
+          } catch (refreshErr) {
+            return classifyCheckError(refreshErr);
+          }
+        }
+        return await loadPlatformAccess(user, () => false);
+      } catch (err) {
+        return classifyCheckError(err);
       }
-      exitOfflineMode();
-      await loadPlatformAccess(user, () => false);
-      return true;
-    } catch {
-      return false;
-    }
-  }, [exitOfflineMode, loadPlatformAccess]);
+    };
+    const p = run().then((result) => {
+      retryInFlightRef.current = null;
+      setRecovery({ checking: false, result, at: Date.now() });
+      return result;
+    });
+    retryInFlightRef.current = p;
+    return p;
+  }, [loadPlatformAccess]);
 
-  // Background recovery poll: while offline, re-check auth every 30s and
-  // switch back to live automatically the moment it succeeds.
+  // Background recovery while offline: every 30s, when the device comes
+  // back online and when the app returns to the foreground. Shares the
+  // manual retry's in-flight check.
   useEffect(() => {
     if (!offlineMode) return;
     const id = window.setInterval(() => { void retryConnection(); }, 30_000);
     const onOnline = () => { void retryConnection(); };
+    const onVisible = () => { if (document.visibilityState === "visible") void retryConnection(); };
     window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.clearInterval(id);
       window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [offlineMode, retryConnection]);
 
@@ -656,6 +761,7 @@ function usePlatformAuthState(): PlatformAuthState {
   const signOut = async () => {
     explicitSignOut = true;
     exitOfflineMode();
+    clearReturnPath();
     await supabase.auth.signOut();
     // Belt and braces: an explicit sign-out always destroys the offline copy,
     // even if the SIGNED_OUT event never arrives (e.g. auth is down).
@@ -682,6 +788,7 @@ function usePlatformAuthState(): PlatformAuthState {
     signOut,
     offlineMode,
     retryConnection,
+    recovery,
   };
 }
 
@@ -706,6 +813,7 @@ export function usePlatformAuth() {
     selectedBusiness: null,
     signOut: async () => undefined,
     offlineMode: isOfflineMode(),
-    retryConnection: async () => false,
+    retryConnection: async () => "offline" as RecoveryResult,
+    recovery: { checking: false, result: null, at: 0 },
   };
 }

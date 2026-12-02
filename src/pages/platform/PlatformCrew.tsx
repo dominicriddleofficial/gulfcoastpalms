@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { markCrewIntent } from "@/lib/platformRecovery";
+import { useOfflineMode } from "@/hooks/useOfflineMode";
 import { format, startOfToday, addDays, isToday, isTomorrow, isWithinInterval } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlatformAuth } from "@/hooks/usePlatformAuth";
@@ -147,6 +149,14 @@ function mirrorToCrewJob(j: MirrorScheduleJob, businessId: string): CrewJob {
 
 export default function PlatformCrew() {
   const auth = usePlatformAuth();
+  const location = useLocation();
+  const { offline: crewOffline } = useOfflineMode();
+  // Arriving here through in-app navigation is a deliberate choice of the
+  // crew view; an outage fallback or a cold reopen is not.
+  const offlineFallback = (location.state as { offlineFallback?: boolean } | null)?.offlineFallback === true;
+  useEffect(() => {
+    if (location.key !== "default" && !offlineFallback) markCrewIntent();
+  }, [location.key, offlineFallback]);
   const { userId, role, isLoading: roleLoading } = useUserRole();
   const [tab, setTab] = useState<Tab>("today");
   const [jobs, setJobs] = useState<CrewJob[]>([]);
@@ -559,6 +569,9 @@ export default function PlatformCrew() {
         </div>
         <div className="px-4 pb-1.5">
           <LastSyncedLabel />
+          {auth.isOwner && !crewOffline && (
+            <Link to="/platform" className="ml-3 inline-flex items-center min-h-11 text-sm font-medium text-primary">Dashboard</Link>
+          )}
           {auth.businesses.find(b => b.id === businessId)?.shortcode.toUpperCase() === "GCP" && <Link to="/platform/arborist-quotes" className="inline-flex items-center gap-2 min-h-11 text-sm font-medium text-primary"><Camera className="h-4 w-4" />Arborist Quotes</Link>}
         </div>
 

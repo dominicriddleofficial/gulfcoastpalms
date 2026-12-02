@@ -32,6 +32,9 @@ export default function PlatformLogin() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const nextPath = safeNext(searchParams.get("next"));
+  // Sent here because the server refused an expired sign-in: show the form
+  // rather than bouncing straight back on the stale stored session.
+  const reauth = searchParams.get("reauth") === "1";
   const { toast } = useToast();
 
   // If a remembered session exists, skip the login screen.
@@ -56,7 +59,7 @@ export default function PlatformLogin() {
       if (event === "INITIAL_SESSION") {
         initialSessionLoaded = true;
         hadSession = !!session;
-        if (session) {
+        if (session && !reauth) {
           navigate(nextPath, { replace: true });
         } else {
           setCheckingSession(false);
@@ -82,7 +85,7 @@ export default function PlatformLogin() {
       window.clearTimeout(fallbackTimer);
       subscription.unsubscribe();
     };
-  }, [navigate, nextPath]);
+  }, [navigate, nextPath, reauth]);
 
   // Detect whether an offline copy is available on this device.
   useEffect(() => {
