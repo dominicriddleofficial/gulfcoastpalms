@@ -1,3 +1,4 @@
+import { markCrewIntent } from "@/lib/platformRecovery";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlatformAuth } from "@/hooks/usePlatformAuth";
@@ -116,6 +117,7 @@ export default function OperationsSection() {
           value={crewWorkload.data ?? 0}
           loading={crewWorkload.isPending}
           to="/platform/crew"
+          onNavigate={() => markCrewIntent(userId)}
           hint="open assignments"
         />
         <MetricTile

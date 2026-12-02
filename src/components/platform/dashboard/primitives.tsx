@@ -34,7 +34,9 @@ export function MetricTile({
   intent = "neutral",
   hint,
   loading,
+  onNavigate,
 }: {
+  onNavigate?: () => void;
   label: string;
   value: string | number;
   to?: string;
@@ -61,7 +63,7 @@ export function MetricTile({
 
   if (!to) return inner;
   return (
-    <Link to={to} className="block rounded-xl">
+    <Link to={to} onClick={onNavigate} className="block rounded-xl">
       {inner}
     </Link>
   );

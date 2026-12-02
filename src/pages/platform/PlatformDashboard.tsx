@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { startOfWeek, endOfWeek, format } from "date-fns";
 import PlatformLayout from "@/components/platform/PlatformLayout";
 import { usePlatformAuth } from "@/hooks/usePlatformAuth";
+import { clearCrewIntent } from "@/lib/platformRecovery";
 import { prefetchDashboardScheduledJobs } from "@/hooks/useDashboardScheduledJobs";
 import { CalendarDays } from "lucide-react";
 import TodaySection from "@/components/platform/dashboard/TodaySection";
@@ -27,6 +28,8 @@ function ScheduledValueChartSkeleton() {
 }
 
 export default function PlatformDashboard() {
+  // Reaching the dashboard ends any earlier deliberate crew choice.
+  useEffect(() => { clearCrewIntent(); }, []);
   const { selectedBusinessId, businesses } = usePlatformAuth();
   const qc = useQueryClient();
 

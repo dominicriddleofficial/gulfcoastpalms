@@ -17,6 +17,7 @@ import {
   readReturnPath,
   clearReturnPath,
   hasCrewIntent,
+  clearCrewIntent,
   resolveRecoveryRoute,
 } from "@/lib/platformRecovery";
 
@@ -227,6 +228,10 @@ function usePlatformAuthState(): PlatformAuthState {
   const [offlineMode, setOfflineModeState] = useState(false);
   const offlineModeRef = useRef(false);
   const loadGenRef = useRef(0);
+  // Bumped on every decisive auth change (live success, sign-out, account
+  // switch, unmount). Slow offline-eligibility checks and retries started
+  // under an older epoch must never write state afterwards.
+  const authEpochRef = useRef(0);
   const retryInFlightRef = useRef<Promise<RecoveryResult> | null>(null);
   const [recovery, setRecovery] = useState<RecoveryStatus>({ checking: false, result: null, at: 0 });
   const { selectedBusinessId, setSelectedBusinessId } = useBusinessContext();
@@ -272,7 +277,9 @@ function usePlatformAuthState(): PlatformAuthState {
    * entered — callers then fall through to the normal login redirect.
    */
   const tryEnterOfflineMode = useCallback(async (): Promise<boolean> => {
+    const epoch = authEpochRef.current;
     const eligible = await checkOfflineEligibility();
+    if (epoch !== authEpochRef.current) return false;
     if (!eligible) return false;
     const { snapshot, businessId, savedAt } = eligible;
     setUserId(snapshot.userId);
@@ -485,6 +492,7 @@ function usePlatformAuthState(): PlatformAuthState {
     }
 
       setLoading(false);
+      authEpochRef.current++;
       // Session and workspace access are now verified live — only here may
       // the app leave offline read-only mode.
       exitOfflineMode();
@@ -495,7 +503,7 @@ function usePlatformAuthState(): PlatformAuthState {
         isOwner: owner || isAdmin,
         returnTo: readReturnPath(),
         recoveredFromOffline: wasOffline,
-        crewIntent: hasCrewIntent(),
+        crewIntent: hasCrewIntent(user.id),
       });
       clearReturnPath();
       if (target && target !== path) navigate(target, { replace: true });
@@ -573,6 +581,9 @@ function usePlatformAuthState(): PlatformAuthState {
         // the real fetch lands — never let a stale snapshot survive a
         // user switch.
         if (hydrated && hydrated.userId !== user.id) {
+          authEpochRef.current++;
+          clearCrewIntent();
+          clearReturnPath();
           clearAllSnapshots();
           clearAuthState();
         }
@@ -637,7 +648,12 @@ function usePlatformAuthState(): PlatformAuthState {
         hadSessionRef.current = true;
         setInitialSessionChecked(true);
         // Different user signed in — drop any other user's snapshot.
-        if (userIdRef.current && userIdRef.current !== session.user.id) clearAllSnapshots();
+        if (userIdRef.current && userIdRef.current !== session.user.id) {
+          authEpochRef.current++;
+          clearCrewIntent();
+          clearReturnPath();
+          clearAllSnapshots();
+        }
         void loadPlatformAccess(session.user, () => cancelled);
         return;
       }
@@ -650,6 +666,8 @@ function usePlatformAuthState(): PlatformAuthState {
           // Explicit sign-out: destroy the snapshot AND the mirror so this
           // device can never re-enter offline mode.
           explicitSignOut = false;
+          authEpochRef.current++;
+          clearCrewIntent();
           clearAllSnapshots();
           clearAuthState();
           setLoading(false);
@@ -684,6 +702,7 @@ function usePlatformAuthState(): PlatformAuthState {
 
     return () => {
       cancelled = true;
+      authEpochRef.current++;
       window.clearTimeout(hardStopTimer);
       window.clearTimeout(fallbackTimer);
       if (lateLoginTimer !== undefined) window.clearTimeout(lateLoginTimer);
@@ -698,6 +717,8 @@ function usePlatformAuthState(): PlatformAuthState {
   const retryConnection = useCallback((): Promise<RecoveryResult> => {
     if (retryInFlightRef.current) return retryInFlightRef.current;
     setRecovery((r) => ({ ...r, checking: true }));
+    const epoch = authEpochRef.current;
+    const stale = () => epoch !== authEpochRef.current;
     const run = async (): Promise<RecoveryResult> => {
       try {
         // getUser() asks the server, unlike getSession() which reads storage.
@@ -721,14 +742,18 @@ function usePlatformAuthState(): PlatformAuthState {
             return classifyCheckError(refreshErr);
           }
         }
-        return await loadPlatformAccess(user, () => false);
+        // A newer success, sign-out, account switch or unmount happened
+        // while this check was in flight — don't let it override that.
+        if (stale()) return "offline";
+        return await loadPlatformAccess(user, stale);
       } catch (err) {
         return classifyCheckError(err);
       }
     };
     const p = run().then((result) => {
-      retryInFlightRef.current = null;
-      setRecovery({ checking: false, result, at: Date.now() });
+      if (retryInFlightRef.current === p) retryInFlightRef.current = null;
+      if (stale()) setRecovery((r) => ({ ...r, checking: false }));
+      else setRecovery({ checking: false, result, at: Date.now() });
       return result;
     });
     retryInFlightRef.current = p;
@@ -760,8 +785,11 @@ function usePlatformAuthState(): PlatformAuthState {
 
   const signOut = async () => {
     explicitSignOut = true;
+    authEpochRef.current++;
+    retryInFlightRef.current = null;
     exitOfflineMode();
     clearReturnPath();
+    clearCrewIntent();
     await supabase.auth.signOut();
     // Belt and braces: an explicit sign-out always destroys the offline copy,
     // even if the SIGNED_OUT event never arrives (e.g. auth is down).

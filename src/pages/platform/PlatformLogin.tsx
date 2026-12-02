@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,9 @@ export default function PlatformLogin() {
   // Sent here because the server refused an expired sign-in: show the form
   // rather than bouncing straight back on the stale stored session.
   const reauth = searchParams.get("reauth") === "1";
+  // In reauth mode only a successful manual submit may leave this page;
+  // unsolicited SIGNED_IN (token refresh, tab focus) is ignored.
+  const manualSubmitRef = useRef(false);
   const { toast } = useToast();
 
   // If a remembered session exists, skip the login screen.
@@ -69,6 +72,7 @@ export default function PlatformLogin() {
 
       if (event === "SIGNED_IN" && session) {
         hadSession = true;
+        if (reauth && !manualSubmitRef.current) return;
         navigate(nextPath, { replace: true });
         return;
       }
@@ -109,8 +113,10 @@ export default function PlatformLogin() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    manualSubmitRef.current = false;
 
     const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (!error) manualSubmitRef.current = true;
     if (error) {
       if (isOutageError(error)) setOutageMode(true);
       toast({ title: "Login failed", description: error.message, variant: "destructive" });

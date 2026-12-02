@@ -151,7 +151,7 @@ describe("platform auth recovery", () => {
   });
 
   it("owner who deliberately chose crew in this tab stays there", async () => {
-    sessionStorage.setItem("platform_crew_intent", "1");
+    sessionStorage.setItem("platform_crew_intent", "u1");
     renderApp("/platform/crew");
     emit("INITIAL_SESSION", { user: USER });
     await act(async () => { await vi.advanceTimersByTimeAsync(50); });

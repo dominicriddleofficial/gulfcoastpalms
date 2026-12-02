@@ -66,13 +66,24 @@ export function clearReturnPath(): void {
   try { window.sessionStorage.removeItem(RETURN_KEY); } catch { /* ignore */ }
 }
 
-/** Recorded when a person deliberately opens the crew view in this tab. */
-export function markCrewIntent(): void {
-  try { window.sessionStorage.setItem(CREW_INTENT_KEY, "1"); } catch { /* ignore */ }
+/**
+ * Recorded ONLY from an explicit user click on an in-app Crew link, scoped
+ * to the signed-in user. Never inferred from history keys, router state, a
+ * bare /platform/crew URL or a page mount: older releases navigated owners
+ * to crew themselves, and that history survives reloads.
+ */
+export function markCrewIntent(userId: string | null): void {
+  if (!userId) return;
+  try { window.sessionStorage.setItem(CREW_INTENT_KEY, userId); } catch { /* ignore */ }
 }
 
-export function hasCrewIntent(): boolean {
-  try { return window.sessionStorage.getItem(CREW_INTENT_KEY) === "1"; } catch { return false; }
+export function hasCrewIntent(userId: string | null): boolean {
+  if (!userId) return false;
+  try { return window.sessionStorage.getItem(CREW_INTENT_KEY) === userId; } catch { return false; }
+}
+
+export function clearCrewIntent(): void {
+  try { window.sessionStorage.removeItem(CREW_INTENT_KEY); } catch { /* ignore */ }
 }
 
 /**
