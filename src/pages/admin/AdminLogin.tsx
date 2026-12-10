@@ -26,24 +26,7 @@ const AdminLogin = () => {
       return;
     }
 
-    // Check admin role
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      toast({ title: "Login failed", variant: "destructive" });
-      setLoading(false);
-      return;
-    }
-
-    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
-
-    if (!roles?.some((r) => r.role === "admin")) {
-      await supabase.auth.signOut();
-      toast({ title: "Access denied", description: "You don't have admin privileges.", variant: "destructive" });
-      setLoading(false);
-      return;
-    }
-
-    navigate("/admin");
+    navigate("/admin/finish-login", { replace: true });
   };
 
   return (

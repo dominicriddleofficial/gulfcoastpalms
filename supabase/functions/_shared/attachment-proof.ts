@@ -33,10 +33,25 @@ export function validAttachmentHeader(ext: string, bytes: Uint8Array): boolean {
   return false;
 }
 export async function limitedRequestBytes(req: Request, maximum: number): Promise<Uint8Array<ArrayBuffer>> {
-  const reader=req.body?.getReader(); if(!reader) throw new Error("Missing body");
-  const chunks: Uint8Array[]=[]; let size=0;
-  while(true) { const next=await reader.read(); if(next.done) break; size+=next.value.byteLength;
-    if(size>maximum) { await reader.cancel(); throw new Error("Body too large"); } chunks.push(next.value); }
-  const all=new Uint8Array(size); let offset=0; for(const chunk of chunks) { all.set(chunk,offset); offset+=chunk.length; }
+  const reader = req.body?.getReader();
+  if (!reader) throw new Error("Missing body");
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const next = await reader.read();
+      if (next.done) break;
+      size += next.value.byteLength;
+      if (size > maximum) {
+        // A cloned request's cancellation can wait for the unread original.
+        void reader.cancel().catch(() => {});
+        throw new Error("Body too large");
+      }
+      chunks.push(next.value);
+    }
+  } finally { reader.releaseLock(); }
+  const all = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { all.set(chunk, offset); offset += chunk.length; }
   return all;
 }

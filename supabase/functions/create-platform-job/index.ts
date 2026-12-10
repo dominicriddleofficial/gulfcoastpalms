@@ -1,3 +1,4 @@
+import { verifiedSessionMeetsMfa } from "../_shared/security-policy.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
@@ -96,6 +97,7 @@ Deno.serve(async (req) => {
   });
   const { data: userData, error: userErr } = await userClient.auth.getUser();
   if (userErr || !userData?.user) return json({ error: "Invalid session" }, 401);
+  if (!verifiedSessionMeetsMfa(userData.user, token)) return json({ error: "Complete two-factor sign-in" }, 403);
   const user = userData.user;
 
   let payload: Payload;

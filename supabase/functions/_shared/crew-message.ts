@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.104.0";
-import { UUID_RE } from "./security-policy.ts";
+import { verifiedSessionMeetsMfa, UUID_RE } from "./security-policy.ts";
 export async function authorizedCrewMessage(req: Request): Promise<{ to:string; message:string } | null> {
   try {
     const body=await req.clone().json();
@@ -7,6 +7,7 @@ export async function authorizedCrewMessage(req: Request): Promise<{ to:string; 
     const db=createClient(Deno.env.get("SUPABASE_URL") ?? "",Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
     const identity=await db.auth.getUser(req.headers.get("authorization")?.replace(/^Bearer\s+/i,"") ?? "");
     if(identity.error || !identity.data.user) return null;
+    if (!verifiedSessionMeetsMfa(identity.data.user, req.headers.get("authorization") ?? "")) return null;
     const uid=identity.data.user.id;
     const restriction=await db.rpc("is_restricted_climber",{_user_id:uid});
     if(restriction.error || restriction.data!==false) return null;

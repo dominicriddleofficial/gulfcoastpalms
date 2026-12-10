@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.104.0";
-import { PRIVATE_HEADERS, STAFF_ROLES, UUID_RE } from "./security-policy.ts";
+import { verifiedSessionMeetsMfa, PRIVATE_HEADERS, STAFF_ROLES, UUID_RE } from "./security-policy.ts";
 export type AuthorizationOptions = { internalOnly?: boolean; ownerOnly?: boolean; permission?: string; allowInternal?: boolean; requireTarget?: boolean; roles?: string[] };
 const refusal = (headers: Record<string, string>, status: number) => new Response(JSON.stringify({ error: status === 401 ? "Unauthorized" : "Forbidden" }), { status, headers: { ...headers, ...PRIVATE_HEADERS, "Content-Type": "application/json" } });
 /** Positive identity verification; target scope comes from saved records, never a role in the body. */
@@ -11,6 +11,7 @@ export async function authorizeRequest(req: Request, headers: Record<string, str
   const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", key, { auth: { persistSession: false } });
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return refusal(headers, 401);
+  if (!verifiedSessionMeetsMfa(data.user, token)) return refusal(headers, 403);
   const uid = data.user.id;
   const passwordState = await db.from("platform_user_profiles").select("must_change_password").eq("user_id", uid).maybeSingle();
   if (passwordState.error || passwordState.data?.must_change_password === true) return refusal(headers, 403);

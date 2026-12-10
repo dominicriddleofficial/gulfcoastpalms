@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { transformSync } from "esbuild";
 import { readFileSync } from "node:fs";
-import { PRIVATE_HEADERS, STAFF_ROLES, UUID_RE } from "../../../supabase/functions/_shared/security-policy";
+import { verifiedSessionMeetsMfa, PRIVATE_HEADERS, STAFF_ROLES, UUID_RE } from "../../../supabase/functions/_shared/security-policy";
 const code = transformSync(readFileSync("supabase/functions/_shared/authorize.ts", "utf8").replace(/^import .*;$/gm, "").replace(/export /g, ""), { loader: "ts", format: "cjs", target: "es2022" }).code;
 const biz = "11111111-1111-4111-8111-111111111111";
 const other = "22222222-2222-4222-8222-222222222222";
@@ -17,7 +17,7 @@ async function check(f: Fixture, body: Record<string, unknown> = { business_id: 
       return chain;
     },
   };
-  const run = new Function("createClient", "Deno", "PRIVATE_HEADERS", "STAFF_ROLES", "UUID_RE", code + "\nreturn authorizeRequest;")(() => db, { env: { get: (name: string) => name === "SUPABASE_SERVICE_ROLE_KEY" ? "synthetic-server-only" : "https://isolated.invalid" } }, PRIVATE_HEADERS, STAFF_ROLES, UUID_RE);
+  const run = new Function("createClient", "Deno", "PRIVATE_HEADERS", "STAFF_ROLES", "UUID_RE", "verifiedSessionMeetsMfa", code + "\nreturn authorizeRequest;")(() => db, { env: { get: (name: string) => name === "SUPABASE_SERVICE_ROLE_KEY" ? "synthetic-server-only" : "https://isolated.invalid" } }, PRIVATE_HEADERS, STAFF_ROLES, UUID_RE, verifiedSessionMeetsMfa);
   return run(new Request("https://isolated.invalid/function", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(body) }), {}, options) as Promise<Response | null>;
 }
 describe("positive staff and internal authorization", () => {

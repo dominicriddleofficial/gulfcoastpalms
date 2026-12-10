@@ -1,3 +1,4 @@
+import { verifiedSessionMeetsMfa } from "../_shared/security-policy.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.104.0";
 import { corsHeaders } from "npm:@supabase/supabase-js@2.104.0/cors";
 import { createOpenAI } from "npm:@ai-sdk/openai@3";
@@ -48,7 +49,7 @@ async function authorize(req: Request, businessId: unknown) {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", { auth: { persistSession: false } });
   let userId: string | null = null;
-  if (token) { const { data } = await db.auth.getUser(token); userId = data.user?.id ?? null; }
+  if (token) { const { data } = await db.auth.getUser(token); userId = data.user && verifiedSessionMeetsMfa(data.user, token) ? data.user.id : null; }
   let restricted: boolean | null = null; let role: string | null = null;
   if (userId && typeof businessId === "string") {
     const [r, g] = await Promise.all([

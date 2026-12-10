@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import { Route } from "react-router-dom";
 
+const FinishAdminLogin = lazy(() => import("@/pages/admin/FinishAdminLogin"));
 const AdminLogin = lazy(() => import("@/pages/admin/AdminLogin"));
 const AdminHome = lazy(() => import("@/pages/admin/AdminHome"));
 const AdminLeads = lazy(() => import("@/pages/admin/AdminLeads"));
@@ -21,6 +22,7 @@ const AdminErrors = lazy(() => import("@/pages/admin/AdminErrors"));
 export const AdminRoutes = () => (
   <>
     <Route path="/admin/login" element={<AdminLogin />} />
+    <Route path="/admin/finish-login" element={<FinishAdminLogin />} />
     <Route path="/admin" element={<AdminHome />} />
     <Route path="/admin/leads" element={<AdminLeads />} />
     <Route path="/admin/clients" element={<AdminClients />} />

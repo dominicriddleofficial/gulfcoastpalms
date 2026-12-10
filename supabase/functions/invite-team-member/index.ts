@@ -1,3 +1,4 @@
+import { verifiedSessionMeetsMfa } from "../_shared/security-policy.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -41,6 +42,7 @@ Deno.serve(async (req) => {
   });
   const { data: userData, error: userErr } = await userClient.auth.getUser();
   if (userErr || !userData?.user) return bad(401, "Unauthorized");
+  if (!verifiedSessionMeetsMfa(userData.user, authHeader)) return bad(403, "Complete two-factor sign-in");
   const callerId = userData.user.id;
 
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE, {

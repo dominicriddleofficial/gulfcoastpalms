@@ -1,3 +1,4 @@
+import { verifiedSessionMeetsMfa } from "../_shared/security-policy.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const ALLOWED_ORIGINS = [
@@ -81,6 +82,7 @@ Deno.serve(async (req) => {
         status: 401, headers: { ...headers, "Content-Type": "application/json" },
       });
     }
+    if (!verifiedSessionMeetsMfa(userData.user, token)) return new Response(JSON.stringify({ error: "Complete two-factor sign-in" }), { status: 403, headers });
     const userId = userData.user.id;
 
     const body = await req.json().catch(() => ({}));

@@ -25,3 +25,15 @@ export function productionReturnOrigin(shortcode: string): string {
 export function stillOwedDeposit(invoice: { deposit_amount?: number | string | null; amount_paid?: number | string | null }, balance: number): number {
   return Math.min(balance, Math.max(0, Math.round(Number(invoice.deposit_amount ?? 0) * 100) - Math.round(Number(invoice.amount_paid ?? 0) * 100)));
 }
+
+/** Call only after Auth verifies this exact bearer and returns its user. */
+export function verifiedSessionMeetsMfa(user: { id: string; factors?: { status: string }[] }, bearer: string): boolean {
+  if (!user.factors?.some(f => f.status === "verified")) return true;
+  try {
+    const token = bearer.replace(/^Bearer\s+/i, "");
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+    const claims = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return claims.sub === user.id && claims.aal === "aal2";
+  } catch { return false; }
+}

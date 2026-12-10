@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.104.0";
-import { PRIVATE_HEADERS } from "../_shared/security-policy.ts";
+import { verifiedSessionMeetsMfa, PRIVATE_HEADERS } from "../_shared/security-policy.ts";
 const headers = { ...PRIVATE_HEADERS, "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Content-Type": "application/json" };
 const response = (status: number, error?: string) => new Response(JSON.stringify(error ? {error} : {success:true}), {status,headers});
 /** Only a provider-confirmed password update can clear the service-managed requirement. */
@@ -18,6 +18,7 @@ export async function handlePasswordChange(req: Request): Promise<Response> {
     const admin = createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
     const verified = await admin.auth.getUser(token);
     if (verified.error || !verified.data.user) return response(401,"Sign in again");
+    if (!verifiedSessionMeetsMfa(verified.data.user, token)) return response(403,"Complete two-factor sign-in");
     const profile = await admin.from("platform_user_profiles").select("user_id").eq("user_id",verified.data.user.id).maybeSingle();
     if (profile.error || !profile.data) return response(403,"Staff access required");
     // Provider user endpoint validates this exact token without requiring a server-side refresh session.

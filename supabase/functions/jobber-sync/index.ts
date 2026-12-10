@@ -1,4 +1,4 @@
-import { denyClimberRequest } from "../_shared/climber-deny.ts";
+import { authorizeScheduledRequest } from "../_shared/scheduled-request.ts";
 import { jobberConnection, type ConnectionDatabase } from "../_shared/jobber-connection.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.104.0";
 
@@ -933,7 +933,7 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
   if (req.method !== "POST") return jsonResponse({ error: "Invalid request" }, 405);
-  const restricted = await denyClimberRequest(req, corsHeaders, { roles: ["owner", "manager", "office_manager"], requireTarget: true });
+  const restricted = await authorizeScheduledRequest(req, "jobber-sync", corsHeaders, { roles: ["owner", "manager", "office_manager"], requireTarget: true });
   if (restricted) return restricted;
 
   const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");

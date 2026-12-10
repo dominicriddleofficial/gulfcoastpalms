@@ -1,4 +1,4 @@
-import { denyClimberRequest } from "../_shared/climber-deny.ts";
+import { authorizeScheduledRequest } from "../_shared/scheduled-request.ts";
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.104.0/cors'
 
@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
-  const restricted = await denyClimberRequest(req, corsHeaders, { internalOnly: true });
+  const restricted = await authorizeScheduledRequest(req, "process-recurring-contracts", corsHeaders, { internalOnly: true });
   if (restricted) return restricted;
 
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY)

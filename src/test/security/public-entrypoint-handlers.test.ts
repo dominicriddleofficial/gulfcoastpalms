@@ -51,9 +51,10 @@ function fixture() {
     fetch: async () => { state.external++; return new Response(JSON.stringify({ data: { account: { name: "Fixture" } }, access_token: "synthetic-access", refresh_token: "synthetic-refresh", expires_in: 3600 }), { status: 200 }); },
     Deno: { env: { get: (key: string) => env[key] } } };
   const authorize = evaluate("supabase/functions/_shared/authorize.ts", scope).authorizeRequest;
+  const scheduled = evaluate("supabase/functions/_shared/scheduled-request.ts", { ...scope, authorizeRequest: authorize }).authorizeScheduledRequest;
   const run = (file: string, req: Request) => {
     let handler: Handler | undefined;
-    evaluate(`supabase/functions/${file}/index.ts`, { ...scope, authorizeRequest: authorize, denyClimberRequest: authorize, Deno: { ...scope.Deno, serve: (fn: Handler) => { handler = fn; } } });
+    evaluate(`supabase/functions/${file}/index.ts`, { ...scope, authorizeRequest: authorize, denyClimberRequest: authorize, authorizeScheduledRequest: scheduled, Deno: { ...scope.Deno, serve: (fn: Handler) => { handler = fn; } } });
     if (!handler) throw new Error("Handler not registered");
     return handler(req);
   };
