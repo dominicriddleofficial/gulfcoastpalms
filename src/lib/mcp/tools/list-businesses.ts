@@ -13,8 +13,8 @@ export default defineTool({
     const supabase = supabaseForUser(ctx);
     const { data, error } = await supabase
       .from("businesses")
-      .select("id, name, public_brand_name, shortcode")
-      .order("name");
+      .select("id, name:legal_name, public_brand_name, shortcode")
+      .order("legal_name");
     if (error) return dbError(error.message);
     return jsonResult({ businesses: data ?? [] });
   },

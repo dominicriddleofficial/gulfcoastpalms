@@ -64,34 +64,46 @@ Deno.serve(async (req) => {
     });
 
     // System health checks (last 24h)
-    const sinceIso = new Date(now - 24 * 3600 * 1000).toISOString();
-    const { data: health } = await admin
+    const { data: health, error: healthError } = await admin
       .from("system_health_checks")
-      .select("service_name,status,checked_at,details")
-      .gte("checked_at", sinceIso)
-      .order("checked_at", { ascending: false });
+      .select("check_name,status,last_ok_at,last_failure_at,updated_at")
+      .order("check_name");
 
-    const latestByService = new Map<string, { status: string; checked_at: string }>();
-    (health ?? []).forEach((h: { service_name: string; status: string; checked_at: string }) => {
-      if (!latestByService.has(h.service_name)) {
-        latestByService.set(h.service_name, { status: h.status, checked_at: h.checked_at });
-      }
-    });
-
-    const serviceMap: Array<[string, string]> = [
-      ["stripe_webhook_verified", "stripe"],
-      ["simpletexting_verified", "simpletexting"],
-      ["jobber_sync_verified", "jobber"],
-      ["resend_verified", "resend"],
+    // The writer upserts one row per check. Its event timestamp, not a previous
+    // success or a generic row update, determines freshness of the current status.
+    type HealthCheck = {
+      check_name: string;
+      status: string;
+      last_ok_at: string | null;
+      last_failure_at: string | null;
+      updated_at: string | null;
+    };
+    const checks: HealthCheck[] = health ?? [];
+    const serviceMap: Array<[string, string, boolean]> = [
+      ["stripe_webhook_verified", "stripe_webhook", true],
+      ["simpletexting_verified", "simpletexting", true],
+      ["jobber_sync_verified", "jobber_sync", false],
+      ["resend_verified", "resend_email", true],
     ];
-    for (const [key, svc] of serviceMap) {
-      const entry = Array.from(latestByService.entries()).find(([s]) =>
-        s.toLowerCase().includes(svc),
-      )?.[1];
+    for (const [key, checkName, configurationOnly] of serviceMap) {
+      const entry = healthError ? undefined : checks.find((check) => check.check_name === checkName);
+      const timestamp = entry?.status === "ok" ? entry.last_ok_at ?? entry.updated_at
+        : entry?.last_failure_at ?? entry?.updated_at;
+      const age = timestamp ? now - Date.parse(timestamp) : NaN;
+      const recent = Number.isFinite(age) && age >= 0 && age < 24 * 3600 * 1000;
+      let status: ProbeStatus = "unknown";
+      let detail = healthError ? "Health checks unavailable; verification required" : "No recent health check found";
+      if (entry && recent) {
+        status = entry.status === "fail" ? "fail" : entry.status === "warn" ? "warn"
+          : entry.status === "ok" && !configurationOnly ? "pass" : "unknown";
+        detail = configurationOnly
+          ? `Recorded configuration check: ${entry.status} @ ${timestamp}; live webhook/provider delivery not verified`
+          : `Recorded sync health: ${entry.status} @ ${timestamp}`;
+      }
       probes.push({
         item_key: key,
-        status: entry ? (entry.status === "healthy" || entry.status === "ok" ? "pass" : "fail") : "unknown",
-        detail: entry ? `${entry.status} @ ${entry.checked_at}` : "No recent health check found",
+        status,
+        detail,
         link_url: "/platform/backend-health",
       });
     }

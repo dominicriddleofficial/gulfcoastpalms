@@ -81,7 +81,7 @@ var list_businesses_default = defineTool({
   handler: async (_input, ctx) => {
     if (!ctx.isAuthenticated()) return notAuthenticated();
     const supabase = supabaseForUser(ctx);
-    const { data, error } = await supabase.from("businesses").select("id, name, public_brand_name, shortcode").order("name");
+    const { data, error } = await supabase.from("businesses").select("id, name:legal_name, public_brand_name, shortcode").order("legal_name");
     if (error) return dbError(error.message);
     return jsonResult({ businesses: data ?? [] });
   }
