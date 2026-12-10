@@ -15,7 +15,7 @@
 - [x] Reproduce original 42703 and additional receipt default-ACL failure; final v2 succeeds in a disposable metadata-derived schema with positive deposits/reconciliation, actual signup trigger, portal consent, first-login and lead notification/transaction cases.
 - [x] Produce immutable v2 SQL, exact delta, manifest and proposed tracking metadata; 0018 and 0021 changed, 0019/0020 and v1 intact; active journal remains 0017; exact duplicate legacy candidates moved to disabled docs paths.
 - [x] Report coverage and limits in docs/security/owner-review-v2/README.md; no deployment/publication; 684 full-suite tests and final catalog tests passed.
-- [ ] Apply v2 and deploy dependent handlers: blocked on owner approval of the changed 0018/0021 delta and subsequent production catalog/provider checks. MCP/readiness field mismatches are repaired in source only; trusted network-header/provider settings and MCP's pre-existing generated type errors remain unresolved.
+- [ ] Complete v2 and deploy remaining dependents: owner approval is granted; 0018/0019 applied, 0020 blocked by the provider's managed-role default-privilege permission, 0021 not attempted. Compatible handlers deployed; MCP waits for publication and worker authentication remains unverified.
 
 # Reviewed six-file SEO integration (December 10, 2026)
 - [x] Integrate the supplied six-file public patch without older branch history, CRM changes or lockfile changes.
