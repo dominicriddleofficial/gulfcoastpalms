@@ -1,3 +1,9 @@
+# Reviewed six-file SEO integration (December 10, 2026)
+- [x] Integrate the supplied six-file public patch without older branch history, CRM changes or lockfile changes.
+- [x] Verify 46 targeted regressions; actual isolated prerender/SEO gate passes, 67/67 canonical HTML targets within three clicks, eleven gallery photos, per-property scope and phone/desktop quote navigation.
+- [x] Record verification and build boundaries in docs/qa/SIX_FILE_SEO_INTEGRATION.md; no deployment, domain or backend changes in this request.
+- [ ] Full integrated production bundle/CI evidence and production preload network check: manual project builds prohibited; awaiting normal hosting/CI release controls, not performed or claimed here.
+
 # Production rollout attempt (December 10, 2026)
 - [x] Owner approval recorded for exact 0018–0021 and coordinated reviewed frontend; all four SQL hashes and source 7283a3f verified; approved files unchanged.
 - [x] Attempt exact 0018 through native tracked migration tooling; failed with 42703 because production platform_customers.deleted_at is absent; rollback/catalog and unchanged newest 0017 hash verified.

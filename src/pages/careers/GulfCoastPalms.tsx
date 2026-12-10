@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { trimmerRoleLink } from "@/data/publicNavigation";
 import Layout from "@/components/Layout";
 import SEOHead from "@/components/SEOHead";
 import { Button } from "@/components/ui/button";
@@ -76,6 +77,9 @@ const GulfCoastPalmsCareers = () => {
               </Link>
             ))}
           </div>
+          <p className="mt-6 text-center">
+            <Link className="text-primary underline" to={trimmerRoleLink.href}>{trimmerRoleLink.label}</Link>
+          </p>
         </div>
       </section>
 

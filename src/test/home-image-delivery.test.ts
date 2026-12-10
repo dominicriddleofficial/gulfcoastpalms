@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { heroDelivery, parseHeroCandidates } from "../data/heroDelivery";
 import { homeHeroPreload, homeImagePreloadPlugin } from "../../scripts/homeImagePreload";
-import sharp from "sharp";
 import type { OutputBundle } from "rollup";
 import { readFileSync } from "node:fs";
+
 
 const candidates = [480, 640, 960, 1280, 1600, 1920].map((width) => ({ src: `/assets/hero-${width}.webp`, width }));
 describe("homepage image delivery", () => {
@@ -41,12 +41,19 @@ describe("homepage image delivery", () => {
     expect(source).not.toContain('`<link rel="modulepreload" crossorigin href="/${file}">`');
     expect(source).toContain('fileName: "asset-manifest.json"');
   });
-  it("resolves real emitted WebP widths and hashed production paths", async () => {
-    const bundle: OutputBundle = {};
-    for (const width of [480, 1280]) {
-      const fileName = `assets/hero-palms-${width}-abc.webp`;
-      bundle[fileName] = { type: "asset", fileName, names: ["hero-palms.webp"], name: "hero-palms.webp", originalFileName: "src/assets/hero-palms.jpg", originalFileNames: ["src/assets/hero-palms.jpg"], source: await sharp({ create: { width, height: width * 9 / 16, channels: 3, background: "green" } }).webp().toBuffer(), needsCodeReference: false };
-    }
+  it("preloads the homepage's exact emitted set even when another route encodes the same width", async () => {
+    const runtimeSet = "/assets/hero-palms-480-abc.webp 480w, /assets/hero-palms-1280-abc.webp 1280w";
+    const bundle = {
+      "assets/home.js": {
+        type: "chunk", modules: { "/src/data/assets.ts": {} }, code: JSON.stringify(runtimeSet),
+      },
+      "assets/about.js": {
+        type: "chunk", modules: { "/src/pages/About.tsx": {} }, code: '"/assets/hero-palms-1280-about.webp"',
+      },
+      ...Object.fromEntries([
+        "assets/hero-palms-480-abc.webp", "assets/hero-palms-1280-abc.webp", "assets/hero-palms-1280-about.webp",
+      ].map((fileName) => [fileName, { type: "asset", fileName }])),
+    } as unknown as OutputBundle;
     const plugin = homeImagePreloadPlugin();
     const hook = plugin.transformIndexHtml;
     if (!hook || typeof hook === "function") throw new Error("Missing post-HTML hook");
@@ -54,6 +61,7 @@ describe("homepage image delivery", () => {
     const result: unknown = await Reflect.apply(handler, {}, ['<head><meta name="viewport" content="width=device-width"></head>', { path: "/index.html", filename: "index.html", bundle }]);
     expect(result).toContain('href="/assets/hero-palms-1280-abc.webp"');
     expect(result).toContain('imagesrcset="/assets/hero-palms-480-abc.webp 480w, /assets/hero-palms-1280-abc.webp 1280w"');
+    expect(result).not.toContain('1280-about');
     expect(String(result).indexOf('data-gcp-home-hero')).toBeGreaterThan(String(result).indexOf('name="viewport"'));
   });
 });

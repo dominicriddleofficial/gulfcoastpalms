@@ -1,7 +1,7 @@
 import { pricingContent, galleryContent, journeyBlocks } from "@/data/marketingJourney";
 import { workPhotos } from "@/data/workGallery";
 import { cinematicCopy } from "@/data/cinematicHero";
-import { publicFooterLinks } from "@/data/publicNavigation";
+import { publicFooterLinks, trimmerRoleLink } from "@/data/publicNavigation";
 /**
  * Build-time static body copy for the public marketing routes.
  *
@@ -793,6 +793,20 @@ export function buildStaticContent(): Record<string, StaticPageContent> {
       ] }],
     };
   }
+
+  const careers = "/careers/gulf-coast-palms";
+  out[careers] = {
+    ...out[careers],
+    blocks: [...out[careers].blocks, {
+      heading: "Role details",
+      links: [
+        { label: "Team Leader", href: careers + "/team-leader" },
+        { label: "Groundsman", href: careers + "/groundsman" },
+        { label: "Sales & Operations Coordinator", href: careers + "/sales-operations" },
+        trimmerRoleLink,
+      ],
+    }],
+  };
 
   // Trust facts (phone, real Google rating + review count, service area,
   // licensed/insured status) appended to every public page as real text so
