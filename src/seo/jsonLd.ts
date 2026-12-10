@@ -1,3 +1,4 @@
+import { galleryContent, pricingContent } from "@/data/marketingJourney";
 /**
  * Build-time JSON-LD for the public marketing routes.
  *
@@ -131,6 +132,9 @@ export function buildRouteJsonLd(
 
   // Site-wide LocalBusiness is added per-route by the prerender script for
   // every known route, so seed nothing here; page-specific schema follows.
+
+  add("/gallery", { "@context": "https://schema.org", "@type": "CollectionPage", name: galleryContent.h1, description: galleryContent.subheading, url: `${SITE}/gallery` });
+  add("/palm-tree-cost", { "@context": "https://schema.org", "@type": "WebPage", name: pricingContent.h1, description: pricingContent.subheading, url: `${SITE}/palm-tree-cost` });
 
   // Homepage FAQ (mirrors src/components/home/FAQ.tsx)
   add("/", faqSchema(homeFaqs));

@@ -35,7 +35,7 @@ const guides = [
   {
     slug: "palm-tree-trimming-cost-florida",
     title: "How Much Does Palm Tree Trimming Cost in Florida? (2026)",
-    excerpt: "Real price ranges by palm height and type, factors that affect cost, and what's included in professional service.",
+    excerpt: "Understand height, species, access and written scope before requesting a local palm care estimate.",
   },
 ];
 

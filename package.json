@@ -7,7 +7,7 @@
     "dev": "vite",
     "predev": "node scripts/generate-sitemap.mjs",
     "prebuild": "node scripts/generate-sitemap.mjs",
-    "build": "vite build && node scripts/prerender-meta.mjs && node scripts/check-seo.mjs",
+    "build": "vite build && node scripts/prerender-meta.mjs && node scripts/check-seo.mjs && node scripts/check-home-delivery.mjs",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",

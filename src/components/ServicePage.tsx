@@ -1,3 +1,5 @@
+import MarketingJourney from "@/components/MarketingJourney";
+import { journeyBlocks } from "@/data/marketingJourney";
 import { motion } from "framer-motion";
 import { Phone, Check, ArrowRight, Shield, Package, HelpCircle } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -160,6 +162,8 @@ const ServicePage = ({ service }: ServicePageProps) => {
           </motion.div>
         </div>
       </section>
+
+      {service.slug.startsWith("palm") && <section className="section-padding bg-background"><div className="container mx-auto max-w-4xl"><MarketingJourney blocks={journeyBlocks(service.title.toLowerCase())} /></div></section>}
 
       {/* FAQs — visible + matches FAQPage JSON-LD above */}
       {service.faqs && service.faqs.length > 0 && (

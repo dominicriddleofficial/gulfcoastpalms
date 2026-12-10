@@ -1,10 +1,11 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { imagetools } from "vite-imagetools";
 import { visualizer } from "rollup-plugin-visualizer";
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/supabase/vite";
+import { homeImagePreloadPlugin } from "./scripts/homeImagePreload";
 
 // Cold-start Wave 3 — Fix #1 + Fix #2.
 //
@@ -90,12 +91,8 @@ function platformPreloadAndManifestPlugin() {
         const { platformChunks } = collectCriticalAssets(ctx.bundle);
         if (platformChunks.length === 0) return html;
 
-        const tags = platformChunks
-          .map(
-            (file) =>
-              `<link rel="modulepreload" crossorigin href="/${file}">`,
-          )
-          .join("\n    ");
+        const paths = platformChunks.map((file) => `/${file}`);
+        const tags = `<script data-gcp-platform-preload>if(/^\\/platform(?:\\/|$)/.test(location.pathname)){${JSON.stringify(paths)}.forEach(function(href){var link=document.createElement("link");link.rel="modulepreload";link.crossOrigin="";link.href=href;document.head.appendChild(link);});}</script>`;
 
         // Insert just before </head>. If </head> is missing for any
         // reason, return the HTML unchanged rather than corrupting it.
@@ -162,6 +159,7 @@ export default defineConfig(({ mode }) => ({
     mode === "development" && componentTagger(),
     mcpPlugin(),
     platformPreloadAndManifestPlugin(),
+    homeImagePreloadPlugin(loadEnv(mode, process.cwd(), "VITE_").VITE_HERO_IMAGE_URL),
     // Bundle analyzer — outputs dist/stats.html when ANALYZE=1 is set.
     // Run with: ANALYZE=1 bun run build
     process.env.ANALYZE === "1" &&

@@ -1,3 +1,4 @@
+import { estimateScope } from "./marketingJourney";
 export interface ServiceData {
   scopeHeading?: string;
   slug: string;
@@ -323,8 +324,9 @@ export const servicesData: ServiceData[] = [
       "We're trusted by property managers, HOA boards, and homeowners across the Emerald Coast — with over a thousand properties served and 100+ five-star Google reviews."
     ],
     ctaHeading: "Need Professional Palm Trimming?",
-    ctaText: "Text us a photo of your palms for an instant quote. We serve the entire Emerald Coast from Pensacola to 30A.",
+    ctaText: "Send ground-level photos, your city and the work you want for a free local estimate.",
     relatedLinks: [
+      { label: "Existing-work photo gallery", to: "/gallery" },
       { label: "Palm Tree Installation", to: "/services/palm-tree-installation" },
       { label: "Buy Palm Trees", to: "/palm-trees/buy" },
       { label: "Palm Diamond Cutting", to: "/services/palm-diamond-cutting" },
@@ -332,6 +334,7 @@ export const servicesData: ServiceData[] = [
       { label: "Palm Tree Cost", to: "/palm-tree-cost" },
     ],
     faqs: [
+      { q: "Are haul-away, stump work and trunk finishing included?", a: estimateScope },
       {
         q: "How often should palm trees be trimmed in Florida?",
         a: "Most Florida palms need trimming once a year — typically April through early June — to remove dead fronds, seed pods, and flower stalks before summer storm season. Some species (like Canary Island Date Palms) benefit from a second light cleanup in the fall.",
@@ -346,7 +349,7 @@ export const servicesData: ServiceData[] = [
       },
       {
         q: "How fast can I get a palm trimming quote?",
-        a: "Fastest is a text photo to (850) 910-1290 — most photo quotes come back the same day. Free on-site estimates are also available and typically scheduled within 3–7 days.",
+        a: "Send ground-level photos and your city to (850) 910-1290 or request a quote online. We will discuss the scope and whether an on-site assessment is needed; timing depends on access and availability.",
       },
     ],
   },
@@ -376,8 +379,9 @@ export const servicesData: ServiceData[] = [
       "When you choose Gulf Coast Palms, you're not just getting a tree in the ground — you're getting expert horticultural knowledge and ongoing support to ensure your palms thrive for decades."
     ],
     ctaHeading: "Ready to Add Palms to Your Property?",
-    ctaText: "Text us a photo of your property for an instant installation quote.",
+    ctaText: "Send ground-level photos, your city and the work you want for a free local estimate.",
     relatedLinks: [
+      { label: "Existing-work photo gallery", to: "/gallery" },
       { label: "Buy Palm Trees", to: "/palm-trees/buy" },
       { label: "Palm Tree Types", to: "/palm-trees/types" },
       { label: "Palm Tree Trimming", to: "/services/palm-tree-trimming" },
@@ -407,13 +411,14 @@ export const servicesData: ServiceData[] = [
       ],
     },
     faqs: [
+      { q: "Are haul-away, stump work and trunk finishing included?", a: estimateScope },
       {
         q: "Which palm species do you install on the Emerald Coast?",
         a: "We install Sabal, Canary Island Date, Mule, Pindo, Washingtonia, Mediterranean Fan, and other palms proven for NW Florida's coastal and inland conditions. We match species to your property's soil, salt exposure, sun, and cold tolerance.",
       },
       {
         q: "How much does palm installation cost?",
-        a: "Installed cost depends on species, size, quantity, delivery distance, and site access. Sabal Palms typically start around $350 installed; Canary Island Date Palms are priced individually based on specimen and trunk height. Every quote is free.",
+        a: "Installed cost depends on species, specimen size, quantity, delivery distance and site access. Compare the available species and request a free property-specific installation estimate.",
       },
       {
         q: "What's included in the 1-year establishment warranty?",
@@ -427,6 +432,7 @@ export const servicesData: ServiceData[] = [
   },
   {
     slug: "palm-tree-removal",
+    scopeHeading: "Removal Scope to Confirm",
     title: "Palm Tree Removal",
     metaTitle: "Palm Tree Removal – Gulf Coast Palms | Emerald Coast FL",
     metaDescription: "Safe, professional palm tree removal across the Emerald Coast. Licensed & insured crews with proper equipment for any size job.",
@@ -434,13 +440,13 @@ export const servicesData: ServiceData[] = [
     introParagraphs: [
       "Sometimes a palm tree needs to come down — whether it's dead, diseased, storm-damaged, or simply in the wrong location. Gulf Coast Palms provides safe, professional palm tree removal throughout the Emerald Coast, from Pensacola to 30A and everywhere in between.",
       "Our licensed and insured crew uses professional equipment to remove palms of any height with minimal impact to your surrounding landscape. We handle everything from small residential removals to large-scale clearing projects for commercial and HOA properties.",
-      "Every removal includes complete debris cleanup and haul-away, so your property is left clean and ready for whatever comes next — whether that's a new palm installation, landscaping, or simply open space."
+      "The written estimate identifies the palm removal and debris handling. Haul-away, stump work and any replanting must be agreed separately; they are not automatically included."
     ],
     benefits: [
       "Licensed & insured professional crews",
       "Safe removal of palms at any height",
       "Minimal impact to surrounding landscape",
-      "Complete debris cleanup & haul-away",
+      "Cleanup and haul-away scope agreed in writing",
       "Stump grinding available",
       "Emergency storm damage removal"
     ],
@@ -451,16 +457,18 @@ export const servicesData: ServiceData[] = [
       "In many cases, we can transplant a healthy palm rather than remove it, saving the tree while solving the space or placement issue."
     ],
     ctaHeading: "Need a Palm Removed Safely?",
-    ctaText: "Text us a photo for an instant removal estimate. We'll assess the situation and handle it safely.",
+    ctaText: "Send ground-level photos, your city and the work you want for a free local estimate.",
     relatedLinks: [
+      { label: "Existing-work photo gallery", to: "/gallery" },
       { label: "Palm Tree Installation", to: "/services/palm-tree-installation" },
       { label: "Palm Tree Trimming", to: "/services/palm-tree-trimming" },
       { label: "Palm Tree Cost", to: "/palm-tree-cost" },
     ],
     faqs: [
+      { q: "Are haul-away, stump work and trunk finishing included?", a: estimateScope },
       {
         q: "How much does palm tree removal cost?",
-        a: "Palm removal is priced per job based on palm height, trunk diameter, species, property access, and whether stump grinding is included. Most residential removals fall between $200 and $1,500. Free on-site quotes are available.",
+        a: "Palm removal is priced per job based on palm height, trunk diameter, species, property access, and whether stump grinding is included. Free on-site quotes are available.",
       },
       {
         q: "Do you handle storm-damaged or leaning palms?",
@@ -485,7 +493,7 @@ export const servicesData: ServiceData[] = [
     introParagraphs: [
       "Diamond cutting is a specialized palm trimming technique that creates a distinctive cross-hatch pattern on palm trunks by carefully sculpting the leaf base stubs. This resort-style finish transforms ordinary palms into stunning landscape focal points that turn heads and elevate your property's curb appeal.",
       "Gulf Coast Palms is one of the few companies on the Emerald Coast that specializes in precision diamond cutting. Our crew creates clean, consistent patterns that last and enhance the palm's natural beauty — the kind of finish you see at luxury resorts, beachfront hotels, and high-end properties.",
-      "Diamond cutting is popular for Canary Island Date Palms, Sabal Palms, and other species with prominent trunk boots. It's a dramatic upgrade that sets your property apart from the rest of the neighborhood. Diamond cutting is priced per foot of trunk height being cleaned."
+      "Diamond cutting shapes suitable remaining leaf bases into a patterned finish. Suitability depends on the palm and the condition of its trunk boots. Diamond cutting is priced per foot of the agreed trunk section, with species, boot density and access considered in the estimate."
     ],
     benefits: [
       "Resort-quality trunk appearance",
@@ -502,25 +510,27 @@ export const servicesData: ServiceData[] = [
       "Pair diamond cutting with trunk skinning and crown trimming for a complete palm makeover that gives your property a five-star resort feel."
     ],
     ctaHeading: "Want Resort-Quality Diamond Cuts?",
-    ctaText: "Text us a photo for an instant diamond cutting quote.",
+    ctaText: "Send ground-level photos, your city and the work you want for a free local estimate.",
     relatedLinks: [
+      { label: "Existing-work photo gallery", to: "/gallery" },
       { label: "Palm Tree Trimming", to: "/services/palm-tree-trimming" },
       { label: "Palm Tree Trunk Skinning", to: "/services/palm-tree-trunk-skinning" },
       { label: "Palm Tree Types", to: "/palm-trees/types" },
       { label: "Palm Tree Cost", to: "/palm-tree-cost" },
     ],
     faqs: [
+      { q: "Are haul-away, stump work and trunk finishing included?", a: estimateScope },
       {
         q: "What is palm diamond cutting?",
         a: "Diamond cutting is a specialized trimming technique that sculpts the leaf-base stubs on a palm trunk into a clean diamond / cross-hatch pattern. It's the signature look you see on Canary Island Date Palms at luxury resorts.",
       },
       {
         q: "How much does diamond cutting cost?",
-        a: "Diamond cutting is priced per foot of trunk height being cleaned, and varies with species, boot density, and access. Most single-palm jobs run $150–$500. Every quote is free.",
+        a: "Diamond cutting is priced per foot of trunk height being cleaned, and varies with species, boot density, and access. Every quote is free.",
       },
       {
         q: "Which palms can be diamond cut?",
-        a: "Diamond cutting is most striking on Canary Island Date Palms and other species with prominent trunk boots — Sylvester and mature Sabal Palms are also candidates. Smooth-trunked palms (Royal, Washingtonia) aren't suitable.",
+        a: "Canary Island Date Palms with suitable remaining leaf bases are a common candidate. Not every species or trunk is suitable; send ground-level photos and discuss the condition of the boots and the desired finish before approval.",
       },
       {
         q: "How long does a diamond cut last?",
@@ -554,21 +564,23 @@ export const servicesData: ServiceData[] = [
       "Trunk skinning is often paired with diamond cutting and crown trimming for a complete palm transformation. Ask about our full-service palm makeover packages."
     ],
     ctaHeading: "Ready for a Palm Makeover?",
-    ctaText: "Text us a photo for an instant trunk skinning quote.",
+    ctaText: "Send ground-level photos, your city and the work you want for a free local estimate.",
     relatedLinks: [
+      { label: "Existing-work photo gallery", to: "/gallery" },
       { label: "Palm Diamond Cutting", to: "/services/palm-diamond-cutting" },
       { label: "Palm Tree Trimming", to: "/services/palm-tree-trimming" },
       { label: "Palm Tree Types", to: "/palm-trees/types" },
       { label: "Palm Tree Cost", to: "/palm-tree-cost" },
     ],
     faqs: [
+      { q: "Are haul-away, stump work and trunk finishing included?", a: estimateScope },
       {
         q: "What is palm trunk skinning?",
         a: "Trunk skinning removes the old leaf-base \"boots\" from the palm trunk, revealing the smooth inner bark beneath. It gives palms a clean, resort-grade appearance and removes hiding places for rodents and insects.",
       },
       {
         q: "How much does trunk skinning cost?",
-        a: "Trunk skinning is priced per foot of trunk height being cleaned. Most single-palm jobs run $100–$400 depending on trunk height, species, and boot density. Every quote is free.",
+        a: "Trunk skinning is priced per foot of trunk height being cleaned. Species, boot density and access also affect the estimate. Every quote is free.",
       },
       {
         q: "Will skinning hurt the palm?",
@@ -576,7 +588,7 @@ export const servicesData: ServiceData[] = [
       },
       {
         q: "Should I combine skinning with trimming or diamond cutting?",
-        a: "Yes — combining trunk skinning with a crown trim and (on suitable species) diamond cutting delivers the full \"resort makeover\" look in a single visit and usually reduces the per-service cost.",
+        a: "Discuss crown trimming and the desired trunk finish separately. Skinning and diamond cutting create different appearances and may apply to different trunk sections. Confirm suitability, the work included and pricing in the written estimate rather than assuming a bundle discount.",
       },
     ],
   },

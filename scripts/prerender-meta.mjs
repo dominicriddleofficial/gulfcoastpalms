@@ -141,6 +141,7 @@ function renderStaticContent(content) {
   for (const block of content.blocks || []) {
     if (block.heading) out.push(`<h2>${escapeHtml(plain(block.heading))}</h2>`);
     if (block.paragraphs) renderParagraphs(block.paragraphs, out);
+    if (block.images) out.push(block.images.map((image, i) => `<figure><img src="${escapeAttr(image.src)}" alt="${escapeAttr(image.alt)}" width="${image.width}" height="${image.height}" loading="${i === 0 ? "eager" : "lazy"}" decoding="async" style="max-width:100%;height:auto"><figcaption>${escapeHtml(image.alt)}</figcaption></figure>`).join(""));
     if (block.links?.length) {
       out.push(`<ul>${block.links.map(({ label, href }) => `<li><a href="${escapeAttr(href)}">${escapeHtml(plain(label))}</a></li>`).join("")}</ul>`);
     }
@@ -151,6 +152,7 @@ function renderStaticContent(content) {
     }
   }
   out.push('<p><a href="/quote">Request a free quote</a> · <a href="tel:8509101290">Call (850) 910-1290</a></p>');
+  if (content.footerLinks?.length) out.push(`<footer><nav aria-label="Services and resources">${content.footerLinks.map(({label, href}) => `<a href="${escapeAttr(href)}">${escapeHtml(label)}</a>`).join(" · ")}</nav></footer>`);
   return `<div id="seo-static-content" style="max-width:760px;margin:0 auto;padding:24px 16px;line-height:1.6">${out.join(
     "",
   )}</div>`;
@@ -445,7 +447,9 @@ async function main() {
       const preloadScript = `<script data-gcp-platform-preload>if(/^\\/platform(?:\\/|$)/.test(location.pathname)){${JSON.stringify(platformPreloads)}.forEach(function(href){var link=document.createElement("link");link.rel="modulepreload";link.crossOrigin="";link.href=href;document.head.appendChild(link);});}</script>`;
       rewritten = rewritten.replace("</head>", `${preloadScript}</head>`);
     }
-    if (m.path !== "/") rewritten = rewritten.replace(/<link[^>]+rel="preload"[^>]+as="image"[^>]*>/g, "");
+    if (m.path !== "/") rewritten = rewritten
+      .replace(/<link[^>]+rel="preload"[^>]+as="image"[^>]*>/g, "")
+      .replace(/<script data-gcp-home-hero-enable>[\s\S]*?<\/script>/g, "");
     if (isCine) {
       // Preview pages are untracked: drop the no-JS Meta pixel from the compiled HTML.
       rewritten = rewritten.replace(/\s*<noscript><img[^>]*facebook\.com\/tr[^>]*><\/noscript>/g, "");

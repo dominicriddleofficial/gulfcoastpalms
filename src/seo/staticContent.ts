@@ -1,4 +1,7 @@
+import { pricingContent, galleryContent, journeyBlocks } from "@/data/marketingJourney";
+import { workPhotos } from "@/data/workGallery";
 import { cinematicCopy } from "@/data/cinematicHero";
+import { publicFooterLinks, trimmerRoleLink } from "@/data/publicNavigation";
 /**
  * Build-time static body copy for the public marketing routes.
  *
@@ -29,6 +32,7 @@ import { trustFactsText } from "@/seo/jsonLd";
 export { buildRouteJsonLd, localBusinessSchema, trustFactsText } from "@/seo/jsonLd";
 
 export interface StaticBlock {
+  images?: { src: string; alt: string; width: number; height: number }[];
   heading?: string;
   paragraphs?: string[];
   list?: string[];
@@ -39,6 +43,7 @@ export interface StaticPageContent {
   h1: string;
   subheading?: string;
   blocks: StaticBlock[];
+  footerLinks?: { label: string; href: string }[];
 }
 
 function faqBlocks(faqs?: { q: string; a: string }[]): StaticBlock[] {
@@ -105,12 +110,6 @@ const literalContent: Record<string, StaticPageContent> = {
       },
     ],
   },
-  "/gallery": {
-    h1: "Before & After Gallery",
-    subheading:
-      "Tap or hover to toggle between before and after. Real results from Gulf Coast properties.",
-    blocks: [],
-  },
   "/quote": {
     h1: "Get a Free Quote",
     subheading:
@@ -168,12 +167,6 @@ const literalContent: Record<string, StaticPageContent> = {
     h1: "Professional Holiday Lighting for NW Florida Homes & Properties",
     subheading:
       "Installation, takedown, and storage handled completely by us. You enjoy the holidays — we handle the lights.",
-    blocks: [],
-  },
-  "/palm-tree-cost": {
-    h1: "Palm Tree Cost",
-    subheading:
-      "Honest pricing information for palm tree trimming, diamond cutting, trunk skinning, installation, and removal across the Emerald Coast.",
     blocks: [],
   },
   "/palm-tree-maintenance-plans": {
@@ -298,97 +291,6 @@ const landingContent: Record<string, StaticPageContent> = {
       }
     ],
     "subheading": "One crew for every address in your portfolio. Gulf Coast Palms partners with property managers, HOAs, and commercial owners across Northwest Florida — with volume pricing, photo documentation, and priority hurricane response."
-  },
-  "/palm-tree-cost": {
-    "h1": "Palm Tree Cost",
-    "blocks": [
-      {
-        "heading": "Palm Tree Trimming Cost"
-      },
-      {
-        "paragraphs": [
-          "Every palm tree is different, and pricing reflects the unique characteristics of each job. We don't believe in one-size-fits-all pricing — instead, we evaluate your specific palms and provide an honest, transparent quote."
-        ]
-      },
-      {
-        "paragraphs": [
-          "The cost of palm tree trimming varies based on several key factors:"
-        ]
-      },
-      {
-        "paragraphs": [
-          "Properties with more palms often benefit from volume pricing. Whether you have 3 palms or 300, we'll provide a competitive quote that reflects the scope of the job."
-        ]
-      },
-      {
-        "paragraphs": [
-          "The fastest way to get an accurate price? Text us a photo of your palms — we'll respond with an estimate quickly."
-        ]
-      },
-      {
-        "heading": "Diamond Cutting & Trunk Skinning Cost"
-      },
-      {
-        "paragraphs": [
-          "Palm Diamond Cutting and Palm Trunk Skinning are priced per foot of trunk height being cleaned."
-        ]
-      },
-      {
-        "paragraphs": [
-          "This pricing model ensures you only pay for the work being done. A 10-foot trunk costs less than a 30-foot trunk — simple and fair."
-        ]
-      },
-      {
-        "paragraphs": [
-          "Both services are often combined with palm tree trimming for a complete palm makeover at a bundled rate."
-        ]
-      },
-      {
-        "heading": "Palm Tree Removal Cost"
-      },
-      {
-        "paragraphs": [
-          "Palm tree removal pricing depends on multiple factors unique to each job:"
-        ]
-      },
-      {
-        "paragraphs": [
-          "Removals near power lines, buildings, or in tight spaces require extra care and specialized equipment. Every removal includes complete debris cleanup and haul-away."
-        ]
-      },
-      {
-        "heading": "Palm Tree Installation Cost"
-      },
-      {
-        "paragraphs": [
-          "Palm tree installation pricing depends on:"
-        ]
-      },
-      {
-        "paragraphs": [
-          "Every installation includes professional planting, root ball securing, initial watering, and soil conditioning. Browse our available palms on the Buy Palm Trees page."
-        ]
-      },
-      {
-        "paragraphs": [
-          "All installations include a 1-year establishment warranty."
-        ]
-      },
-      {
-        "paragraphs": [
-          "Want the full breakdown by height & species? Read the full 2026 Florida palm-trimming cost guide →"
-        ]
-      },
-      {
-        "heading": "Get an Instant Quote"
-      },
-      {
-        "paragraphs": [
-          "The fastest way to get a price? Text us a photo of your palm trees and we'll respond with an estimate."
-        ]
-      }
-    ],
-    "subheading": "Honest pricing information for palm tree trimming, diamond cutting, trunk skinning, installation, and removal across the Emerald Coast."
   },
   "/palm-tree-maintenance-plans": {
     "h1": "Keep Your Palms Healthy Year-Round",
@@ -766,6 +668,9 @@ const landingContent: Record<string, StaticPageContent> = {
 export function buildStaticContent(): Record<string, StaticPageContent> {
   const out: Record<string, StaticPageContent> = { ...literalContent, ...landingContent };
 
+  out["/palm-tree-cost"] = pricingContent;
+  out["/gallery"] = { ...galleryContent, blocks: [{ heading: "Individual palm property views", images: workPhotos }, ...galleryContent.blocks] };
+
   out["/commercial-palm-tree-services"] = out["/commercial"];
 
   // Service detail pages
@@ -792,6 +697,7 @@ export function buildStaticContent(): Record<string, StaticPageContent> {
         ...(s.warrantySection
           ? [{ heading: s.warrantySection.heading, paragraphs: s.warrantySection.content }]
           : []),
+        ...(s.slug.startsWith("palm") ? journeyBlocks(s.title.toLowerCase()) : []),
         ...faqBlocks(s.faqs),
         { heading: "Related Services", links: s.relatedLinks.map((link) => ({ label: link.label, href: link.to })) },
         { heading: s.ctaHeading, paragraphs: [s.ctaText], links: [
@@ -831,6 +737,7 @@ export function buildStaticContent(): Record<string, StaticPageContent> {
         ...(l.neighborhoods
           ? [{ heading: `Neighborhoods We Serve in ${l.city}`, list: l.neighborhoods }]
           : []),
+        ...journeyBlocks(`palm care in ${l.city}`),
         ...faqBlocks(l.faqs),
         { heading: l.ctaHeading, paragraphs: [l.ctaText] },
       ],
@@ -857,6 +764,7 @@ export function buildStaticContent(): Record<string, StaticPageContent> {
         { heading: "Maintenance", list: p.maintenance },
         { heading: "Trimming Recommendations", list: p.trimmingRecommendations },
         { heading: "Installation Overview", paragraphs: p.installationOverview },
+        ...journeyBlocks(`${p.name} care`),
       ],
     };
   }
@@ -866,7 +774,7 @@ export function buildStaticContent(): Record<string, StaticPageContent> {
     out[`/palm-trees/guides/${g.slug}`] = {
       h1: g.title,
       subheading: g.excerpt,
-      blocks: [{ paragraphs: g.content }],
+      blocks: [{ paragraphs: g.content }, ...journeyBlocks("palm care")],
     };
   }
 
@@ -877,7 +785,7 @@ export function buildStaticContent(): Record<string, StaticPageContent> {
       blocks: [...a.sections.map((s) => ({
         heading: s.heading,
         paragraphs: s.paragraphs,
-      })), { heading: "Related Palm Services & Guides", links: [
+      })), ...journeyBlocks("palm care"), { heading: "Related Palm Services & Guides", links: [
         { label: "Professional palm tree trimming", href: "/services/palm-tree-trimming" },
         { label: "Palm tree removal", href: "/services/palm-tree-removal" },
         { label: "Palm tree service costs", href: "/palm-tree-cost" },
@@ -886,6 +794,20 @@ export function buildStaticContent(): Record<string, StaticPageContent> {
     };
   }
 
+  const careers = "/careers/gulf-coast-palms";
+  out[careers] = {
+    ...out[careers],
+    blocks: [...out[careers].blocks, {
+      heading: "Role details",
+      links: [
+        { label: "Team Leader", href: careers + "/team-leader" },
+        { label: "Groundsman", href: careers + "/groundsman" },
+        { label: "Sales & Operations Coordinator", href: careers + "/sales-operations" },
+        trimmerRoleLink,
+      ],
+    }],
+  };
+
   // Trust facts (phone, real Google rating + review count, service area,
   // licensed/insured status) appended to every public page as real text so
   // AI crawlers reading the raw HTML can cite contact info and credibility.
@@ -893,6 +815,7 @@ export function buildStaticContent(): Record<string, StaticPageContent> {
   for (const key of Object.keys(out)) {
     out[key] = {
       ...out[key],
+      footerLinks: publicFooterLinks,
       blocks: [...out[key].blocks, { heading: "Gulf Coast Palms", paragraphs: trust }],
     };
   }

@@ -1,3 +1,5 @@
+import MarketingJourney from "@/components/MarketingJourney";
+import { journeyBlocks } from "@/data/marketingJourney";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Phone, MessageSquare, ArrowLeft, TreePine, Ruler, Sun, Snowflake, Wrench, Scissors, Shovel } from "lucide-react";
@@ -141,6 +143,8 @@ const PalmTypePage = () => {
               ))}
             </ul>
           </motion.div>
+
+<div className="my-10"><MarketingJourney blocks={journeyBlocks(`${palm.name} care`)} /></div>
 
           {/* Internal Links */}
           <div className="mt-12 p-6 rounded-2xl bg-secondary border border-border">

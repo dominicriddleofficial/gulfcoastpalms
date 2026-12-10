@@ -4,6 +4,8 @@
  * the prerendered HTML. Wording is unchanged.
  */
 
+import { estimateScope, photoAdvice } from "./marketingJourney";
+
 export interface Article {
   slug: string;
   title: string;
@@ -55,7 +57,7 @@ export const articles: Article[] = [
         paragraphs: [
           "Small palms under 10 feet can sometimes be maintained by homeowners with proper tools — hand saws, loppers, and pole pruners. However, any palm taller than one story should always be trimmed by a professional crew with proper climbing equipment, bucket trucks, and insurance.",
           "Professional trimming isn't just about height — it's about technique. Improper cuts can introduce disease, damage the trunk, and create wounds that never fully heal. A professional crew knows exactly where to cut, how much to remove, and how to handle each species' unique growth pattern.",
-          "The cost of professional palm trimming in Florida typically ranges from $45 to $200 per palm depending on height, species, and access. That investment protects trees worth far more in landscape value and prevents expensive emergency removals down the road.",
+          "A local trimming estimate depends on height, species, condition and access. Compare the proposed crown work and debris handling rather than assuming one per-palm rate applies to every property.",
         ],
       },
       {
@@ -247,67 +249,17 @@ export const articles: Article[] = [
   },
   {
     slug: "palm-tree-trimming-cost-florida",
-    title: "How Much Does Palm Tree Trimming Cost in Florida? (2026 Guide)",
-    metaTitle: "Palm Tree Trimming Cost Florida 2026 | Gulf Coast Palms",
-    metaDescription: "How much does palm tree trimming cost in Florida? Price ranges by palm height and type, cost factors, and what's included in professional service. 2026 guide.",
+    title: "How Much Does Palm Tree Trimming Cost in Florida?",
+    metaTitle: "Florida Palm Trimming Cost Factors & Estimate Guide | Gulf Coast Palms",
+    metaDescription: "Understand Florida palm trimming cost factors, compare crown care and trunk finishing, and prepare ground-level photos for a local written estimate.",
     sections: [
-      {
-        paragraphs: [
-          "If you're a Florida homeowner searching for palm tree trimming costs, you want straight answers — not vague ranges or hidden fees. This guide provides real pricing data based on our experience maintaining hundreds of palms annually across Northwest Florida's Emerald Coast.",
-          "Palm tree trimming costs vary based on several factors, but most homeowners in the Navarre, Pensacola, Gulf Breeze, Fort Walton Beach, and Destin area can expect to pay between $45 and $250 per palm for professional trimming. Here's how that breaks down.",
-        ],
-      },
-      {
-        heading: "Price Ranges by Palm Height",
-        paragraphs: [
-          "Small palms (under 15 feet) typically cost $45 to $75 per palm. These include young Queen Palms, Pindo Palms, smaller Sabal Palms, and ornamental varieties. They can usually be trimmed with hand tools or small pole saws without climbing equipment or bucket trucks.",
-          "Medium palms (15 to 30 feet) range from $75 to $150 per palm. This includes most mature residential palms — established Queen Palms, Washingtonia Palms, and mid-size Sabal Palms. These typically require a ladder, climbing gear, or a bucket truck to access the crown safely.",
-          "Tall palms (30+ feet) cost $150 to $250+ per palm. Mature Canary Island Date Palms, tall Washingtonia Palms, and old-growth Sabal Palms fall in this range. These require bucket truck access or specialized climbing, and the fronds and debris are heavier and more voluminous to remove.",
-          "Very tall palms (50+ feet) may cost $250 to $400+ per palm due to the equipment, time, and risk involved. These are typically limited to commercial properties, parks, or estates with exceptionally mature specimens.",
-        ],
-      },
-      {
-        heading: "Cost by Palm Species",
-        paragraphs: [
-          "Canary Island Date Palms are among the most expensive to trim because of their massive, heavy fronds and the sharp spines along the frond stems (petioles). Expect $150 to $300+ per palm depending on height. The spines require extra safety precautions and slower, more careful work.",
-          "Queen Palms are moderately priced at $50 to $125 per palm. They produce abundant seed pods and flower stalks that add bulk to the trimming job, but the fronds themselves are relatively light and easy to handle.",
-          "Sabal Palms are typically $50 to $150 depending on height. They're straightforward to trim with moderate frond weight, though very tall specimens require bucket truck access.",
-          "Washingtonia Palms range from $75 to $200+ per palm. They grow rapidly and produce dense frond growth, creating a large volume of debris — especially if they haven't been trimmed in several years and have developed a thick 'skirt' of dead fronds.",
-        ],
-      },
-      {
-        heading: "Factors That Affect Price",
-        paragraphs: [
-          "Number of palms is the biggest cost factor. Most professional companies offer per-palm discounts when trimming multiple trees at the same property. A single palm might cost $100, but ten palms at the same property might average $65 to $75 each because setup, travel, and equipment deployment costs are spread across more trees.",
-          "Access and site conditions matter significantly. Palms near power lines, structures, fences, pools, or in tight spaces require extra care and sometimes specialized equipment. If a bucket truck can't reach the palm and climbing is required, expect a premium of $25 to $75 per palm.",
-          "Current condition affects pricing too. A palm that's been regularly maintained is quicker to trim than one that hasn't been touched in three or four years. Heavy accumulations of dead fronds, massive seed pods, and thick frond boots require more time and generate more debris to haul away.",
-          "Debris removal is typically included in the quoted price from professional companies, but some budget operators quote a low per-palm rate and then charge extra for cleanup and hauling. Always confirm that debris removal is included before you hire.",
-        ],
-      },
-      {
-        heading: "Why Cheap Services Are Risky",
-        paragraphs: [
-          "If someone offers to trim your palms for $25 to $35 each, ask yourself what corners they're cutting. Common issues with bargain-rate palm services include: no insurance (you're liable if they're injured on your property), aggressive over-trimming that damages the palm long-term, improper cutting technique that introduces disease, debris left on your property or blown into your neighbor's yard, and no cleanup of the trunk or surrounding landscape.",
-          "We've spent thousands of dollars repairing palms damaged by cheap crews — palms with pencil-pointed trunks from years of hurricane cutting, disease infections from dirty tools, and structural damage from improper climbing techniques. The initial savings of $20 or $30 per palm often turns into hundreds or thousands in recovery costs or premature removal.",
-          "Professional palm trimming isn't just about cutting fronds — it's about understanding each species' biology, using proper technique to promote healthy regrowth, and protecting the long-term value of trees that take years or decades to reach maturity.",
-        ],
-      },
-      {
-        heading: "Multi-Palm Discounts and Maintenance Plans",
-        paragraphs: [
-          "Most professional companies, including Gulf Coast Palms, offer volume discounts for properties with multiple palms. If you have five or more palms, ask about package pricing — it's almost always cheaper per palm than booking individual trees.",
-          "Maintenance plans offer even better value. An annual or semi-annual maintenance agreement locks in a per-palm rate, guarantees scheduling priority (important before hurricane season), and ensures your palms receive consistent, proper care from a crew that knows your property and your trees.",
-          "For HOA communities and commercial properties with dozens or hundreds of palms, we offer comprehensive maintenance programs with monthly or quarterly visits, property mapping, and detailed reporting. These programs provide the best value per palm and ensure uniform, professional appearance across the entire property.",
-        ],
-      },
-      {
-        heading: "What's Included in Professional Service",
-        paragraphs: [
-          "When you hire Gulf Coast Palms, every job includes: removal of all dead, dying, and loose fronds; removal of seed pods, flower stalks, and fruit clusters; inspection of the palm for disease, pest, or nutritional issues; trunk cleanup (optional skinning available for an additional fee); complete ground cleanup and debris hauling; and recommendations for any follow-up care needed.",
-          "We don't charge for estimates, and we don't surprise you with hidden fees. The price we quote is the price you pay — period. If we discover an issue during trimming that wasn't visible from the ground, we'll discuss it with you and provide options before doing any additional work.",
-          "Ready to get a quote for your palms? Call or text Gulf Coast Palms at (850) 910-1290 for a free estimate. We serve the entire Emerald Coast from Perdido Key to 30A.",
-        ],
-      },
+      { heading: "Why every property needs its own quote", paragraphs: ["Every property is quoted individually. Florida palms differ in number, species, height and condition, and access varies from an open lawn to a fenced courtyard. A generic per-palm price cannot describe those differences. This guide explains how to compare written scopes, trunk finishes and disposal choices; our local quote and scope page helps you request work on the Emerald Coast."] },
+      { heading: "Height, species and crown condition", paragraphs: ["Height affects how the crown can be reached and how material can be lowered. Species affects frond size, seed pods and the amount of old material. Dense dead fronds or several seasons of growth can require more work than a regularly maintained palm of the same height.", "A Mule Palm, Pindo Palm or tall Washingtonia should not be priced from species alone. Describe its current crown and surroundings. Healthy green fronds should not be removed just to create a heavily stripped appearance."] },
+      { heading: "Access and the number of palms", paragraphs: ["Show gates, fences, parked vehicles, pools and nearby structures in your photos. Tell us about restricted entry and where material can be placed. Several palms at one property may share setup work, but the estimate still needs to identify the work on each palm; no automatic discount or equipment choice should be assumed."] },
+      { heading: "Trimming is not trunk finishing", paragraphs: ["Trimming focuses on the crown and agreed frond, seed pod or flower stalk removal. Boot removal and trunk skinning address old leaf bases on an agreed trunk section. Diamond cutting shapes suitable leaf-base stubs into a patterned finish. These services have different goals and should be named separately in the estimate."] },
+      { heading: "Compare cleanup, haul-away and additions", paragraphs: [estimateScope, "Check that each estimate identifies the palms, crown work, trunk sections, debris handling and any optional work. Removal, stump grinding and installation are different scopes. If you want logs or fronds left in an agreed place, say so before approval rather than assuming disposal is included."] },
+      { heading: "Prepare photos safely", paragraphs: [photoAdvice, "Photos support an initial discussion, not a guarantee that every site condition is visible. Tell us your city and desired result, and discuss whether an on-site assessment is needed."] },
+      { heading: "From research to a local written estimate", paragraphs: ["Gulf Coast Palms provides palm care and general tree services on the Emerald Coast from Perdido Key to 30A. Use our local scope page to compare trimming, trunk finishing, removal and installation, then request a free quote for your property. Agree any additional work before it is performed."] },
     ],
   },
 ];

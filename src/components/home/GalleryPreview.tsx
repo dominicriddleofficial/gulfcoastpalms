@@ -1,21 +1,24 @@
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import job1 from "@img/gallery/job-1.jpeg?format=webp&quality=75&w=800";
-import job2 from "@img/gallery/job-2.jpeg?format=webp&quality=75&w=800";
-import job3 from "@img/gallery/job-3.jpeg?format=webp&quality=75&w=800";
-import job4 from "@img/gallery/job-4.jpeg?format=webp&quality=75&w=800";
-import job5 from "@img/gallery/job-5.jpeg?format=webp&quality=75&w=800";
-import job6 from "@img/gallery/job-6.jpeg?format=webp&quality=75&w=800";
-import job11 from "@img/gallery/job-11.jpeg?format=webp&quality=80&w=1200";
+import job1 from "@img/gallery/job-1.jpeg?format=webp&quality=78&w=240;360;480;640;960;1280&as=srcset";
+import job2 from "@img/gallery/job-2.jpeg?format=webp&quality=78&w=240;360;480;640;960;1280&as=srcset";
+import job3 from "@img/gallery/job-3.jpeg?format=webp&quality=78&w=240;360;480;640;960;1280&as=srcset";
+import job4 from "@img/gallery/job-4.jpeg?format=webp&quality=78&w=240;360;480;640;960;1280&as=srcset";
+import job6 from "@img/gallery/job-6.jpeg?format=webp&quality=78&w=240;360;480;640;960;1280&as=srcset";
+import job11 from "@img/gallery/job-11.jpeg?format=webp&quality=78&w=240;360;480;640;960;1280&as=srcset";
+import { workPhotos } from "@/data/workGallery";
+
+const pairSizes = "(min-width: 1536px) 660px, (min-width: 1024px) calc((100vw - 208px) / 2), (min-width: 768px) calc((100vw - 144px) / 2), calc((100vw - 108px) / 2)";
+const gridSizes = "(min-width: 1536px) 322px, (min-width: 1024px) calc((100vw - 240px) / 4), (min-width: 768px) calc((100vw - 176px) / 4), calc((100vw - 108px) / 2)";
 
 const previewImages = [
-  { src: job11, alt: "Luxury condo with trimmed palms lit up at night in Destin FL" },
-  { src: job2, alt: "Aerial view of waterfront property with manicured palms" },
-  { src: job1, alt: "Palm trees at coastal home in Navarre Florida" },
-  { src: job6, alt: "Beachfront condo palm care at sunset" },
-  { src: job3, alt: "Commercial property palm maintenance in Destin" },
-  { src: job4, alt: "Residential palm care in Gulf Breeze" },
+  { srcSet: job11, ...workPhotos[10] },
+  { srcSet: job2, ...workPhotos[1] },
+  { srcSet: job1, ...workPhotos[0] },
+  { srcSet: job6, ...workPhotos[5] },
+  { srcSet: job3, ...workPhotos[2] },
+  { srcSet: job4, ...workPhotos[3] },
 ];
 
 const fadeUp = {
@@ -61,12 +64,14 @@ const GalleryPreview = () => (
           >
             <img
               src={img.src}
+              srcSet={img.srcSet}
+              sizes={pairSizes}
               alt={img.alt}
               className="w-full h-full object-cover aspect-[3/4] group-hover:scale-105 transition-transform duration-700"
               loading="lazy"
               decoding="async"
-              width={600}
-              height={800}
+              width={img.width}
+              height={img.height}
             />
             <div className="absolute inset-0 bg-palm-dark/0 group-hover:bg-palm-dark/30 transition-colors duration-300" />
           </motion.div>
@@ -87,12 +92,14 @@ const GalleryPreview = () => (
           >
             <img
               src={img.src}
+              srcSet={img.srcSet}
+              sizes={gridSizes}
               alt={img.alt}
               className="w-full h-full object-cover aspect-square group-hover:scale-105 transition-transform duration-700"
               loading="lazy"
               decoding="async"
-              width={600}
-              height={600}
+              width={img.width}
+              height={img.height}
             />
             <div className="absolute inset-0 bg-palm-dark/0 group-hover:bg-palm-dark/30 transition-colors duration-300" />
           </motion.div>

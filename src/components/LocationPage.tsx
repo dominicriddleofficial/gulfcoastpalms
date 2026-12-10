@@ -1,3 +1,5 @@
+import MarketingJourney from "@/components/MarketingJourney";
+import { journeyBlocks } from "@/data/marketingJourney";
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Phone, Star, CheckCircle, MapPin, ArrowRight, ShieldCheck, Clock, MessageSquare, HelpCircle, Tag } from "lucide-react";
@@ -138,7 +140,7 @@ const LocationPage = ({ location }: Props) => {
                 <ShieldCheck className="w-3.5 h-3.5 text-primary" /> Licensed &amp; Insured
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-foreground/20 bg-primary-foreground/5 px-3 py-1 text-xs font-body font-medium text-primary-foreground/90">
-                <Clock className="w-3.5 h-3.5 text-primary" /> Same-Day Estimates
+                <Clock className="w-3.5 h-3.5 text-primary" /> Property-Specific Estimates
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-foreground/20 bg-primary-foreground/5 px-3 py-1 text-xs font-body font-medium text-primary-foreground/90">
                 <MapPin className="w-3.5 h-3.5 text-primary" /> Locally Owned &amp; Operated
@@ -211,6 +213,8 @@ const LocationPage = ({ location }: Props) => {
       </section>
 
       <TreeAreaLinks />
+
+<section className="section-padding bg-background"><div className="container mx-auto max-w-4xl"><MarketingJourney blocks={journeyBlocks(`palm care in ${location.city}`)} /></div></section>
 
       {/* FAQ */}
       {location.faqs && location.faqs.length > 0 && (
