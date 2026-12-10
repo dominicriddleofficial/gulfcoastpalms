@@ -1,3 +1,4 @@
+import { verifiedSessionMeetsMfa } from "../_shared/security-policy.ts";
 // Single-report guest links for internal GCP arborist quotes.
 // Staff actions (issue/revoke) require a signed-in owner/office JWT; guest actions
 // require the link token, which is hashed and checked by service-only database functions
@@ -16,9 +17,10 @@ async function staffUserId(req: Request): Promise<string | null> {
   const auth = req.headers.get("Authorization");
   if (!auth?.startsWith("Bearer ")) return null;
   const client = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_ANON_KEY") ?? "", { global: { headers: { Authorization: auth } } });
-  const { data, error } = await client.auth.getClaims(auth.slice(7));
-  const sub = data?.claims?.sub;
-  return error || typeof sub !== "string" || !UUID_PATTERN.test(sub) ? null : sub;
+  const token = auth.slice(7);
+  const { data, error } = await client.auth.getUser(token);
+  const user = data.user;
+  return !error && user && UUID_PATTERN.test(user.id) && verifiedSessionMeetsMfa(user, token) ? user.id : null;
 }
 
 Deno.serve(async req => {

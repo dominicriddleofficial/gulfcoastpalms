@@ -1,3 +1,4 @@
+import { verifiedSessionMeetsMfa } from "../_shared/security-policy.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -44,9 +45,10 @@ Deno.serve(async (req) => {
 
   const supaUser = createClient(url, anon, { global: { headers: { Authorization: auth } } });
   const token = auth.slice(7);
-  const { data: claims, error: claimsErr } = await supaUser.auth.getClaims(token);
-  if (claimsErr || !claims?.claims?.sub) return json({ error: "Unauthorized" }, 401);
-  const userId = claims.claims.sub as string;
+  const { data, error } = await supaUser.auth.getUser(token);
+  if (error || !data.user) return json({ error: "Unauthorized" }, 401);
+  if (!verifiedSessionMeetsMfa(data.user, token)) return json({ error: "Complete two-factor sign-in" }, 403);
+  const userId = data.user.id;
 
   let body: Body;
   try {

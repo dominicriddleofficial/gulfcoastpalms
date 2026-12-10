@@ -1,3 +1,4 @@
+import { verifiedSessionMeetsMfa } from "../_shared/security-policy.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.104.0";
 import { corsHeaders } from "npm:@supabase/supabase-js@2.104.0/cors";
 import { z } from "npm:zod@4.6.7";
@@ -17,6 +18,7 @@ Deno.serve(async req => {
     const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY") ?? "", { global: { headers: { Authorization: token } } });
     const { data: identity, error: authError } = await userClient.auth.getUser();
     if (authError || !identity.user) return json({ error: "Sign in again." }, 401);
+    if (!verifiedSessionMeetsMfa(identity.user, token)) return json({ error: "Complete two-factor sign-in" }, 403);
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return json({ error: "Check the account details." }, 400);
     const b = parsed.data;

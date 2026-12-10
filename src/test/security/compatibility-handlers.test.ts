@@ -4,12 +4,12 @@ import {transformSync} from 'esbuild';
 import {readFileSync} from 'node:fs';
 import {z} from 'zod';
 import {relayShortcode,relayCredential,RELAY_BUSINESSES} from '../../../supabase/functions/_shared/external-lead-contract';
-import {PRIVATE_HEADERS} from '../../../supabase/functions/_shared/security-policy';
+import {verifiedSessionMeetsMfa,PRIVATE_HEADERS} from '../../../supabase/functions/_shared/security-policy';
 function handler(file:string,db:unknown,provider?:()=>Promise<Response>){
  let handle: ((r:Request)=>Promise<Response>) | undefined;
  const code=transformSync(readFileSync(file,'utf8').replace(/^import .*;$/gm,'').replace(/export /g,''),{loader:'ts',format:'cjs',target:'es2022'}).code;
  const env: Record<string,string>={EXTERNAL_LEAD_API_KEY:'synthetic-partner',SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'synthetic-service',SUPABASE_ANON_KEY:'synthetic-public'};
- new Function('createClient','z','Deno','relayShortcode','relayCredential','RELAY_BUSINESSES','PRIVATE_HEADERS','exports','fetch',code)(()=>db,z,{env:{get:(name:string)=>env[name]},serve:(fn:(r:Request)=>Promise<Response>)=>{handle=fn;}},relayShortcode,relayCredential,RELAY_BUSINESSES,PRIVATE_HEADERS,{},provider??(()=>{throw new Error("No external requests in tests");}));
+ new Function('verifiedSessionMeetsMfa','createClient','z','Deno','relayShortcode','relayCredential','RELAY_BUSINESSES','PRIVATE_HEADERS','exports','fetch',code)(verifiedSessionMeetsMfa,()=>db,z,{env:{get:(name:string)=>env[name]},serve:(fn:(r:Request)=>Promise<Response>)=>{handle=fn;}},relayShortcode,relayCredential,RELAY_BUSINESSES,PRIVATE_HEADERS,{},provider??(()=>{throw new Error("No external requests in tests");}));
  if(!handle)throw new Error('Handler not registered');return handle;
 }
 function relayDb(){const calls: Array<{table:string;field?:string;value?:unknown}>=[];let inserts=0;

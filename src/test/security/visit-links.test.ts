@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { verifiedSessionMeetsMfa } from "../../../supabase/functions/_shared/security-policy";
 import { it,describe,expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { transformSync } from "esbuild";
@@ -14,7 +15,7 @@ async function run(visitBusiness:string,visitJob:string) {
   const data=table==="jobber_jobs" ? {id:job,business_id:business,visit_status:"scheduled"} : table==="platform_jobs" ? {id:job,business_id:business} : {id:other,business_id:visitBusiness,job_id:visitJob};
   const chain={select:()=>chain,eq:()=>chain,maybeSingle:async()=>({data,error:null}),update:()=>{writes++;return chain;},then:(resolve:(v:unknown)=>unknown)=>Promise.resolve({data,error:null}).then(resolve)};return chain;
  }};
- new Function("createClient","Deno",code)(()=>db,{env:{get:()=>"isolated-only"},serve:(fn:(r:Request)=>Promise<Response>)=>{handler=fn;}});
+ new Function("verifiedSessionMeetsMfa","createClient","Deno",code)(verifiedSessionMeetsMfa,()=>db,{env:{get:()=>"isolated-only"},serve:(fn:(r:Request)=>Promise<Response>)=>{handler=fn;}});
  if(!handler) throw new Error("Handler missing");
  const response=await handler(new Request("https://isolated.invalid",{method:"POST",headers:{Authorization:"Bearer fixture"},body:JSON.stringify({jobber_job_id:job,visit_id:other,action:"start_visit"})}));
  return {status:response.status,writes};
