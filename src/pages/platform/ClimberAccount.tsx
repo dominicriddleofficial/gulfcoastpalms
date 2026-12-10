@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { withTimeout, CHECK_TIMEOUT_MS } from "@/lib/platformRecovery";
 
 export default function ClimberAccount() {
   const recovery = useLocation().pathname === "/reset-password";
@@ -11,10 +12,22 @@ export default function ClimberAccount() {
   const [ready, setReady] = useState(!recovery);
   useEffect(() => {
     if (!recovery) return;
-    const fromHash = /type=recovery/.test(window.location.hash);
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(event => { if (event === "PASSWORD_RECOVERY") setReady(true); });
-    if (fromHash) void supabase.auth.getUser().then(r => setReady(!r.error && !!r.data.user));
-    return () => subscription.unsubscribe();
+    let active = true, epoch = 0;
+    const validate = async () => {
+      const check = ++epoch;
+      try {
+        const result = await withTimeout(supabase.auth.getUser(), CHECK_TIMEOUT_MS);
+        if (active && check === epoch) setReady(!result.error && !!result.data.user);
+      } catch { if (active && check === epoch) setReady(false); }
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
+      if (event === "SIGNED_OUT") { epoch++; setReady(false); }
+      else if (event === "PASSWORD_RECOVERY" || event === "INITIAL_SESSION" || event === "SIGNED_IN") void validate();
+    });
+    // The SDK may already have consumed the recovery URL and emitted its event
+    // before this lazy page mounts. Validate the live session rather than the hash.
+    void validate();
+    return () => { active = false; epoch++; subscription.unsubscribe(); };
   }, [recovery]);
   const run = async (action: "reset" | "change") => {
     if (busy) return; setBusy(true); setMessage("");

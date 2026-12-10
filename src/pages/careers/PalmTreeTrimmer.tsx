@@ -21,8 +21,8 @@ const trimmerSchema = z.object({
   email: z.string().email("Invalid email").max(255).optional().or(z.literal("")),
   city: z.string().trim().max(100).optional().or(z.literal("")),
   years_experience: z.string().min(1, "Select experience"),
-  own_truck: z.enum(["yes", "no"], { errorMap: () => ({ message: "Select yes or no" }) }),
-  can_tow: z.enum(["yes", "no"], { errorMap: () => ({ message: "Select yes or no" }) }),
+  own_truck: z.enum(["yes", "no"], { error: "Select yes or no" }),
+  can_tow: z.enum(["yes", "no"], { error: "Select yes or no" }),
   why_good_fit: z.string().trim().max(2000).optional().or(z.literal("")),
   resume_link: z.string().trim().max(500).optional().or(z.literal("")),
 });

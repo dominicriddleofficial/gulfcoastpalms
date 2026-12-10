@@ -78,7 +78,7 @@ export async function submitLead(data: LeadData): Promise<{ success: boolean; er
     // Validate and sanitize input
     const parsed = leadFormSchema.safeParse(data);
     if (!parsed.success) {
-      const firstError = parsed.error.errors[0]?.message || "Invalid form data";
+      const firstError = parsed.error.issues[0]?.message || "Invalid form data";
       return { success: false, error: firstError };
     }
     const clean = parsed.data;

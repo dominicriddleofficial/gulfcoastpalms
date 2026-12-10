@@ -52,3 +52,12 @@
 - [x] Responsive hero and thumbnail delivery, matching initial-HTML priority and platform-only cold-start hints
 - [x] 27 focused tests; phone/desktop app checks and eight resource-fixture cases; real isolated prerender/SEO/delivery gates pass; automatic build OK; no publication
 - [ ] Full production-bundle verification: manual project builds prohibited; automatic validation exposes no production artifacts. Isolated evidence and exact limitation recorded in docs/qa/HOMEPAGE_IMAGE_DELIVERY.md
+
+# Authorized rollout follow-up
+- [ ] Forward database rollout: pre-audit CLAUDE.md at 06927b68379c28d76ed5c4dee63399503623f431 lines 91–93 requires exact SQL approval; owner disputes premise, so surface original evidence before any writes
+- [ ] Coordinate managed cron repair before worker deployment: blocked by forward-write approval and binding/job compatibility verification
+- [x] Patch verified compatible dependencies and both locks; run synthetic security/recovery/public regressions and report current production/development advisories
+- [x] Report actual live catalog/deployment evidence and remaining release-build limitation; no frontend publication
+- [x] Receiver deployed with source fingerprint receipt and neutral GET 405 readback; cron aggregates checked, workers held for managed binding coordination
+- [x] Compatible patches, frozen install, 191 targeted/562 full tests; native Bun production scan clean, npm 0 high/critical with six moderate full-lock/one low production residuals
+- [x] Original pre-audit SQL restriction and newest live Drizzle 0017 fingerprint verified; exact pending SQL unchanged, report in docs/security/ROLLOUT_FOLLOWUP.md

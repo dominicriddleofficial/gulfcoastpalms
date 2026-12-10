@@ -27,7 +27,7 @@ const TextConsent = () => {
     e.preventDefault();
     const parsed = textConsentSchema.safeParse({ name, phone });
     if (!parsed.success) {
-      toast({ title: "Please check the form", description: parsed.error.errors[0]?.message, variant: "destructive" });
+      toast({ title: "Please check the form", description: parsed.error.issues[0]?.message, variant: "destructive" });
       return;
     }
     setLoading(true);

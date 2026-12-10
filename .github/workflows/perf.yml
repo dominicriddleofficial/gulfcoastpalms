@@ -34,6 +34,22 @@ jobs:
       - name: Build
         run: bun run build
 
+      - name: Synthetic security and recovery regressions
+        env:
+          TZ: America/Chicago
+        run: bunx vitest run src/test/security src/test/platform-auth-recovery.test.tsx src/test/platform-crew-intent.test.tsx src/test/platform-login-reauth.test.tsx src/test/platform-password-change.test.tsx src/test/platform-reset-password.test.tsx src/test/preview-no-tracking.test.ts src/test/public-local-journey.test.tsx src/test/home-image-delivery.test.ts src/test/view-quote-deposit.test.tsx src/test/pps-quote-options.test.tsx --maxWorkers=2
+
+      - name: Upload release HTML and manifest evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-html-and-manifest
+          path: |
+            dist/**/*.html
+            dist/sitemap.xml
+            dist/robots.txt
+            dist/asset-manifest.json
+          if-no-files-found: error
+
       - name: Bundle-size budget
         run: node scripts/check-bundle-size.mjs
 

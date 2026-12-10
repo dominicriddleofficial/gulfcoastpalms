@@ -1,7 +1,7 @@
 import { relayShortcode, relayCredential, RELAY_BUSINESSES } from "../_shared/external-lead-contract.ts";
 import { PRIVATE_HEADERS } from "../_shared/security-policy.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
-import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { z } from "npm:zod@4.6.7";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.104.0";
 import { corsHeaders } from "npm:@supabase/supabase-js@2.104.0/cors";
-import { z } from "npm:zod@3";
+import { z } from "npm:zod@4.6.7";
 
 const schema = z.object({ action: z.enum(["list", "grant", "revoke"]), business_id: z.string().uuid(),
   email: z.string().email().optional(), display_name: z.string().min(1).max(120).optional(),

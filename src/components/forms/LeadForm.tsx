@@ -13,7 +13,7 @@ export interface LeadFormFieldRender<T> {
   submitting: boolean;
 }
 
-export interface LeadFormProps<S extends ZodTypeAny> {
+export interface LeadFormProps<S extends z.ZodType<object>> {
   /** Zod schema describing the form values. */
   schema: S;
   /** Initial form values matching the schema. */
@@ -47,7 +47,7 @@ export interface LeadFormProps<S extends ZodTypeAny> {
  *
  * Consumers only describe their fields via the `children` render prop.
  */
-export function LeadForm<S extends ZodTypeAny>({
+export function LeadForm<S extends z.ZodType<object>>({
   schema,
   defaultValues,
   toLead,

@@ -27,7 +27,7 @@ const EmergencyPalmService = () => {
     setErrorMsg(null);
     const parsed = emergencyFormSchema.safeParse(form);
     if (!parsed.success) {
-      setErrorMsg(parsed.error.errors[0]?.message || "Please check the form and try again.");
+      setErrorMsg(parsed.error.issues[0]?.message || "Please check the form and try again.");
       return;
     }
     setSubmitting(true);

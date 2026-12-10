@@ -1,0 +1,2 @@
+# Account recovery
+- Validate the live recovery session even after the SDK consumed its URL/event before lazy-page mount, and discard late checks after sign-out/unmount; a URL marker or event alone never establishes identity.
