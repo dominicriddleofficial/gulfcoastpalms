@@ -47,7 +47,8 @@ const ChatWidget = () => {
       const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       if (scrolled / max >= 0.35) reveal();
     };
-    const timer = window.setTimeout(reveal, 5000);
+    onScroll();
+    const timer = window.setTimeout(reveal, Math.max(0, 5000 - performance.now()));
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.clearTimeout(timer);

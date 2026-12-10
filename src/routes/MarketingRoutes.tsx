@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { preloadPage as lazy } from "./preloadPage";
 import { Route } from "react-router-dom";
 
 // Lazy so the homepage subtree (HeroSection, GoogleReviews, VideoTestimonials,

@@ -49,7 +49,7 @@ for (const route of routes) {
     pricingPages++;
   }
   if (canonicalPaths.has(route.path)) graph.set(route.path, [...doc.querySelectorAll('a[href]')]
-    .filter(link => !link.rel.split(/\s+/).includes("nofollow"))
+    .filter(link => !(link.getAttribute("rel") || "").split(/\s+/).includes("nofollow"))
     .map(link => new URL(link.getAttribute("href"), `${SITE_ORIGIN}${route.path}`))
     .filter(url => url.origin === SITE_ORIGIN && canonicalPaths.has(url.pathname))
     .map(url => url.pathname));

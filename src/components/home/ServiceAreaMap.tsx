@@ -92,7 +92,7 @@ const ServiceAreaMap = () => {
 
   return (
     <section className="section-padding bg-background" ref={sectionRef}>
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         @keyframes scam-ping {
           0%   { transform: scale(0.6); opacity: 0.55; }
           70%  { transform: scale(2.4); opacity: 0; }
@@ -266,7 +266,7 @@ const ServiceAreaMap = () => {
           color: #fff !important;
           box-shadow: 0 0 0 3px ${BRAND_AMBER}33;
         }
-      `}</style>
+      ` }} />
 
       <div className="container mx-auto max-w-6xl">
         <div className="text-center mb-10">

@@ -113,6 +113,11 @@ const LocationPage = ({ location }: Props) => {
         <div className="absolute inset-0">
           <img
             src={location.images[0].src}
+            srcSet={location.images[0].srcSet}
+            sizes="100vw"
+            width={1200}
+            height={900}
+            fetchPriority="high"
             alt={location.images[0].alt}
             className="w-full h-full object-cover opacity-30"
             loading="eager"
@@ -121,7 +126,7 @@ const LocationPage = ({ location }: Props) => {
         </div>
 
         <div className="relative z-10 container mx-auto px-4">
-          <motion.div initial="hidden" animate="visible" className="max-w-4xl">
+          <motion.div initial={false} animate="visible" className="max-w-4xl">
             <motion.div variants={fadeUp} custom={0} className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-palm-gold/40 bg-palm-gold/10 font-body text-palm-gold text-xs font-bold uppercase tracking-[0.15em] mb-6">
               <MapPin className="w-3.5 h-3.5" />
               {location.city}, {location.state}
@@ -186,8 +191,8 @@ const LocationPage = ({ location }: Props) => {
             </div>
 
             <div className="space-y-4">
-              <img src={location.images[1].src} alt={location.images[1].alt} className="w-full rounded-xl shadow-lg object-cover aspect-[4/3]" loading="lazy" width={400} height={300} />
-              <img src={location.images[2].src} alt={location.images[2].alt} className="w-full rounded-xl shadow-lg object-cover aspect-[4/3]" loading="lazy" width={400} height={300} />
+              <img src={location.images[1].src} srcSet={location.images[1].srcSet} sizes="(min-width: 768px) 33vw, 100vw" alt={location.images[1].alt} className="w-full rounded-xl shadow-lg object-cover aspect-[4/3]" loading="lazy" width={400} height={300} />
+              <img src={location.images[2].src} srcSet={location.images[2].srcSet} sizes="(min-width: 768px) 33vw, 100vw" alt={location.images[2].alt} className="w-full rounded-xl shadow-lg object-cover aspect-[4/3]" loading="lazy" width={400} height={300} />
             </div>
           </div>
         </div>

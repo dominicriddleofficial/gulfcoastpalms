@@ -1,13 +1,16 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { X } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const STORAGE_KEY = "gcpalms_banner_dismissed";
 
 const SeasonalBanner = () => {
-  const [dismissed, setDismissed] = useState(() => {
-    try { return localStorage.getItem(STORAGE_KEY) === "true"; } catch { return false; }
-  });
+  // A static page may be served in a later season or to a returning visitor.
+  const [dismissed, setDismissed] = useState(true);
+  useEffect(() => {
+    try { setDismissed(localStorage.getItem(STORAGE_KEY) === "true"); }
+    catch { setDismissed(false); }
+  }, []);
 
   const now = new Date();
   const month = now.getMonth(); // 0-indexed

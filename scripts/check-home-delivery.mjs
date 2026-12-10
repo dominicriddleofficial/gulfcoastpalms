@@ -21,6 +21,14 @@ const urls = (hint.match(/imagesrcset="([^"]*)"/)?.[1] ?? hint.match(/href="([^"
 for (const url of urls) {
   if (url.startsWith("/assets/")) await fs.access(path.join(root, url));
 }
+const quote = await fs.readFile(path.join(root, "quote/index.html"), "utf8");
+if (!quote.includes('data-gcp-page="/quote"') || !quote.includes('name="phone"') || !quote.includes('method="post"') || !quote.includes('data-gcp-first-view')) throw new Error("The initial quote must include the styled form");
+if (/<link\b[^>]*href=["']https:\/\/fonts\.(?:googleapis|gstatic)\.com/i.test(quote)) throw new Error("External font request in the quote document");
+for (const slug of ["palm-tree-trimming-navarre-fl", "services/tree-removal"]) {
+  const initial = await fs.readFile(path.join(root, slug, "index.html"), "utf8");
+  if (!initial.includes(`data-gcp-page="/${slug}"`) || !initial.includes('data-gcp-first-view')) throw new Error("Missing rendered first view: " + slug);
+}
+if (hint.includes("image/avif") && (!html.includes('type="image/avif"') || !/data-img-srcset="[^"]+\.webp \d+w/i.test(html))) throw new Error("The smaller hero must retain its WebP fallback");
 let pages = 0;
 async function inspect(directory) {
   for (const entry of await fs.readdir(directory, { withFileTypes: true })) {

@@ -1,15 +1,8 @@
 import { isPrivateRoute } from "./seo/indexing-policy.mjs";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
-import App from "./App.tsx";
+import { BrowserRouter } from "react-router-dom";
 import "./index.css";
-
-// Pre-warm Supabase auth: kick off the async client init immediately on
-// module load so `INITIAL_SESSION` is ready by the time usePlatformAuth
-// subscribes. Fire-and-forget — we never await the result here.
-void import("@/integrations/supabase/client").then(({ supabase }) => {
-  void supabase.auth.getSession().catch(() => { /* ignore — handled later */ });
-}).catch(() => { /* ignore */ });
 
 // Global error handlers for errors outside React's component tree
 const logErrorToSupabase = async (errorMessage: string, errorStack: string) => {
@@ -114,8 +107,27 @@ if ('serviceWorker' in navigator) {
   }
 }
 
-createRoot(document.getElementById("root")!).render(
-  <HelmetProvider>
-    <App />
-  </HelmetProvider>
-);
+async function start() {
+  const root = document.getElementById("root")!;
+  // The blocking frame guard supplies a safe link instead of an interactive public app.
+  if (window.self !== window.top && ["gulfcoastpalmservices.com", "www.gulfcoastpalmservices.com"].includes(location.hostname)) return;
+  const path = location.pathname.replace(/\/+$/, "") || "/";
+  if (isPrivateRoute(path) || path.startsWith("/preview/")) {
+    void import("@/integrations/supabase/client").then(({ supabase }) => supabase.auth.getSession()).catch(() => {});
+    const { default: App } = await import("./App");
+    createRoot(root).render(<HelmetProvider><App /></HelmetProvider>);
+    return;
+  }
+
+  const { PublicSite, loadPublicPage } = await import("./routes/PublicSite");
+  await loadPublicPage(path);
+  const app = <HelmetProvider><BrowserRouter><PublicSite /></BrowserRouter></HelmetProvider>;
+  const initialPage = document.getElementById("seo-static-content");
+  if (initialPage?.dataset.gcpPage === path) {
+    hydrateRoot(initialPage, app);
+  } else {
+    createRoot(root).render(app);
+  }
+}
+
+void start();

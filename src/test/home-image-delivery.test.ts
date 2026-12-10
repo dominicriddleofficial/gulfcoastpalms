@@ -17,6 +17,13 @@ describe("homepage image delivery", () => {
     expect(markup.match(/rel="preload"/g)).toHaveLength(1);
     expect(markup).not.toContain("image/avif");
   });
+  it("preloads only the AVIF set selected by modern browsers", () => {
+    const avif = candidates.map(image => ({ ...image, src: image.src.replace(".webp", ".avif") }));
+    const markup = homeHeroPreload(avif);
+    expect(markup).toContain('type="image/avif"');
+    expect(markup).toContain(heroDelivery(avif).srcSet);
+    expect(markup).not.toContain(".webp");
+  });
   it("uses the configured replacement without requesting the default image", () => {
     const override = "https://images.example.com/owner-hero.jpg?version=2&quality=80";
     expect(heroDelivery(candidates, override)).toEqual({ src: override, srcSet: undefined, sizes: "100vw" });

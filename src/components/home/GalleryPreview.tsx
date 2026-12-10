@@ -1,12 +1,12 @@
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import job1 from "@img/gallery/job-1.jpeg?format=webp&quality=78&w=240;360;480;640;960;1280&as=srcset";
-import job2 from "@img/gallery/job-2.jpeg?format=webp&quality=78&w=240;360;480;640;960;1280&as=srcset";
-import job3 from "@img/gallery/job-3.jpeg?format=webp&quality=78&w=240;360;480;640;960;1280&as=srcset";
-import job4 from "@img/gallery/job-4.jpeg?format=webp&quality=78&w=240;360;480;640;960;1280&as=srcset";
-import job6 from "@img/gallery/job-6.jpeg?format=webp&quality=78&w=240;360;480;640;960;1280&as=srcset";
-import job11 from "@img/gallery/job-11.jpeg?format=webp&quality=78&w=240;360;480;640;960;1280&as=srcset";
+import job1 from "@img/gallery/job-1.jpeg?format=webp&quality=61&w=240;360;480;640;960;1280&as=srcset";
+import job2 from "@img/gallery/job-2.jpeg?format=webp&quality=61&w=240;360;480;640;960;1280&as=srcset";
+import job3 from "@img/gallery/job-3.jpeg?format=webp&quality=61&w=240;360;480;640;960;1280&as=srcset";
+import job4 from "@img/gallery/job-4.jpeg?format=webp&quality=61&w=240;360;480;640;960;1280&as=srcset";
+import job6 from "@img/gallery/job-6.jpeg?format=webp&quality=61&w=240;360;480;640;960;1280&as=srcset";
+import job11 from "@img/gallery/job-11.jpeg?format=webp&quality=61&w=240;360;480;640;960;1280&as=srcset";
 import { workPhotos } from "@/data/workGallery";
 
 const pairSizes = "(min-width: 1536px) 660px, (min-width: 1024px) calc((100vw - 208px) / 2), (min-width: 768px) calc((100vw - 144px) / 2), calc((100vw - 108px) / 2)";

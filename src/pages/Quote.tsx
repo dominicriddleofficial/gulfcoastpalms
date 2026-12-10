@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2, Send, Phone, MessageSquare } from "lucide-react";
 import Layout from "@/components/Layout";
@@ -18,46 +18,53 @@ const Quote = () => {
   const renderTime = useRef(Date.now());
   const started = useRef(false);
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    address: "",
-    service: searchParams.get("service") || "",
-    location: "",
-    message: searchParams.get("message") || "",
-    website: "", // honeypot
-  });
-
-  const update = (key: keyof typeof form, val: string) => {
-    if (key !== "website" && !started.current) {
-      started.current = true;
-      trackEvent("quote_request_started", { source: searchParams.get("source") || "quote_page" });
-    }
-    setForm((f) => ({ ...f, [key]: val }));
+  const formRef = useRef<HTMLFormElement>(null);
+  const [ready, setReady] = useState(false);
+  const sending = useRef(false);
+  const source = searchParams.get("source") || "quote_page";
+  const markStarted = () => {
+    if (started.current) return;
+    started.current = true;
+    trackEvent("quote_request_started", { source });
   };
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    // Keep anything the visitor or password manager already entered before hydration.
+    for (const key of ["service", "message"]) {
+      const input = form.elements.namedItem(key) as HTMLSelectElement | HTMLTextAreaElement;
+      const prefill = searchParams.get(key);
+      if (!input.value && prefill) input.value = prefill;
+    }
+    if (form.dataset.started) markStarted();
+    setReady(true);
+  }, [searchParams]);
 
-  const onSubmit = async (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (submitting) return;
+    if (sending.current || !ready) return;
+    sending.current = true;
     setSubmitting(true);
+    markStarted();
+    const values = new FormData(e.currentTarget);
+    const field = (name: string) => String(values.get(name) ?? "");
 
     const composedMessage = [
-      form.address ? `Address: ${form.address}` : null,
-      form.message || null,
+      field("address") ? `Address: ${field("address")}` : null,
+      field("message") || null,
     ]
       .filter(Boolean)
       .join("\n");
 
     const result = await submitLead({
-      name: form.name,
-      phone: form.phone,
-      email: form.email || undefined,
-      service: form.service || undefined,
-      location: form.location || undefined,
+      name: field("name"),
+      phone: field("phone"),
+      email: field("email") || undefined,
+      service: field("service") || undefined,
+      location: field("location") || undefined,
       message: composedMessage || undefined,
       source: "quote_request_page",
-      website: form.website,
+      website: field("website"),
       formRenderTime: renderTime.current,
     });
 
@@ -70,6 +77,7 @@ const Quote = () => {
         description: result.error || "Please try again or call us directly.",
         variant: "destructive",
       });
+      sending.current = false;
       setSubmitting(false);
     }
   };
@@ -110,17 +118,20 @@ const Quote = () => {
           </div>
 
           <form
+            ref={formRef}
+            method="post"
+            data-gcp-quote=""
+            onInput={(event) => { if ((event.target as HTMLInputElement).name !== "website") markStarted(); }}
             onSubmit={onSubmit}
             className="bg-card border border-border rounded-2xl p-5 md:p-8 space-y-4 shadow-sm"
           >
+            <noscript>Call or text {PHONE_NUMBER_DISPLAY} to request your quote.</noscript>
             {/* Honeypot */}
             <input
               type="text"
               name="website"
               tabIndex={-1}
               autoComplete="off"
-              value={form.website}
-              onChange={(e) => update("website", e.target.value)}
               className="hidden"
               aria-hidden="true"
             />
@@ -131,9 +142,8 @@ const Quote = () => {
               </label>
               <input
                 id="q-name"
+                name="name"
                 required
-                value={form.name}
-                onChange={(e) => update("name", e.target.value)}
                 className="w-full px-3 py-2.5 rounded-lg border border-input bg-background font-body text-base focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
@@ -145,11 +155,10 @@ const Quote = () => {
                 </label>
                 <input
                   id="q-phone"
+                  name="phone"
                   type="tel"
                   inputMode="tel"
                   required
-                  value={form.phone}
-                  onChange={(e) => update("phone", e.target.value)}
                   className="w-full px-3 py-2.5 rounded-lg border border-input bg-background font-body text-base focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
@@ -159,10 +168,9 @@ const Quote = () => {
                 </label>
                 <input
                   id="q-email"
+                  name="email"
                   type="email"
                   inputMode="email"
-                  value={form.email}
-                  onChange={(e) => update("email", e.target.value)}
                   className="w-full px-3 py-2.5 rounded-lg border border-input bg-background font-body text-base focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
@@ -174,8 +182,7 @@ const Quote = () => {
               </label>
               <input
                 id="q-address"
-                value={form.address}
-                onChange={(e) => update("address", e.target.value)}
+                name="address"
                 placeholder="123 Main St, Navarre, FL"
                 className="w-full px-3 py-2.5 rounded-lg border border-input bg-background font-body text-base focus:outline-none focus:ring-2 focus:ring-ring"
               />
@@ -188,8 +195,7 @@ const Quote = () => {
                 </label>
                 <select
                   id="q-service"
-                  value={form.service}
-                  onChange={(e) => update("service", e.target.value)}
+                  name="service"
                   className="w-full px-3 py-2.5 rounded-lg border border-input bg-background font-body text-base focus:outline-none focus:ring-2 focus:ring-ring"
                 >
                   <option value="">Select a service</option>
@@ -207,8 +213,7 @@ const Quote = () => {
                 </label>
                 <select
                   id="q-location"
-                  value={form.location}
-                  onChange={(e) => update("location", e.target.value)}
+                  name="location"
                   className="w-full px-3 py-2.5 rounded-lg border border-input bg-background font-body text-base focus:outline-none focus:ring-2 focus:ring-ring"
                 >
                   <option value="">Select your area</option>
@@ -228,9 +233,8 @@ const Quote = () => {
               </label>
               <textarea
                 id="q-message"
+                name="message"
                 rows={4}
-                value={form.message}
-                onChange={(e) => update("message", e.target.value)}
                 placeholder="Tree or palm species, work needed, approximate size, access notes…"
                 className="w-full px-3 py-2.5 rounded-lg border border-input bg-background font-body text-base focus:outline-none focus:ring-2 focus:ring-ring resize-y"
               />
@@ -245,7 +249,7 @@ const Quote = () => {
 
             <Button
               type="submit"
-              disabled={submitting}
+              disabled={!ready || submitting}
               className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-primary text-primary-foreground font-body font-bold text-base hover:bg-palm-light transition-colors disabled:opacity-60"
             >
               {submitting ? (

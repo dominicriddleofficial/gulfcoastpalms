@@ -17,6 +17,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
+import { firstViewStyles } from "./first-view-css.mjs";
+import { loadPublicRenderer } from "./load-public-render.mjs";
 import { build as esbuild } from "esbuild";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -163,7 +165,7 @@ function injectBody(html, markup) {
   // The built index.html ships an empty <div id="root"></div>.
   return html.replace(
     /<div id="root">\s*<\/div>/i,
-    `<div id="root">${markup}</div>`,
+    () => `<div id="root">${markup}</div>`,
   );
 }
 
@@ -371,22 +373,30 @@ function outPathFor(routePath) {
  */
 function resetTemplate(html) {
   return html
+    .replace(/<link data-gcp-body-font[^>]*>/g, "")
+    .replace(/<style data-gcp-first-view>[\s\S]*?<\/style><link[^>]*data-gcp-full-css[^>]*>(?:<script>[^<]*<\/script>)?<noscript>(<link[^>]*>)<\/noscript>/g, "$1")
+    .replace(/<script data-gcp-early-quote>[\s\S]*?<\/script>/g, "")
     .replace(/\sdata-rh="true"/g, "")
     .replace(/<script data-gcp-route-guard>[\s\S]*?<\/script>/g, "")
     .replace(/<script data-gcp-platform-preload>[\s\S]*?<\/script>/g, "")
     .replace(/\s*<script type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/g, "")
     .replace(/<script>\(function\(\)\{try\{var known=[\s\S]*?<\/script>/g, "")
-    .replace(/<div id="root">[\s\S]*?<\/div>\s*(?=<script)/i, '<div id="root"></div>\n    ')
-    .replace(/<div id="root">\s*<div id="seo-static-content"[\s\S]*?<\/div>\s*<\/div>/i, '<div id="root"></div>');
+    .replace(/(<body[^>]*>\s*)<div id="root">[\s\S]*?(?=<\/body>)/i, '$1<div id="root"></div>\n  ');
 }
 
 async function main() {
-  const template = resetTemplate(await fs.readFile(indexPath, "utf8"));
+  const frameGuard = await fs.readFile(path.join(distDir, "frame-protection.js"), "utf8");
+  const template = resetTemplate(await fs.readFile(indexPath, "utf8")).replace(
+    '<script src="/frame-protection.js"></script>',
+    () => `<script data-source="/frame-protection.js">${frameGuard}</script>`,
+  );
   const platformAssets = JSON.parse(await fs.readFile(path.join(distDir, "asset-manifest.json"), "utf8")).platform || [];
   if (!/<div id="root">\s*<\/div>/i.test(template)) {
     throw new Error("index.html no longer has an empty <div id=\"root\"></div> to inject into");
   }
   const seo = await loadStaticContent();
+  const renderPage = await loadPublicRenderer(projectRoot);
+  const addFirstViewStyles = await firstViewStyles(template, distDir);
   const cineShell = await loadStaticContent(path.join("src", "components", "cinematic", "cinematicShell.ts"));
   const CINE_PATH = "/preview/cinematic-home";
   const staticContent = seo.buildStaticContent();
@@ -426,10 +436,33 @@ async function main() {
     // React hero) instead of plain copy; its main stylesheet moves after the markup so
     // the first view paints without waiting for it (module scripts still wait for it).
     const isCine = m.path === CINE_PATH;
-    const markup = isCine ? cineShell.renderCinematicShell() : renderStaticContent(staticContent[m.path]);
+    const interactive = m.path === "/" || m.path === "/quote" || m.path.startsWith("/palm-tree-trimming-") || m.path.startsWith("/services/");
+    let markup;
+    if (interactive) {
+      let body = await renderPage(m.path);
+      if (m.path === "/") {
+        // This document is also the hosting fallback for staff and unknown URLs.
+        // Activate the actual responsive images only on the marketing homepage.
+        const activateImages = 'function activate(nodes){nodes.forEach(function(i){["srcset","src"].forEach(function(a){var k="data-img-"+a;if(i.hasAttribute(k)){i.setAttribute(a,i.getAttribute(k));i.removeAttribute(k);}});});}';
+        const homeOnly = 'location.pathname.replace(/\\/+$/,"")===""';
+        const firstPicture = body.match(/<picture>[\s\S]*?<\/picture>/)?.[0];
+        body = body.replace(/<(?:img|source)\b[^>]*>/gi, tag => tag.replace(/ (srcSet|src)=/gi, " data-img-$1="));
+        const firstImageScript = `<script data-gcp-first-image>(function(s){${activateImages}if(${homeOnly})activate(s.previousElementSibling.querySelectorAll("source,img"));s.remove();})(document.currentScript);</script>`;
+        if (firstPicture) body = body.replace("</picture>", () => "</picture>" + firstImageScript);
+        body += `<script data-gcp-home-images>(function(s){${activateImages}if(${homeOnly})activate(s.parentNode.querySelectorAll("[data-img-src],[data-img-srcset]"));s.remove();})(document.currentScript);</script>`;
+
+      }
+      if (m.path === "/quote") {
+        rewritten = rewritten.replace("</head>", '<script data-gcp-early-quote>document.addEventListener("input",function(e){var f=e.target.form;if(f&&f.hasAttribute("data-gcp-quote")&&e.target.name!=="website")f.dataset.started="1";},{capture:true});document.addEventListener("submit",function(e){if(e.target.matches("form[data-gcp-quote]")&&e.target.querySelector("button[type=submit]:disabled"))e.preventDefault();},true);</script></head>');
+      }
+      markup = `<div id="seo-static-content" data-gcp-page="${escapeAttr(m.path)}">${body}</div>`;
+    } else {
+      markup = isCine ? cineShell.renderCinematicShell() : renderStaticContent(staticContent[m.path]);
+    }
     if (!markup) throw new Error(`Missing static content for ${m.path}`);
     withContent += 1;
     rewritten = injectBody(rewritten, markup);
+    if (interactive) rewritten = addFirstViewStyles(rewritten, markup, m.path);
     // Only the root document doubles as the host's SPA fallback for unknown
     // URLs, so the unknown-route head correction goes there.
     if (m.path === "/") {

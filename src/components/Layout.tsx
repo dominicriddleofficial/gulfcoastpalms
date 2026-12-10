@@ -29,19 +29,12 @@ function useDeferredMount() {
     const events: Array<keyof WindowEventMap> = ["scroll", "pointerdown", "touchstart", "keydown"];
     events.forEach((ev) => window.addEventListener(ev, trigger, { once: true, passive: true }));
 
-    // 2) Or when the browser is idle (with a hard fallback timeout).
-    const ric = (window as unknown as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-    }).requestIdleCallback;
-    let idleId = 0;
-    const fallback = window.setTimeout(trigger, 4000);
-    if (ric) idleId = ric(trigger, { timeout: 3000 });
+    // The launcher appears after five seconds on an untouched page.
+    const fallback = window.setTimeout(trigger, 4500);
 
     return () => {
       events.forEach((ev) => window.removeEventListener(ev, trigger));
       window.clearTimeout(fallback);
-      const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
-      if (cic && idleId) cic(idleId);
     };
   }, [mounted]);
   return mounted;

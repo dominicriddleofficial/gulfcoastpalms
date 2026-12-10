@@ -5,6 +5,7 @@ import { componentTagger } from "lovable-tagger";
 import { imagetools } from "vite-imagetools";
 import { visualizer } from "rollup-plugin-visualizer";
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/supabase/vite";
+import { publicRenderAssets } from "./scripts/publicRenderAssets";
 import { homeImagePreloadPlugin } from "./scripts/homeImagePreload";
 
 // Cold-start Wave 3 — Fix #1 + Fix #2.
@@ -159,6 +160,7 @@ export default defineConfig(({ mode }) => ({
     mode === "development" && componentTagger(),
     mcpPlugin(),
     platformPreloadAndManifestPlugin(),
+    publicRenderAssets(),
     homeImagePreloadPlugin(loadEnv(mode, process.cwd(), "VITE_").VITE_HERO_IMAGE_URL),
     // Bundle analyzer — outputs dist/stats.html when ANALYZE=1 is set.
     // Run with: ANALYZE=1 bun run build
@@ -181,7 +183,7 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks: {
-          "vendor-react": ["react", "react-dom", "react-router-dom"],
+          "vendor-react": ["react", "react/jsx-runtime", "react-dom", "react-router-dom"],
           "vendor-query": ["@tanstack/react-query"],
           "vendor-motion": ["framer-motion"],
           "vendor-icons": ["lucide-react"],

@@ -59,9 +59,9 @@ const ServicePage = ({ service }: ServicePageProps) => {
       {/* Hero */}
       <section className="bg-palm-dark section-padding text-center">
         <div className="container mx-auto">
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="font-body text-sm uppercase tracking-[0.2em] text-palm-gold font-semibold mb-3">Our Services</motion.p>
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="font-display text-4xl md:text-6xl font-bold text-primary-foreground mb-4">{service.title}</motion.h1>
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="font-body text-lg text-palm-sand/80 max-w-2xl mx-auto">{service.heroSubheading}</motion.p>
+          <motion.p initial={false} className="font-body text-sm uppercase tracking-[0.2em] text-palm-gold font-semibold mb-3">Our Services</motion.p>
+          <motion.h1 initial={false} className="font-display text-4xl md:text-6xl font-bold text-primary-foreground mb-4">{service.title}</motion.h1>
+          <motion.p initial={false} className="font-body text-lg text-palm-sand/80 max-w-2xl mx-auto">{service.heroSubheading}</motion.p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
             <QuoteRequestButton service={service.title} source={`service_${service.slug}`} />
             <a href={TEL_HREF} className="font-body text-primary-foreground underline underline-offset-4">Call {GCP_BUSINESS.phoneDisplay}</a>

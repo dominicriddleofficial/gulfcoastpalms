@@ -42,6 +42,7 @@ const Footer = () => {
             <h4 className="font-display font-bold text-lg mb-4">Quick Links</h4>
             <nav className="flex flex-col gap-2">
               <Link to="/" className="font-body text-palm-sand/70 hover:text-palm-light transition-colors text-sm">Home</Link>
+              <Link to="/quote" data-track-cta="quote_request" data-track-placement="footer" className="font-body text-palm-sand/70 hover:text-palm-light transition-colors text-sm">Request a Free Quote</Link>
               <Link to="/jobs" className="font-body text-palm-sand/70 hover:text-palm-light transition-colors text-sm">Jobs Completed</Link>
               <Link to="/about" className="font-body text-palm-sand/70 hover:text-palm-light transition-colors text-sm">About Us</Link>
               <Link to="/palm-trees/types" className="font-body text-palm-sand/70 hover:text-palm-light transition-colors text-sm">Palm Tree Types</Link>
@@ -96,7 +97,7 @@ const Footer = () => {
 
         <div className="mt-12 pt-8 border-t border-palm-green/20 text-center">
           <p className="font-body text-sm text-palm-sand/50">
-            © {new Date().getFullYear()} Gulf Coast Palms. All rights reserved.
+            © <span suppressHydrationWarning>{new Date().getFullYear()}</span> Gulf Coast Palms. All rights reserved.
           </p>
         </div>
       </div>

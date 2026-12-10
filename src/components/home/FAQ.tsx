@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { FAQPageJsonLd } from "@/components/JsonLd";
 import { homeFaqs as faqs } from "@/data/homeFaq";
 import {
   Accordion,
@@ -63,24 +64,7 @@ const FAQ = () => (
         </Accordion>
       </motion.div>
 
-      {/* FAQ JSON-LD for SEO */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            mainEntity: faqs.map((faq) => ({
-              "@type": "Question",
-              name: faq.q,
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: faq.a,
-              },
-            })),
-          }),
-        }}
-      />
+      <FAQPageJsonLd questions={faqs} />
     </div>
   </section>
 );

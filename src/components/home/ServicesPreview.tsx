@@ -2,8 +2,8 @@ import { ArrowRight, TreeDeciduous, TreePalm } from "lucide-react";
 import { Link } from "react-router-dom";
 import { serviceGroups } from "@/data/services";
 import { publicMarketing } from "@/data/publicMarketing";
-import palmTrimming from "@img/palm-trimming.jpg?w=320;480;640;800&format=webp&quality=78&as=srcset";
-import treeRemovalWork from "@img/tree-removal-work.jpg?w=320;512&format=webp&quality=78&as=srcset";
+import palmTrimming from "@img/palm-trimming.jpg?w=320;480;640;800&format=webp&quality=61&as=srcset";
+import treeRemovalWork from "@img/tree-removal-work.jpg?w=320;512&format=webp&quality=61&as=srcset";
 import QuoteRequestButton from "@/components/cta/QuoteRequestButton";
 const tileSizes = "(min-width: 1536px) 650px, (min-width: 1024px) calc((100vw - 228px) / 2), (min-width: 768px) calc((100vw - 164px) / 2), calc(100vw - 98px)";
 

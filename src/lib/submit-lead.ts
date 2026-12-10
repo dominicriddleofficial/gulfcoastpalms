@@ -1,6 +1,5 @@
 import { trackEvent, captureUtmFromUrl } from "@/lib/analytics";
 import { leadFormSchema } from "@/lib/validation";
-import { invokeEdge } from "@/lib/invoke-edge";
 
 export interface LeadData {
   name: string;
@@ -91,6 +90,7 @@ export async function submitLead(data: LeadData): Promise<{ success: boolean; er
     // All DB writes + dedupe + SMS run server-side in the submit-lead edge
     // function (service role). Anon can't SELECT the lead tables under RLS,
     // so any direct .select() from the browser 401s and blocks the submit.
+    const { invokeEdge } = await import("@/lib/invoke-edge");
     const { data: result, error: fnErr } = await invokeEdge<{
       success: boolean;
       error?: string;

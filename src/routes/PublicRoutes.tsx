@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { preloadPage as lazy } from "./preloadPage";
 import { Route } from "react-router-dom";
 
 const ThankYou = lazy(() => import("@/pages/ThankYou"));

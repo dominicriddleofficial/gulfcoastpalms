@@ -66,19 +66,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Gulf Coast Palms | Tree Services & Palm Care on the Emerald Coast</title>
     <meta data-rh="true" name="description" content="Tree trimming, tree removal, storm cleanup and palm care across Navarre, Pensacola, Destin and the Emerald Coast. Free quotes — (850) 910-1290.">
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Preconnect to backend (Supabase) — saves ~150-300ms on first API call -->
     <link rel="preconnect" href="https://qczcwyqpnxknqbmwpvna.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://qczcwyqpnxknqbmwpvna.supabase.co" />
-    <!-- Non-render-blocking fonts (Inter 400-800 powers the /platform app; Outfit is marketing body) -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700&display=swap" media="print" onload="this.media='all'" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700&display=swap" /></noscript>
-    <!-- Editorial display face for premium headline treatment -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" media="print" onload="this.media='all'" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" /></noscript>
     <meta name="author" content="Gulf Coast Palms" />
     <meta data-rh="true" name="robots" content="index, follow" />
     <link data-rh="true" rel="canonical" href="https://gulfcoastpalmservices.com/" />
@@ -122,40 +112,62 @@
     }
     function loadGA(){
       if (window.__gcpNoTracking || window.__gcpIsSensitivePath(location.pathname)) return;
+      if (document.querySelector('script[data-gcp-google]')) return;
       var s = document.createElement('script');
+      s.setAttribute('data-gcp-google', '');
       s.async = true;
       s.src = 'https://www.googletagmanager.com/gtag/js?id=G-8FNKZVRWGY';
       document.head.appendChild(s);
     }
-    if (window.__gcpNoTracking) {
-    } else if ('requestIdleCallback' in window) {
-      requestIdleCallback(loadGA, { timeout: 3000 });
-    } else {
-      window.addEventListener('load', function(){ setTimeout(loadGA, 1500); });
-    }
   </script>
-  <!-- Meta Pixel Code -->
   <script>
-    // Defer Meta Pixel until the browser is idle so it doesn't compete with
-    // first paint / hero render. Matches the GA loader above.
-    function loadMetaPixel(){
-      if (window.__gcpNoTracking || window.__gcpIsSensitivePath(location.pathname)) return;
-      !function(f,b,e,v,n,t,s)
-      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-      n.queue=[];t=b.createElement(e);t.async=!0;
-      t.src=v;s=b.getElementsByTagName(e)[0];
-      s.parentNode.insertBefore(t,s)}(window, document,'script',
-      'https://connect.facebook.net/en_US/fbevents.js');
-      fbq('init', '1227495902430847');
-      fbq('track', 'PageView');
+    // Queue attribution and conversions immediately, including a tap before the vendors load.
+    if (!window.__gcpNoTracking && !window.__gcpIsSensitivePath(location.pathname)) {
+      var fbq = window.fbq = window.fbq || function() {
+        if (fbq.callMethod) fbq.callMethod.apply(fbq, arguments);
+        else fbq.queue.push(arguments);
+      };
+      if (!fbq.queue) {
+        window._fbq = fbq;
+        fbq.push = fbq;
+        fbq.loaded = true;
+        fbq.version = '2.0';
+        fbq.queue = [];
+        fbq('init', '1227495902430847');
+        fbq('track', 'PageView');
+      }
     }
-    if (window.__gcpNoTracking) {
-    } else if ('requestIdleCallback' in window) {
-      requestIdleCallback(loadMetaPixel, { timeout: 3000 });
-    } else {
-      window.addEventListener('load', function(){ setTimeout(loadMetaPixel, 1500); });
+    function loadMetaPixel() {
+      if (window.__gcpNoTracking || window.__gcpIsSensitivePath(location.pathname) || document.querySelector('script[data-gcp-meta]')) return;
+      var tag = document.createElement('script');
+      tag.async = true;
+      tag.setAttribute('data-gcp-meta', '');
+      tag.src = 'https://connect.facebook.net/en_US/fbevents.js';
+      document.head.appendChild(tag);
+    }
+    if (!window.__gcpNoTracking) {
+      (function () {
+        // Native phone links work before React attaches. Hand those taps to the
+        // same delegated tracker as soon as the interactive page is ready.
+        var early = window.__gcpEarlyContact = { events: [] };
+        early.capture = function(e) {
+          if (e.target.closest && e.target.closest("a[href^='tel:'],a[href^='sms:'],[data-track-cta]")) early.events.push(e);
+        };
+        document.addEventListener('click', early.capture, true);
+        var events = ['pointerdown', 'keydown', 'visibilitychange'];
+        var timer;
+        function start(event) {
+          if (event && event.type === 'visibilitychange' && !document.hidden) return;
+          events.forEach(function (name) { document.removeEventListener(name, start, true); });
+          window.removeEventListener('load', schedule);
+          clearTimeout(timer);
+          loadGA();
+          loadMetaPixel();
+        }
+        function schedule() { timer = setTimeout(start, 4500); }
+        events.forEach(function (name) { document.addEventListener(name, start, {capture: true, passive: true}); });
+        window.addEventListener('load', schedule, {once: true});
+      })();
     }
   </script>
   <!-- End Meta Pixel Code -->
