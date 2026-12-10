@@ -1,5 +1,7 @@
 # Authorized rollout follow-up — December 10, 2026
 
+Final review-only SQL and proposed ordered metadata are now in `owner-review-v1/README.md`; they supersede this historical release sequence. The active journal is unchanged. No frontend publication is authorized; an isolated security-only release versus the current head's queued marketing is a separate owner decision.
+
 ## Actual rollout, not source-only claims
 - Only `receive-external-lead` was explicitly deployed. Tool receipt: success; submitted source/settings SHA-256 `11751cdb7aacfecb4b59eee22736d05781c802d36f74c9d122559655df9ceb0b`.
 - Deployed ordinary GET returned HTTP **405** and the expected neutral `Method not allowed` body. This verifies running handler behavior, not an independently downloaded revision/source hash. No valid lead, notification, provider call, email, SMS, payment or OAuth exchange was tested live.
@@ -57,7 +59,7 @@ The requested full release build/prerender/SEO run cannot be honestly claimed he
 Still required before calling the app fully operable after the security rollout:
 1. Owner's explicit approval of the exact pending forward SQL above, followed by supported ordered tracked migration application and live postconditions.
 2. Managed cron credential/job coordination and verification before deploying dependent workers, retaining the inactive review job.
-3. Coordinated new frontend release after review to avoid breaking old direct-upload/intake/Jobber callers; not published by this action.
+3. Separate owner decision on exact frontend release scope to avoid breaking old direct-upload/intake/Jobber callers; current head includes unpublished marketing, so no automatic publication is authorized.
 4. Real production build/SEO/CI receipt; frozen compatible edge-runtime lock evidence for dependent handlers; provider callback/location assumptions and supported hosting response headers remain as previously documented.
 5. Independent historical assignment audit if prior trust was compromised; no assignment rows modified or promoted.
 

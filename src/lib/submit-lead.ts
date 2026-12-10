@@ -47,8 +47,8 @@ function buildPageContext(utm: Record<string, string | undefined>): Record<strin
   try {
     return {
       website_origin: window.location.origin,
-      landing_page_url: window.location.href,
-      referrer_url: document.referrer || null,
+      landing_page_url: window.location.origin + window.location.pathname,
+      referrer_url: document.referrer ? new URL(document.referrer).origin : null,
       utm_source: utm.utm_source ?? null,
       utm_medium: utm.utm_medium ?? null,
       utm_campaign: utm.utm_campaign ?? null,

@@ -55,10 +55,14 @@
 - [ ] Full production-bundle verification: manual project builds prohibited; automatic validation exposes no production artifacts. Isolated evidence and exact limitation recorded in docs/qa/HOMEPAGE_IMAGE_DELIVERY.md
 
 # Authorized rollout follow-up
+- [x] Final owner-review v1 packet: four immutable ordered SQL files/hashes and proposed journal/snapshots; 15 isolated catalog tests; active journal unchanged, no live writes/deployment/publication
+- [x] Close legacy Jobber fallback using verified existing project binding; real sync/status/refresh handler fixtures pass
+- [x] Stage service-only SQL yearly allocator; anonymous application/lead contracts, atomic limits and recovery privacy verified; 56 final focused tests, 674 full-suite tests and five Deno entry points pass
+- [ ] Public network-header production assurance: host trusted peer-header convention undocumented; global atomic budgets independently enforced, confirm trusted peer before rollout
 - [x] Payment regression repairs: 40 new handler/location tests, 103 targeted checks; actual 0017 draft/25% fixture and phone/desktop receipt/refusal verified; no charges/publication
 - [x] Independent Terminal deployment: scoped metadata resolution, successful receipt and live invalid-session 401; no mapping/credential changes
 - [ ] Checkout coordinated deployment: repaired and tested, blocked by absent live reconcile_stripe_payment and exact pending SQL approval; details in docs/security/PAYMENT_REGRESSION_FOLLOWUP.md
-- [ ] Forward database rollout: pre-audit CLAUDE.md at 06927b68379c28d76ed5c4dee63399503623f431 lines 91–93 requires exact SQL approval; owner disputes premise, so surface original evidence before any writes
+- [ ] Forward database rollout: owner confirms pre-existing exact-SQL approval requirement; review v1 packet awaits explicit approval before any live write
 - [ ] Coordinate managed cron repair before worker deployment: blocked by forward-write approval and binding/job compatibility verification
 - [x] Patch verified compatible dependencies and both locks; run synthetic security/recovery/public regressions and report current production/development advisories
 - [x] Report actual live catalog/deployment evidence and remaining release-build limitation; no frontend publication

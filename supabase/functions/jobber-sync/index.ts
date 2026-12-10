@@ -1,5 +1,6 @@
 import { denyClimberRequest } from "../_shared/climber-deny.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.2";
+import { jobberConnection, type ConnectionDatabase } from "../_shared/jobber-connection.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.104.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -252,8 +253,8 @@ async function fetchConnectionPages<T>(
   };
 
   while (hasNextPage) {
-    const variables = { ...baseVariables, limit: options.limit, cursor };
-    const { data, meta } = await jobberQuery<Record<string, any>>(accessToken, queryName, query, variables, context, options.expectedCost);
+    const variables: Record<string, unknown> = { ...baseVariables, limit: options.limit, cursor };
+    const { data, meta } = await jobberQuery<Record<string, { nodes?: T[]; pageInfo?: { hasNextPage?: boolean; endCursor?: string | null } }>>(accessToken, queryName, query, variables, context, options.expectedCost);
     lastMeta = meta;
 
     const connection = data[rootField];
@@ -364,23 +365,6 @@ async function getLastModuleSuccessAt(supabase: any, module: ModuleName) {
     .maybeSingle();
 
   return data?.completed_at || null;
-}
-
-async function resolveTargetBusinessId(supabase: any, requestedBusinessId?: string | null) {
-  // SAFETY GUARD: There is only one connected Jobber account and it belongs to
-  // Gulf Coast Palms (GCP). All synced jobber_* records MUST be tagged GCP,
-  // regardless of which workspace was active when the sync was triggered.
-  // Ignoring `requestedBusinessId` is intentional — it prevents the data-bleed
-  // bug where syncing from PPS would incorrectly tag GCP jobs as PPS.
-  const { data, error } = await supabase
-    .from("businesses")
-    .select("id")
-    .eq("shortcode", "GCP")
-    .maybeSingle();
-
-  if (error) throw new Error(`Failed to resolve GCP business: ${error.message}`);
-  if (!data?.id) throw new Error("GCP business not found — Jobber sync requires a business with shortcode 'GCP'");
-  return data.id as string;
 }
 
 function buildClientsFilter(lastSuccessAt: string | null) {
@@ -948,10 +932,11 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+  if (req.method !== "POST") return jsonResponse({ error: "Invalid request" }, 405);
   const restricted = await denyClimberRequest(req, corsHeaders, { roles: ["owner", "manager", "office_manager"], requireTarget: true });
   if (restricted) return restricted;
 
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
   const context: SyncContext = { lastMeta: null, dryRun: false, historical: false, businessId: null };
 
   let action = "full";
@@ -972,11 +957,10 @@ Deno.serve(async (req) => {
   context.dryRun = action === "test_query";
 
   if (!context.businessId || !/^[0-9a-f-]{36}$/i.test(context.businessId)) return jsonResponse({ error: "Select an authorized business" }, 400);
-  const scoped = await supabase.from("jobber_tokens").select("*").eq("business_id", context.businessId).maybeSingle();
-  if (scoped.error) return jsonResponse({ error: "Integration unavailable" }, 503);
-  const legacy = scoped.data ? null : await supabase.from("jobber_tokens").select("*").is("business_id", null).limit(1).maybeSingle();
-  if (legacy?.error) return jsonResponse({ error: "Integration unavailable" }, 503);
-  const tokenRow = scoped.data ?? legacy?.data;
+  let tokenRow;
+  // Narrow the dynamic legacy client to the read-only lookup surface; response fields are validated by the helper.
+  try { tokenRow = await jobberConnection(supabase as unknown as ConnectionDatabase, context.businessId); }
+  catch { return jsonResponse({ success: false, needs_reconnect: true, error: "Jobber mapping unavailable. Ask the owner to reconnect." }, 503); }
   if (!tokenRow) {
     return jsonResponse({
       success: false,
@@ -1006,14 +990,6 @@ Deno.serve(async (req) => {
       });
     }
     const accessToken = refresh.accessToken;
-
-    if (action !== "test") {
-      context.businessId = await resolveTargetBusinessId(supabase, context.businessId);
-
-      if (!context.businessId && action !== "test_query") {
-        return jsonResponse({ error: "Unable to determine which business should own synced Jobber data. Select a business and try again." }, 400);
-      }
-    }
 
     if (action === "test") {
       return jsonResponse(await testConnection(accessToken, context));

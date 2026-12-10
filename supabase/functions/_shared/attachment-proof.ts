@@ -1,5 +1,6 @@
 export const attachmentTypes: Record<string, string[]> = {
   pdf: ["application/pdf"], doc: ["application/msword"], docx: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+  jpg: ["image/jpeg"], jpeg: ["image/jpeg"], png: ["image/png"],
   mp3: ["audio/mpeg"], m4a: ["audio/mp4", "audio/x-m4a"], wav: ["audio/wav", "audio/x-wav"], webm: ["audio/webm"], ogg: ["audio/ogg"],
 };
 export async function signAttachment(path: string, expires: number, key: string): Promise<string> {
@@ -10,7 +11,7 @@ export async function signAttachment(path: string, expires: number, key: string)
 export async function verifyAttachment(value: string, key: string): Promise<string | null> {
   try {
     const { path, expires, proof } = JSON.parse(value);
-    if (typeof path !== "string" || !/^(resumes|voice-notes)\/[0-9a-f-]{36}\.(pdf|doc|docx|mp3|m4a|wav|webm|ogg)$/.test(path) || !Number.isFinite(expires) || expires <= Date.now() || expires > Date.now() + 16 * 60_000 || typeof proof !== "string") return null;
+    if (typeof path !== "string" || !/^(resumes|voice-notes)\/[0-9a-f-]{36}\.(pdf|doc|docx|jpg|jpeg|png|mp3|m4a|wav|webm|ogg)$/.test(path) || !Number.isFinite(expires) || expires <= Date.now() || expires > Date.now() + 16 * 60_000 || typeof proof !== "string") return null;
     const expected = await signAttachment(path, expires, key);
     if (proof.length !== expected.length) return null;
     let different = 0; for (let i = 0; i < proof.length; i++) different |= proof.charCodeAt(i) ^ expected.charCodeAt(i);
@@ -19,6 +20,8 @@ export async function verifyAttachment(value: string, key: string): Promise<stri
 }
 export function validAttachmentHeader(ext: string, bytes: Uint8Array): boolean {
   const ascii=(start:number,end:number)=>String.fromCharCode(...bytes.slice(start,end));
+  if(ext==="jpg" || ext==="jpeg") return bytes.length>=4 && bytes[0]===255 && bytes[1]===216 && bytes[2]===255;
+  if(ext==="png") return [137,80,78,71,13,10,26,10].every((n,i)=>bytes[i]===n) && ascii(12,16)==="IHDR" && bytes.length>=24;
   if(ext==="pdf") return ascii(0,5)==="%PDF-";
   if(ext==="doc") return [208,207,17,224,161,177,26,225].every((n,i)=>bytes[i]===n);
   if(ext==="docx") return bytes[0]===80 && bytes[1]===75 && new TextDecoder("latin1").decode(bytes).includes("word/document.xml");

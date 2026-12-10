@@ -1,0 +1,44 @@
+{
+  "version": "owner-review-v1",
+  "status": "staged-not-approved-not-applied",
+  "ordered_migrations": [
+    {
+      "path": "migrations/0018_defensive_security.sql",
+      "sha256": "21a56c9c1d0f0500b0544416f8936f75c02b3ef308c823b9760b86e6c8e04616"
+    },
+    {
+      "path": "migrations/0019_security_second_pass.sql",
+      "sha256": "ae93fccc66a659d8d3ff086426ec3ab985bf9039f7d8e52e87d16294e0bbc0e0"
+    },
+    {
+      "path": "migrations/0020_security_compatibility.sql",
+      "sha256": "3c5ff74642848ee5c2e70812707a41e8645f5a5c8536c4739f87295244f13d77"
+    },
+    {
+      "path": "migrations/0021_security_entrypoints.sql",
+      "sha256": "c3a85b4c4fbfadddfd1068018c9f5aab2f42b11e806132c07ff58177943c0d9f"
+    }
+  ],
+  "metadata": [
+    {
+      "path": "meta/0018_snapshot.json",
+      "sha256": "1d2df00b53c146d00ae3a42696cea3afa4d8d9dc273664e5f4c98f56ff087854"
+    },
+    {
+      "path": "meta/0019_snapshot.json",
+      "sha256": "7e980ba65d709568f3392e72a96c3fefcb12ea7869ac45b35564ffb66418ec59"
+    },
+    {
+      "path": "meta/0020_snapshot.json",
+      "sha256": "b6b6e9c4568d382e2887f655f09ae2377af3719c68bfd0f88cfb83c770ff0017"
+    },
+    {
+      "path": "meta/0021_snapshot.json",
+      "sha256": "59b178b3936321d1809f09a606a5209f478006cdcab5b6f3d76a41d95c72d3de"
+    },
+    {
+      "path": "meta/_journal.json",
+      "sha256": "c996d281a17fa5a029cadffcd108cb58e405da9c5ce89e0d164937836fe8d1c5"
+    }
+  ]
+}

@@ -69,5 +69,13 @@ verify_jwt = false
 [functions.submit-application]
 verify_jwt = false
 
+# Public visitor entry points validate content, signed attachment proofs and atomic limits in code.
+# Publishable browser keys are not JWTs; these endpoints intentionally do not require a staff session.
+[functions.application-upload]
+verify_jwt = false
+
+[functions.submit-lead]
+verify_jwt = false
+
 [functions.quote-ai]
 verify_jwt = false

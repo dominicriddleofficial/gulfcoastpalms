@@ -1,4 +1,5 @@
 import { authorizeRequest } from "../_shared/authorize.ts";
+import { jobberConnection, type ConnectionDatabase } from "../_shared/jobber-connection.ts";
 import { PRIVATE_HEADERS, UUID_RE } from "../_shared/security-policy.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.104.0";
 const headers = { ...PRIVATE_HEADERS, "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
@@ -29,18 +30,10 @@ Deno.serve(async req => {
       consent.search = new URLSearchParams({ client_id: client, redirect_uri: redirect, response_type: "code", state }).toString();
       return reply({ url: consent.toString(), business_id: business });
     }
-    const findToken = async () => {
-      const scoped = await db.from("jobber_tokens").select("*").eq("business_id", business).maybeSingle();
-      if (scoped.error) throw new Error("Unavailable");
-      if (scoped.data) return scoped.data;
-      // Existing installation has one global connection. Owner-only legacy fallback preserves it without reauthorization.
-      const legacy = await db.from("jobber_tokens").select("*").is("business_id", null).limit(1).maybeSingle();
-      if (legacy.error) throw new Error("Unavailable");
-      return legacy.data;
-    };
+    const findToken = () => jobberConnection(db as unknown as ConnectionDatabase, business);
     if (action === "status") {
       const row = await findToken();
-      return reply({ connected: !!row, expired: row ? new Date(row.expires_at) <= new Date() : false, expires_at: row?.expires_at ?? null, updated_at: row?.updated_at ?? null });
+      return reply({ connected: !!row, needs_reconnect: !row, error: row ? undefined : "Jobber is not connected for this business. Ask the owner to reconnect.", expired: row ? new Date(row.expires_at) <= new Date() : false, expires_at: row?.expires_at ?? null, updated_at: row?.updated_at ?? null });
     }
     let params: Record<string, string>;
     let existingId: string | null = null;
@@ -53,7 +46,7 @@ Deno.serve(async req => {
       params = { grant_type: "authorization_code", code, redirect_uri: redirect };
     } else if (action === "refresh") {
       const row = await findToken();
-      if (!row) return reply({ error: "Integration unavailable" }, 404);
+      if (!row) return reply({ needs_reconnect: true, error: "Jobber is not connected for this business. Ask the owner to reconnect." }, 404);
       existingId = row.id;
       params = { grant_type: "refresh_token", refresh_token: row.refresh_token };
     } else return reply({ error: "Invalid request" }, 400);
@@ -66,5 +59,5 @@ Deno.serve(async req => {
     const saved = existingId ? await db.from("jobber_tokens").update(values).eq("id", existingId) : await db.from("jobber_tokens").upsert({ ...values, business_id: business }, { onConflict: "business_id" });
     if (saved.error) return reply({ error: "Integration unavailable" }, 503);
     return reply({ success: true, expires_at: expires });
-  } catch { return reply({ error: "Integration unavailable" }, 503); }
+  } catch { return reply({ needs_reconnect: true, error: "Jobber mapping unavailable. Ask the owner to reconnect." }, 503); }
 });

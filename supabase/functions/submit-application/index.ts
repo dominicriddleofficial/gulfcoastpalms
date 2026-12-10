@@ -1,4 +1,5 @@
 import { verifyAttachment } from "../_shared/attachment-proof.ts";
+import { publicJson, cleanPublicText, admitPublicRequest, IntakeRefusal } from "../_shared/public-intake.ts";
 import { PRIVATE_HEADERS } from "../_shared/security-policy.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { DOMINIC_PHONE } from "../_shared/constants.ts";
@@ -125,20 +126,23 @@ Deno.serve(async (req) => {
   const cors = corsHeadersFor(req);
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json(405, { success: false, error: "Method not allowed" }, cors);
+  if (req.headers.has("origin") && !ALLOWED_ORIGINS.includes(req.headers.get("origin") ?? "")) return json(403, { success: false, error: "Invalid request" }, cors);
 
   let body: ApplicationInput;
   try {
-    body = (await req.json()) as ApplicationInput;
-  } catch {
-    return json(400, { success: false, error: "Invalid JSON" }, cors);
+    const raw = await publicJson(req);
+    for (const [field, value] of Object.entries(raw)) if (typeof value === "string") raw[field] = cleanPublicText(value, 4000, true);
+    body = raw as ApplicationInput;
+  } catch (error) {
+    return json(error instanceof IntakeRefusal ? error.status : 400, { success: false, error: "Invalid or oversized request" }, cors);
   }
 
   // Honeypot — silently succeed
   if (body.website && String(body.website).trim().length > 0) {
-    return json(200, { success: true, honeypot: true }, cors);
+    return json(200, { success: true }, cors);
   }
   if (body.formRenderTime && Date.now() - Number(body.formRenderTime) < 1500) {
-    return json(200, { success: true, too_fast: true }, cors);
+    return json(429, { success: false, error: "Please wait a moment, then submit again." }, cors);
   }
 
   const full_name = typeof body.full_name === "string" ? body.full_name.trim() : "";
@@ -158,10 +162,7 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   );
 
-  const identifier = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identifier)))).map(b => b.toString(16).padStart(2, "0")).join("");
-  const rate = await supabase.rpc("security_take_rate_limit", { _key: `application:${hash}`, _limit: 5, _seconds: 3600 });
-  if (rate.error || !rate.data) return json(429, { success: false, error: "Please try again later." }, cors);
+  if (!await admitPublicRequest(supabase, req, "submit-application", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "")) return json(429, { success: false, error: "Please try again later." }, cors);
   for (const field of ["resume_url", "voice_note_url"] as const) {
     const value = body[field];
     if (!value) continue;

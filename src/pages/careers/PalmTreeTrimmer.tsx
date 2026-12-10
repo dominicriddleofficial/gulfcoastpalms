@@ -418,11 +418,11 @@ export default function PalmTreeTrimmer() {
                 <label className="flex items-center justify-center h-11 rounded-md border border-dashed border-border bg-background text-sm text-muted-foreground cursor-pointer hover:border-primary/40">
                   <input
                     type="file"
-                    accept=".pdf,.doc,.docx,.jpg,.png"
+                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                     className="hidden"
                     onChange={(e) => setResumeFile(e.target.files?.[0] ?? null)}
                   />
-                  {resumeFile ? resumeFile.name : "Upload PDF or DOC"}
+                  {resumeFile ? resumeFile.name : "Upload PDF, DOC, JPG or PNG"}
                 </label>
               </Field>
               <Field label="Or resume link" error={errors.resume_link}>

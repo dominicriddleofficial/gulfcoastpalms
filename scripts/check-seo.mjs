@@ -104,9 +104,10 @@ console.log(`[public-release] PASS: ${pricingPages} page bodies/heads/schema che
 
 // Exercise the shipped fallback script without loading analytics or making requests.
 const home = await fs.readFile("dist/index.html", "utf8");
-for (const path of ["/platform", "/platform/leads", "/portal", "/pay/test/invoice", "/quote/gcp/example", "/employee/gulf-coast-palms/sop/team-leader", "/does-not-exist", "/quote", "/careers/gulf-coast-palms/team-leader"]) {
+for (const path of ["/platform", "/platform/leads", "/portal", "/pay/test/invoice", "/quote/gcp/example", "/reset-password#access_token=synthetic-only&type=recovery", "/employee/gulf-coast-palms/sop/team-leader", "/does-not-exist", "/quote", "/careers/gulf-coast-palms/team-leader"]) {
   const dom = new JSDOM(home, { url: `${SITE_ORIGIN}${path}`, runScripts: "outside-only" });
   const doc = dom.window.document;
+  dom.window.eval(doc.querySelector("script[data-arborist-capture]").textContent);
   dom.window.eval(doc.querySelector("script[data-gcp-route-guard]").textContent);
   doc.dispatchEvent(new dom.window.Event("DOMContentLoaded"));
   const publicPage = knownPaths.has(path);
@@ -114,6 +115,10 @@ for (const path of ["/platform", "/platform/leads", "/portal", "/pay/test/invoic
   if (!publicPage) {
     assert.equal(doc.querySelectorAll('link[rel="canonical"], #seo-static-content, script[type="application/ld+json"]').length, 0, `Homepage leakage: ${path}`);
     assert.equal(doc.title.includes("Page Not Found"), path === "/does-not-exist", `Private route mislabeled: ${path}`);
+  }
+  if (path.startsWith("/reset-password")) {
+    assert.equal(dom.window.__gcpNoTracking, true, "Recovery must suppress trackers in initial HTML");
+    assert.equal(doc.querySelector('meta[name="referrer"]').content, "no-referrer", "Recovery must suppress referrers");
   }
   dom.window.close();
 }

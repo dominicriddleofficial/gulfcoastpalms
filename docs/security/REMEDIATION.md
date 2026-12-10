@@ -2,6 +2,8 @@
 
 ## Release status: NOT ready to publish or deploy
 
+Current owner-review packet and sequencing are in `owner-review-v1/README.md`; they supersede release instructions below. No automatic frontend publication is authorized, and separately queued marketing work must not ride a security-only release. Exact SQL approval, supported migration registration and any isolated frontend scope are separate owner decisions.
+
 This is a staged defensive implementation, not a completed live remediation. No frontend publication, production migration, explicit function deployment, real messages, charges, OAuth reauthorization, record enumeration or secret rotation was performed. Existing staff/business assignment rows and historical money rows were not changed.
 
 The standing project rule requires showing exact SQL and obtaining explicit approval before database writes. The exact proposed SQL is `supabase/migrations/20261210031000_defensive_security.sql`. It has **not been applied**. Review and approve that exact file before applying it through the normal migration tool. Deploy dependent handlers only after its successful application and catalog postconditions. A source change or automatic compile is not proof of deployed runtime behavior.
@@ -59,7 +61,7 @@ Applicant forms now use bounded server upload capabilities and validated submiss
 ## Remaining restrictions and operator/release work
 
 1. Exact SQL approval and application are required; verify all effective grants/policies/storage postconditions after application. No live post-state is claimed.
-2. Deploy and verify changed functions only after schema is present; coordinate frontend publication with removal of old anonymous applicant and Jobber credential paths. Frontend is not published.
+2. Deploy and verify changed functions only after approved schema is present. Removal of old anonymous applicant/Jobber paths requires a separate owner release-scope decision; never publish unrelated queued marketing automatically. Frontend is not published.
 3. Verify managed cron credentials against the new exact internal identity gates using approved scheduling repair/tools if needed; cron jobs were not modified or invoked. Existing cadence and inactive review cron remain unchanged.
 4. Verify Jobber provider registration allows the fixed callback URL; no registration/reauthorization was attempted. Legacy global Jobber connection remains owner-managed; full per-business migration of that connection and scoping of the legacy global backfill routine remain incomplete.
 5. Terminal locations must have provider `metadata.business_id` matching the business; no location value was guessed or configured. No collection tested against a provider.
