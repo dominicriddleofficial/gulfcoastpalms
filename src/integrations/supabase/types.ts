@@ -6132,6 +6132,31 @@ export type Database = {
           },
         ]
       }
+      security_public_lead_receipts: {
+        Row: {
+          alert_claimed_at: string | null
+          expires_at: string
+          lead_id: string | null
+          legacy_id: string | null
+          receipt_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_claimed_at?: string | null
+          expires_at: string
+          lead_id?: string | null
+          legacy_id?: string | null
+          receipt_hash: string
+        }
+        Update: {
+          alert_claimed_at?: string | null
+          expires_at?: string
+          lead_id?: string | null
+          legacy_id?: string | null
+          receipt_hash?: string
+        }
+        Relationships: []
+      }
       security_rate_windows: {
         Row: {
           key: string
@@ -7528,6 +7553,30 @@ export type Database = {
         Returns: Json
       }
       security_actor_matches: { Args: { _user_id: string }; Returns: boolean }
+      security_admit_public_request: {
+        Args: { _endpoint: string; _network: string }
+        Returns: boolean
+      }
+      security_claim_public_lead_alert: {
+        Args: { _lead_id: string; _receipt: string }
+        Returns: boolean
+      }
+      security_internal_next_number: {
+        Args: { _business_id: string; _record_type: string }
+        Returns: string
+      }
+      security_password_ready: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      security_save_public_lead: {
+        Args: { _lead: Json; _receipt: string }
+        Returns: Json
+      }
+      security_site_asset_editor: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       security_take_rate_limit: {
         Args: { _key: string; _limit: number; _seconds: number }
         Returns: boolean

@@ -141,6 +141,20 @@
       "when": 1796880899834,
       "tag": "0019_security_second_pass",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796882911133,
+      "tag": "0020_security_compatibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796882936285,
+      "tag": "0021_security_entrypoints",
+      "breakpoints": true
     }
   ]
 }
