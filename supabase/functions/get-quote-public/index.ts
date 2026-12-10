@@ -1,7 +1,9 @@
+import { PRIVATE_HEADERS, UUID_RE } from "../_shared/security-policy.ts";
 import { publicPricingFields, liveIdentityFrom, type PublicPricing } from "./pricing.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
+  ...PRIVATE_HEADERS,
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
@@ -30,7 +32,7 @@ Deno.serve(async (req) => {
 
   try {
     const { quote_id, shortcode } = await req.json();
-    if (!quote_id || typeof quote_id !== "string") {
+    if (!quote_id || typeof quote_id !== "string" || !UUID_RE.test(quote_id)) {
       return new Response(JSON.stringify({ error: "quote_id required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
@@ -88,7 +90,7 @@ Deno.serve(async (req) => {
 
     // Unassigned drafts have no recipient yet: they are private to the office editor and never public.
     // (quote_public_pricing returns customer = null exactly when the quote has no customer.)
-    if (!row.customer) {
+    if (!row.customer || quote.status === "draft") {
       return await denyNotFound("unassigned_quote");
     }
 

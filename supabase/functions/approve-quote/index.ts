@@ -1,7 +1,9 @@
+import { PRIVATE_HEADERS, UUID_RE } from "../_shared/security-policy.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { GCP_OWNER_PHONE } from "../_shared/constants.ts";
 
 const corsHeaders = {
+  ...PRIVATE_HEADERS,
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
@@ -41,7 +43,7 @@ Deno.serve(async (req) => {
     const { quote_id, action, approved_by, change_notes, approval_token } = body;
     console.log(`[approve-quote] START quote_id=${quote_id} action=${action || "approve"}`);
 
-    if (!quote_id || typeof quote_id !== "string") {
+    if (!quote_id || typeof quote_id !== "string" || !UUID_RE.test(quote_id)) {
       return new Response(JSON.stringify({ error: "quote_id required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
@@ -61,12 +63,12 @@ Deno.serve(async (req) => {
     // Fetch full quote details
     const { data: quote } = await supabase
       .from("platform_quotes")
-      .select("quote_number, total, subtotal, tax_rate, tax_total, discount_total, customer_id, business_id, public_notes, internal_notes, status, approval_sms_sent")
+      .select("quote_number, total, subtotal, tax_rate, tax_total, discount_total, customer_id, business_id, public_notes, internal_notes, status, approval_sms_sent, deleted_at")
       .eq("id", quote_id)
       .single();
 
     // A quote without a customer is an office-only draft: it can never be approved or changed publicly.
-    if (!quote || !quote.customer_id) {
+    if (!quote || !quote.customer_id || quote.deleted_at || ["draft", "expired", "declined"].includes(quote.status)) {
       return new Response(JSON.stringify({ error: "Quote not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
@@ -95,11 +97,13 @@ Deno.serve(async (req) => {
     const ownerPhone = GCP_OWNER_PHONE;
 
     // Public origin used to build the dashboard link in the SMS
-    const adminOrigin = req.headers.get("origin") || "https://gulfcoastpalmservices.com";
+    const adminOrigin = "https://gulfcoastpalmservices.com";
     const adminQuoteUrl = `${adminOrigin}/platform/quotes`;
 
     // ── Change Request Flow ──
     if (action === "request_changes") {
+      if (!["sent", "viewed", "changes_requested"].includes(quote.status)) return new Response(JSON.stringify({ error: "Quote is closed" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (typeof change_notes === "string" && change_notes.length > 4000) return new Response(JSON.stringify({ error: "Invalid request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       if (!change_notes || typeof change_notes !== "string" || change_notes.trim().length === 0) {
         return new Response(JSON.stringify({ error: "change_notes required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }

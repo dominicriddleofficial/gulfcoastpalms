@@ -1,7 +1,9 @@
+import { PRIVATE_HEADERS } from "../_shared/security-policy.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
+  ...PRIVATE_HEADERS,
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
@@ -43,6 +45,8 @@ serve(async (req) => {
       .from("platform_invoices")
       .select("id, invoice_number, billing_name, total, balance_due, status, payment_method, deposit_required, deposit_amount, deposit_paid, business_id, customer_id, property_id, job_id, issue_date, due_date, subtotal, tax_total, tax_rate, public_notes, service_address_line1, service_address_line2, service_city, service_state, service_zip, service_formatted_address, platform_customers(display_name, email, phone), platform_properties(address_1, address_2, city, state, zip), businesses(shortcode, public_brand_name, support_phone, support_email, website_url, logo_url)")
       .eq("id", invoice_id)
+      .is("deleted_at", null)
+      .not("status", "in", "(draft,void)")
       .single();
 
     if (error || !data) {

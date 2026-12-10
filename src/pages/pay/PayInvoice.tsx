@@ -165,7 +165,7 @@ export default function PayInvoice() {
       const resp = await fetch(`${baseUrl}/create-checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ invoice_id: invoice.id, origin_url: window.location.origin, tip_amount: tipValue }),
+        body: JSON.stringify({ invoice_id: invoice.id, shortcode, origin_url: window.location.origin, tip_amount: tipValue }),
       });
       const result = await resp.json();
       if (result.error) throw new Error(result.error);

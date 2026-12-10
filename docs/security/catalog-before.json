@@ -1,0 +1,537 @@
+{
+  "source": "Effective has_function_privilege live catalog, read-only, 2026-12-10",
+  "routines": [
+    {
+      "routine": "approve_quote_options(uuid,text,uuid[],text)",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "arborist_can_access(uuid,uuid)",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "arborist_can_review(uuid)",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "arborist_link_issue(uuid,uuid,text,uuid,text,text,text)",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "arborist_link_lock(text)",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "arborist_link_photo_target(text,uuid,uuid)",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "arborist_link_resolve(text)",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "arborist_link_revoke(uuid,uuid)",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "arborist_link_save(text,integer,jsonb,text)",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "arborist_photo_access(text,boolean)",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "arborist_user_can_review(uuid,uuid)",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "auto_flag_yearly_trimming()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "auto_schedule_next_year_on_complete()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "backfill_jobber_to_platform()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "climber_can_work(uuid)",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "climber_report_draft_guard()",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "climber_session()",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "close_clock_session_with_reason(uuid,timestamp with time zone,text)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "create_business_notification(uuid,text,text,text,text,text,text,text,uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "create_yearly_auto_job(uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "delete_email(text,bigint)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "deny_climber_role_escalation()",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "email_queue_dispatch()",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "email_queue_wake()",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "enqueue_email(text,jsonb)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "finance_bank_txn_guard()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": false
+    },
+    {
+      "routine": "finance_expense_allocation_parent_guard()",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "finance_import_bank_csv(uuid,text,text,jsonb)",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "finance_is_business_owner(uuid,uuid)",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "finance_validate_allocation()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "find_duplicate_customers(uuid,text,text)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "find_duplicate_leads(uuid,text,text)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "flag_stale_clock_sessions(uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "generate_next_number(uuid,text)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "get_audit_logs_filtered(uuid,uuid,text,text,text,timestamp with time zone,timestamp with time zone,integer,integer)",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "get_business_recipient_user_ids(uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "get_dashboard_kpis(uuid,date,date,date,date)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": false
+    },
+    {
+      "routine": "get_email_send_log_filtered(text,text,timestamp with time zone,timestamp with time zone,integer,integer)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "get_jobs_list(uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": false
+    },
+    {
+      "routine": "get_schedule_jobs(uuid,timestamp with time zone,timestamp with time zone)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": false
+    },
+    {
+      "routine": "get_user_business_ids(uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "get_user_role(uuid,uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "get_yearly_trimming_count(uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "get_yearly_trimming_for_job(uuid,uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "get_yearly_trimming_roster(uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "guard_quote_customer_assignment()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "guard_quote_line_options()",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "guard_quote_options_header()",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "handle_new_platform_user()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "has_business_access(uuid,uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "has_role(uuid,app_role)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "invoice_accepted_quote_on_approval(uuid)",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "invoice_accepted_quote(uuid)",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "is_restricted_climber(uuid)",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "is_workspace_owner(uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "move_to_dlq(text,text,bigint,jsonb)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "notify_invoice_paid()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "notify_new_lead()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "notify_quote_approved()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "process_yearly_autoschedule()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "quote_deposit_checkout_target(uuid)",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "quote_pricing_fingerprint(uuid)",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "quote_public_pricing(uuid)",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "read_email_batch(text,integer,integer)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "refresh_business_kpi_snapshots()",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "run_jobber_auto_sync()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "save_quote_edit(uuid,timestamp with time zone,jsonb,jsonb)",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": false
+    },
+    {
+      "routine": "set_yearly_trimming_for_job(uuid,uuid,boolean,uuid)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "sms_upsert_conversation(uuid,text,text,text,text,uuid,boolean)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "update_updated_at_column()",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": false
+    },
+    {
+      "routine": "user_has_any_role(uuid,uuid,text[])",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "user_has_role(uuid,uuid,text)",
+      "anon_execute": true,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "validate_arborist_quote()",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "validate_climber_access()",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "validate_report_pricing()",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true,
+      "security_definer": true
+    },
+    {
+      "routine": "website_analytics_summary(uuid,timestamp with time zone,timestamp with time zone)",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": true,
+      "security_definer": true
+    }
+  ]
+}

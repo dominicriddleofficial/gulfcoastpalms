@@ -1,3 +1,4 @@
+import { authorizeRequest } from "../_shared/authorize.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
@@ -26,6 +27,8 @@ function renderTemplate(tmpl: string, ctx: Record<string, unknown>): string {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const denied = await authorizeRequest(req, corsHeaders, { roles: ["owner", "office_manager", "manager"], requireTarget: true });
+  if (denied) return denied;
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

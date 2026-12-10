@@ -97,6 +97,7 @@ async function createInvoiceFromQuote(supabaseAdmin: any, quoteId: string): Prom
   if (qErr || !quote || quote.deleted_at) throw new Error(`Quote not found: ${qErr?.message}`);
 
   // Only an approved quote with a customer that itself requires a saved deposit can start checkout.
+  if (quote.businesses?.shortcode?.toUpperCase() !== "PPS") throw new CheckoutRefusal("This quote is approval-only.");
   if (!quote.customer_id) throw new CheckoutRefusal("This quote is not available for payment.");
   if (!["approved", "accepted", "won", "converted"].includes(String(quote.status))) {
     throw new CheckoutRefusal("Please approve the quote before paying a deposit.");
@@ -241,7 +242,7 @@ serve(async (req) => {
       });
     }
 
-    log("Request received", { invoice_id, from_quote: !!quote_id });
+    log("Request received");
 
     // Fetch invoice with customer and business info — ALWAYS use server-side amount
     const { data: invoice, error: invErr } = await supabaseAdmin
@@ -251,6 +252,7 @@ serve(async (req) => {
       .single();
 
     if (invErr || !invoice) throw new Error(`Invoice not found: ${invErr?.message}`);
+    if (body.shortcode != null && String(body.shortcode).toLowerCase() !== String(invoice.businesses?.shortcode).toLowerCase()) throw new CheckoutRefusal("This invoice is not available for payment.");
     if (!invoicePayable(invoice)) throw new CheckoutRefusal("This invoice is not available for payment.");
 
     // Always use server-fetched amount, never client-supplied

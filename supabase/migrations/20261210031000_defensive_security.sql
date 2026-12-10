@@ -3,7 +3,7 @@
 
 CREATE OR REPLACE FUNCTION public.security_actor_matches(_user_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SET search_path = '' AS $$
- SELECT _user_id IS NOT NULL AND ((auth.jwt()->>'role') = 'service_role' OR _user_id = auth.uid())
+ SELECT _user_id IS NOT NULL AND coalesce(((auth.jwt()->>'role') = 'service_role' OR _user_id = auth.uid()), false)
 $$;
 REVOKE ALL ON FUNCTION public.security_actor_matches(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.security_actor_matches(uuid) TO authenticated, service_role;
@@ -345,7 +345,7 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE e public.stripe_events; intent public.payment_intents; inv public.platform_invoices;
  paid_id uuid; tip_c bigint; amount_c bigint; balance_c bigint; paid_c bigint; is_dep boolean; payment_num text;
 BEGIN
- IF _event_id !~ '^evt_' OR _event_type NOT IN ('checkout.session.completed','checkout.session.async_payment_succeeded','payment_intent.succeeded')
+ IF _event_id IS NULL OR _event_type IS NULL OR _payment_id IS NULL OR _amount_cents IS NULL OR _currency IS NULL OR _paid IS DISTINCT FROM true OR _event_id !~ '^evt_' OR _event_type NOT IN ('checkout.session.completed','checkout.session.async_payment_succeeded','payment_intent.succeeded')
  OR _payment_id !~ '^pi_' OR _currency <> 'usd' OR _amount_cents<=0 OR NOT _paid THEN RAISE EXCEPTION 'invalid_payment_state'; END IF;
  -- An insert failure aborts; existing failed/processing events may retry. Success alone short-circuits.
  INSERT INTO public.stripe_events(id,event_type,livemode,payload,processing_status)
@@ -406,3 +406,12 @@ DROP POLICY IF EXISTS "Anyone can upload application files" ON storage.objects;
 -- New reconciliation and credential rows must not be forged from the browser.
 REVOKE INSERT,UPDATE,DELETE ON public.payment_intents, public.terminal_sessions, public.tap_to_pay_transactions, public.stripe_events, public.payment_webhook_events FROM anon,authenticated;
 GRANT ALL ON public.payment_intents, public.terminal_sessions, public.tap_to_pay_transactions, public.stripe_events, public.payment_webhook_events TO service_role;
+
+ALTER POLICY "Users create lead files" ON public.platform_lead_files
+ WITH CHECK (public.has_business_access((select auth.uid()),business_id) AND EXISTS(SELECT 1 FROM public.platform_leads l WHERE l.id=platform_lead_files.lead_id AND l.business_id=platform_lead_files.business_id));
+-- Always require tenant membership even when an older permissive global-role policy also allows a row.
+DO $$ DECLARE t text; BEGIN
+ FOREACH t IN ARRAY ARRAY['platform_customers','platform_quotes','platform_invoices','platform_payments','platform_jobs','platform_crew_members','jobber_jobs','payment_provider_accounts','business_settings'] LOOP
+ EXECUTE format('CREATE POLICY security_business_scope ON public.%I AS RESTRICTIVE FOR ALL TO authenticated USING (public.has_business_access((select auth.uid()),business_id)) WITH CHECK (public.has_business_access((select auth.uid()),business_id))',t);
+ END LOOP;
+END $$;

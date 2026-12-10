@@ -19,10 +19,10 @@
 - [ ] Owner review of preview and explicit decision to swap into /: waiting on owner
 
 # Defensive security remediation (December 2026)
-- [ ] Effective catalog, policy, storage and complete function/caller inventory
-- [ ] Compatible RPC and browser-bypass authorization fixes with verified postconditions
-- [ ] Positive edge authorization, integration state and internal caller compatibility
-- [ ] Portal literal matching, atomic issuance and sensitive-route tracking protection
-- [ ] Checkout scope and transactional retry-safe payment reconciliation
-- [ ] Patched toolchain, frozen lockfile, workflow and header review
-- [ ] Isolated regression checks, automatic production build and deployment evidence report
+- [x] Effective catalog, policy, storage and complete function/caller inventory (report in docs/security)
+- [ ] Compatible RPC and browser-bypass rollout: proposed SQL passes isolated postconditions; blocked on exact SQL approval
+- [ ] Positive edge authorization rollout: staged; deployment depends on approved migration and cron credential verification
+- [ ] Portal/privacy rollout: implemented and locally tested; dependent migration/deployment not approved
+- [ ] Payment rollout: implemented and isolated fixtures pass; depends on approved migration/deployment
+- [ ] Toolchain: requested core packages patched, frozen install passed; remaining advisories and hosting verification listed in report
+- [x] 92 targeted tests, automatic type/build gate, and evidence report; full production SEO build/deployment still unverified

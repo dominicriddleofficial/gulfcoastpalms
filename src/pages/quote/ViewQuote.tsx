@@ -212,7 +212,7 @@ export default function ViewQuote() {
           const checkoutResp = await fetch(`${baseUrl}/create-checkout`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ quote_id: quote.id, origin_url: window.location.origin }),
+            body: JSON.stringify({ quote_id: quote.id, shortcode, origin_url: window.location.origin }),
           });
           const checkoutData = await checkoutResp.json();
           if (checkoutResp.ok && checkoutData.url) {
@@ -240,7 +240,7 @@ export default function ViewQuote() {
       const resp = await fetch(`${baseUrl}/create-checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ quote_id: quote.id, origin_url: window.location.origin }),
+        body: JSON.stringify({ quote_id: quote.id, shortcode, origin_url: window.location.origin }),
       });
       const data = await resp.json();
       if (resp.ok && data.url) {

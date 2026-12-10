@@ -214,12 +214,12 @@ async function jobberQuery<T>(
     }
 
     if (!res.ok) {
-      console.error("Jobber GraphQL HTTP error:", res.status, text);
+      console.error("Jobber GraphQL HTTP error:", res.status);
       throw new Error(`${queryName}: Jobber API returned ${res.status}`);
     }
 
     if (body?.errors?.length) {
-      console.error("Jobber GraphQL errors:", JSON.stringify(body.errors));
+      console.error("Jobber GraphQL error");
       throw new Error(`${queryName}: ${body.errors[0]?.message || "GraphQL error"}`);
     }
 
@@ -864,7 +864,7 @@ async function refreshAccessTokenIfNeeded(tokenRow: any, supabase: any) {
       await supabase.from("sync_logs").insert({
         sync_type: "jobber_token",
         status: "refresh_failed",
-        error_message: `HTTP ${refreshRes.status}: ${body.slice(0, 500)}`,
+        error_message: `HTTP ${refreshRes.status}`,
         completed_at: new Date().toISOString(),
       });
       await supabase.from("sync_logs").insert({

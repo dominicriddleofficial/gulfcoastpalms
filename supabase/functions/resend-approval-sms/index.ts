@@ -1,3 +1,4 @@
+import { authorizeRequest } from "../_shared/authorize.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { GCP_OWNER_PHONE } from "../_shared/constants.ts";
 
@@ -8,6 +9,8 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const denied = await authorizeRequest(req, corsHeaders, { permission: "can_manage_communications", requireTarget: true });
+  if (denied) return denied;
 
   try {
     const { quote_id } = await req.json();

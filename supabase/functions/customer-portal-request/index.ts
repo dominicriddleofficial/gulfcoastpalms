@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     const { email, origin } = await req.json();
-    if (!email || typeof email !== "string" || !EMAIL_RE.test(email)) {
+    if (!email || typeof email !== "string" || !normalizeEmail(email)) {
       return new Response(JSON.stringify({ error: "Invalid email" }), { status: 400, headers: JSON_HEADERS });
     }
     const normalized = normalizeEmail(email);
