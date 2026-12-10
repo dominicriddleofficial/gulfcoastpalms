@@ -1,18 +1,8 @@
-import { motion } from "framer-motion";
 import { Phone, MessageSquare, CheckCircle, Leaf, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import Layout from "@/components/Layout";
 import SEOHead from "@/components/SEOHead";
 import { BreadcrumbJsonLd } from "@/components/JsonLd";
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: i * 0.08, duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] as const },
-  }),
-};
 
 const areas = ["Pensacola", "Gulf Breeze", "Navarre", "Fort Walton Beach", "Destin", "30A", "Perdido Key", "Milton", "Niceville", "Crestview"];
 
@@ -82,65 +72,65 @@ const LandscapingServices = () => {
       {/* Hero */}
       <section className="bg-palm-dark section-padding text-center">
         <div className="container mx-auto">
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="font-body text-sm uppercase tracking-[0.2em] text-palm-gold font-semibold mb-3">
+          <p className="font-body text-sm uppercase tracking-[0.2em] text-palm-gold font-semibold mb-3">
             Landscaping Services
-          </motion.p>
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="font-display text-4xl md:text-6xl font-bold text-primary-foreground mb-4">
+          </p>
+          <h1 className="font-display text-4xl md:text-6xl font-bold text-primary-foreground mb-4">
             Professional Landscaping Services
-          </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="font-body text-lg text-palm-sand/70 max-w-2xl mx-auto mb-8">
+          </h1>
+          <p className="font-body text-lg text-palm-sand/70 max-w-2xl mx-auto mb-8">
             Hedge trimming, mulch, pine straw, sod installation, and bed cleanups across Pensacola, Gulf Breeze, Navarre, Fort Walton Beach, Destin, and the entire Emerald Coast.
-          </motion.p>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="flex flex-col sm:flex-row gap-4 justify-center">
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a href="sms:8509101290&body=Hi%20Gulf%20Coast%20Palms!%20I%27d%20like%20a%20quote%20%E2%80%94%20here%27s%20a%20photo%20of%20my%20palms%3A" className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-primary text-primary-foreground font-body font-bold text-lg hover:bg-palm-light transition-colors shadow-lg">
               <MessageSquare className="w-5 h-5" /> Get a Free Estimate
             </a>
             <a href="tel:8509101290" className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl border-2 border-primary-foreground/30 text-primary-foreground font-body font-semibold text-lg hover:bg-primary-foreground/10 transition-colors">
               <Phone className="w-5 h-5" /> (850) 910-1290
             </a>
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* Intro */}
       <section className="section-padding bg-background">
         <div className="container mx-auto max-w-4xl">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <motion.h2 variants={fadeUp} custom={0} className="font-display text-3xl md:text-4xl font-bold text-foreground mb-6">
+          <div>
+            <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-6">
               More Than Just Palms — Full Landscaping Support
-            </motion.h2>
-            <motion.p variants={fadeUp} custom={1} className="font-body text-muted-foreground leading-relaxed mb-4">
+            </h2>
+            <p className="font-body text-muted-foreground leading-relaxed mb-4">
               While palm trees are our specialty, Gulf Coast Palms also provides a range of professional landscaping services to keep your entire property looking its best. From hedge trimming and bed cleanups to mulch installation and sod, we handle the work that makes the biggest visual impact on your curb appeal.
-            </motion.p>
-            <motion.p variants={fadeUp} custom={2} className="font-body text-muted-foreground leading-relaxed">
+            </p>
+            <p className="font-body text-muted-foreground leading-relaxed">
               We serve residential homeowners, HOA communities, apartment complexes, commercial properties, and waterfront estates across the Emerald Coast. Our goal is simple: deliver quality work, clean up thoroughly, and leave your property looking better than we found it.
-            </motion.p>
-          </motion.div>
+            </p>
+          </div>
         </div>
       </section>
 
       {/* Services Detail */}
       <section className="section-padding bg-palm-dark">
         <div className="container mx-auto">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} className="text-center mb-12">
-            <motion.p variants={fadeUp} custom={0} className="font-body text-sm uppercase tracking-[0.2em] text-palm-gold font-semibold mb-3">
+          <div className="text-center mb-12">
+            <p className="font-body text-sm uppercase tracking-[0.2em] text-palm-gold font-semibold mb-3">
               What We Offer
-            </motion.p>
-            <motion.h2 variants={fadeUp} custom={1} className="font-display text-3xl md:text-5xl font-bold text-primary-foreground">
+            </p>
+            <h2 className="font-display text-3xl md:text-5xl font-bold text-primary-foreground">
               Our Landscaping Services
-            </motion.h2>
-          </motion.div>
+            </h2>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {services.map((service, i) => (
-              <motion.div key={service.title} initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} custom={i} className="p-6 md:p-8 rounded-2xl border border-palm-green/20 bg-palm-dark">
+            {services.map((service) => (
+              <div key={service.title} className="p-6 md:p-8 rounded-2xl border border-palm-green/20 bg-palm-dark">
                 <div className="flex items-center gap-3 mb-4">
                   <Leaf className="w-6 h-6 text-palm-gold shrink-0" />
                   <h3 className="font-display text-2xl font-bold text-primary-foreground">{service.title}</h3>
                 </div>
                 <p className="font-body text-palm-sand/70 leading-relaxed mb-3">{service.desc}</p>
                 <p className="font-body text-palm-sand/50 text-sm italic">{service.keywords}</p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -149,11 +139,11 @@ const LandscapingServices = () => {
       {/* Why Choose Us */}
       <section className="section-padding bg-background">
         <div className="container mx-auto max-w-4xl">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <motion.h2 variants={fadeUp} custom={0} className="font-display text-3xl md:text-4xl font-bold text-foreground mb-8 text-center">
+          <div>
+            <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-8 text-center">
               Why Property Owners Choose Gulf Coast Palms for Landscaping
-            </motion.h2>
-          </motion.div>
+            </h2>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[
               "Licensed and insured professionals",
@@ -162,11 +152,11 @@ const LandscapingServices = () => {
               "Experienced with large HOA and commercial properties",
               "Competitive pricing with no hidden fees",
               "One company for palms, trees, and landscaping",
-            ].map((point, i) => (
-              <motion.div key={point} initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} custom={i} className="flex items-start gap-3">
+            ].map((point) => (
+              <div key={point} className="flex items-start gap-3">
                 <CheckCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                 <p className="font-body text-foreground font-medium">{point}</p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -175,21 +165,21 @@ const LandscapingServices = () => {
       {/* Service Areas */}
       <section className="section-padding bg-secondary">
         <div className="container mx-auto text-center">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <motion.p variants={fadeUp} custom={0} className="font-body text-sm uppercase tracking-[0.2em] text-palm-gold font-semibold mb-3">
+          <div>
+            <p className="font-body text-sm uppercase tracking-[0.2em] text-palm-gold font-semibold mb-3">
               Service Areas
-            </motion.p>
-            <motion.h2 variants={fadeUp} custom={1} className="font-display text-3xl md:text-4xl font-bold text-foreground mb-6">
+            </p>
+            <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-6">
               Landscaping Services Across the Emerald Coast
-            </motion.h2>
-            <motion.div variants={fadeUp} custom={2} className="flex flex-wrap justify-center gap-3 mb-6">
+            </h2>
+            <div className="flex flex-wrap justify-center gap-3 mb-6">
               {areas.map((area) => (
                 <span key={area} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-background text-foreground font-body font-medium text-sm">
                   <MapPin className="w-3.5 h-3.5" /> {area}, FL
                 </span>
               ))}
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         </div>
       </section>
 

@@ -337,7 +337,7 @@ function rewriteHead(html, meta) {
 
 function adoptHead(html) {
   return html
-    .replace(/<meta (?=(?:name=["'](?:description|robots|twitter:[^"']+)["']|property=["']og:[^"']+["']))/gi, '<meta data-rh="true" ')
+    .replace(/<meta (?=(?:name=["'](?:robots|twitter:[^"']+)["']|property=["']og:[^"']+["']))/gi, '<meta data-rh="true" ')
     .replace(/<link rel=["']canonical["']/gi, '<link data-rh="true" rel="canonical"');
 }
 

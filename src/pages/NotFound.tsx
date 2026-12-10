@@ -1,3 +1,4 @@
+import { usePageDescription } from "@/seo/usePageDescription";
 import { Link, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
@@ -15,6 +16,8 @@ const NOT_FOUND_DESCRIPTION =
 const NotFound = () => {
   const location = useLocation();
 
+  usePageDescription(NOT_FOUND_DESCRIPTION);
+
   useEffect(() => {
     console.error("404 Error: User attempted to access non-existent route:", location.pathname);
   }, [location.pathname]);
@@ -23,7 +26,6 @@ const NotFound = () => {
     <main className="min-h-screen flex items-center justify-center px-5 py-16" style={{ background: "#0c1410" }}>
       <Helmet>
         <title>Page Not Found | Gulf Coast Palms</title>
-        <meta name="description" content={NOT_FOUND_DESCRIPTION} />
         <meta name="robots" content="noindex, nofollow" />
         <meta property="og:title" content="Page Not Found | Gulf Coast Palms" />
         <meta property="og:description" content={NOT_FOUND_DESCRIPTION} />

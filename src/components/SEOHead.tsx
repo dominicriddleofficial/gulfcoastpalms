@@ -1,3 +1,4 @@
+import { usePageDescription } from "@/seo/usePageDescription";
 import { Helmet } from "react-helmet-async";
 import { GCP_BUSINESS } from "@/lib/business-info";
 import { getRouteMeta } from "@/seo/routeMeta";
@@ -28,6 +29,7 @@ const SEOHead = ({
   const meta = routePath ? getRouteMeta(routePath) : undefined;
   title = meta?.title ?? title;
   description = meta?.description ?? description;
+  usePageDescription(description);
   noIndex = noIndex || meta?.noindex === true;
   const fullCanonical = noIndex && !meta?.keepCanonical ? undefined : meta?.canonical ?? (canonicalUrl
     ? canonicalUrl.startsWith("http") ? canonicalUrl : `${BASE_URL}${canonicalUrl}`
@@ -36,7 +38,6 @@ const SEOHead = ({
   return (
     <Helmet>
       <title>{title}</title>
-      <meta name="description" content={description} />
       {fullCanonical && <link rel="canonical" href={fullCanonical} />}
       <meta name="robots" content={noIndex ? "noindex, nofollow" : "index, follow"} />
 

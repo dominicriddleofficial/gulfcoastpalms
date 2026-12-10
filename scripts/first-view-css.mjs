@@ -23,7 +23,9 @@ export async function firstViewStyles(template, dist) {
     const firstSection = markup.indexOf("</section>");
     if (firstSection === -1) return html;
     const sticky = markup.lastIndexOf('class="fixed bottom-0');
-    const firstView = markup.slice(0, firstSection + 10) + (sticky < 0 ? "" : markup.slice(sticky));
+    // Short service headers can leave the introduction in the first viewport.
+    const nextSection = route.startsWith("/services/") ? markup.indexOf("</section>", firstSection + 10) : -1;
+    const firstView = markup.slice(0, Math.max(firstSection, nextSection) + 10) + (sticky < 0 ? "" : markup.slice(sticky));
     const classes = new Set([...firstView.matchAll(/\bclass="([^"]+)"/g)].flatMap(match => match[1].split(/\s+/)));
     const critical = source.clone();
     critical.walkRules(rule => {

@@ -36,6 +36,14 @@ for (const route of routes) {
   assert.equal(one('meta[property="og:description"]').content, route.description);
   assert.equal(one('meta[name="twitter:title"]').content, route.title);
   assert.equal(one('meta[name="robots"]').content.includes("noindex"), route.noindex);
+  if (route.path.startsWith("/services/")) {
+    const firstSections = [...doc.querySelectorAll("main section")].slice(0, 2);
+    assert.equal(firstSections.length, 2, route.path + ": missing service introduction");
+    for (const section of firstSections) {
+      assert.ok(section.querySelector("p"), route.path + ": missing initial service text");
+      assert.ok(![section, ...section.querySelectorAll("[style]")].some(node => node.style.opacity === "0"), route.path + ": hidden first-view content");
+    }
+  }
   assert.ok(one("h1").textContent.trim(), `${route.path}: empty heading`);
   assert.ok(doc.querySelector("#seo-static-content")?.textContent.trim().length > 100, `${route.path}: empty initial body`);
   assert.ok(doc.querySelector('#seo-static-content a[href="/quote"]'), `${route.path}: missing crawlable quote link`);
