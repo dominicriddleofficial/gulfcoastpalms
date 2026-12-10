@@ -955,6 +955,31 @@ export type Database = {
           },
         ]
       }
+      customer_portal_sessions: {
+        Row: {
+          created_at: string
+          email: string
+          expires_at: string
+          portal_token_id: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          expires_at: string
+          portal_token_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          expires_at?: string
+          portal_token_id?: string
+          token_hash?: string
+        }
+        Relationships: []
+      }
       customer_portal_tokens: {
         Row: {
           consumed_at: string | null
@@ -2410,6 +2435,31 @@ export type Database = {
           },
         ]
       }
+      jobber_oauth_states: {
+        Row: {
+          business_id: string
+          consumed_at: string | null
+          expires_at: string
+          token_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          consumed_at?: string | null
+          expires_at: string
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          business_id?: string
+          consumed_at?: string | null
+          expires_at?: string
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       jobber_properties: {
         Row: {
           address_verified: boolean
@@ -2504,6 +2554,7 @@ export type Database = {
       jobber_tokens: {
         Row: {
           access_token: string
+          business_id: string | null
           created_at: string
           expires_at: string
           id: string
@@ -2514,6 +2565,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           access_token: string
+          business_id?: string | null
           created_at?: string
           expires_at: string
           id?: string
@@ -2523,6 +2575,7 @@ export type Database = {
         }
         Update: {
           access_token?: string
+          business_id?: string | null
           created_at?: string
           expires_at?: string
           id?: string
@@ -2963,6 +3016,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      payment_reconciliation_keys: {
+        Row: {
+          created_at: string
+          event_id: string
+          payment_id: string | null
+          provider_payment_id: string
+          provider_session_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_id: string
+          payment_id?: string | null
+          provider_payment_id: string
+          provider_session_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          payment_id?: string | null
+          provider_payment_id?: string
+          provider_session_id?: string | null
+        }
+        Relationships: []
       }
       payment_webhook_events: {
         Row: {
@@ -3460,6 +3538,7 @@ export type Database = {
           company_name: string | null
           created_at: string
           customer_status: string
+          deleted_at: string | null
           display_name: string
           do_not_contact_flag: boolean | null
           email: string | null
@@ -3490,6 +3569,7 @@ export type Database = {
           company_name?: string | null
           created_at?: string
           customer_status?: string
+          deleted_at?: string | null
           display_name: string
           do_not_contact_flag?: boolean | null
           email?: string | null
@@ -3519,6 +3599,7 @@ export type Database = {
           company_name?: string | null
           created_at?: string
           customer_status?: string
+          deleted_at?: string | null
           display_name?: string
           do_not_contact_flag?: boolean | null
           email?: string | null
@@ -6051,6 +6132,25 @@ export type Database = {
           },
         ]
       }
+      security_rate_windows: {
+        Row: {
+          key: string
+          requests: number
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          requests?: number
+          window_start?: string
+        }
+        Update: {
+          key?: string
+          requests?: number
+          window_start?: string
+        }
+        Relationships: []
+      }
       sms_conversations: {
         Row: {
           assigned_to_user_id: string | null
@@ -7074,6 +7174,7 @@ export type Database = {
           company_name: string | null
           created_at: string
           customer_status: string
+          deleted_at: string | null
           display_name: string
           do_not_contact_flag: boolean | null
           email: string | null
@@ -7335,6 +7436,10 @@ export type Database = {
       }
       is_restricted_climber: { Args: { _user_id: string }; Returns: boolean }
       is_workspace_owner: { Args: { _user_id: string }; Returns: boolean }
+      jobber_consume_oauth_state: {
+        Args: { _business_id: string; _hash: string; _user_id: string }
+        Returns: boolean
+      }
       move_to_dlq: {
         Args: {
           dlq_name: string
@@ -7343,6 +7448,30 @@ export type Database = {
           source_queue: string
         }
         Returns: number
+      }
+      portal_exact_customers: {
+        Args: { _email: string }
+        Returns: {
+          business_id: string
+          display_name: string
+          do_not_contact_flag: boolean
+          email: string
+          id: string
+          phone: string
+        }[]
+      }
+      portal_issue_link: {
+        Args: {
+          _email: string
+          _expires_at: string
+          _payload: Json
+          _token_hash: string
+        }
+        Returns: undefined
+      }
+      portal_redeem_link: {
+        Args: { _link_hash: string; _session_hash: string }
+        Returns: string
       }
       process_yearly_autoschedule: {
         Args: Record<PropertyKey, never>
@@ -7368,6 +7497,19 @@ export type Database = {
           read_ct: number
         }[]
       }
+      reconcile_stripe_payment: {
+        Args: {
+          _amount_cents: number
+          _currency: string
+          _event_id: string
+          _event_type: string
+          _livemode: boolean
+          _paid: boolean
+          _payment_id: string
+          _session_id: string
+        }
+        Returns: Json
+      }
       refresh_business_kpi_snapshots: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -7384,6 +7526,11 @@ export type Database = {
           _quote_id: string
         }
         Returns: Json
+      }
+      security_actor_matches: { Args: { _user_id: string }; Returns: boolean }
+      security_take_rate_limit: {
+        Args: { _key: string; _limit: number; _seconds: number }
+        Returns: boolean
       }
       set_yearly_trimming_for_job: {
         Args: {
@@ -7409,6 +7556,15 @@ export type Database = {
           _direction: string
           _increment_unread?: boolean
           _preview: string
+        }
+        Returns: string
+      }
+      transition_public_quote: {
+        Args: {
+          _action: string
+          _name: string
+          _notes: string
+          _quote_id: string
         }
         Returns: string
       }

@@ -127,6 +127,20 @@
       "when": 1794251206929,
       "tag": "0017_pps_option_deposit_same_invoice",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796880847333,
+      "tag": "0018_defensive_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796880899834,
+      "tag": "0019_security_second_pass",
+      "breakpoints": true
     }
   ]
 }
