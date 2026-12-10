@@ -169,6 +169,20 @@
       "when": 1796889102597,
       "tag": "0023_gcp_public_staff_session_mfa",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796889329754,
+      "tag": "0024_gcp_storage_staff_session_mfa",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796889355971,
+      "tag": "0025_gcp_staff_mfa_api_request_hook",
+      "breakpoints": true
     }
   ]
 }
