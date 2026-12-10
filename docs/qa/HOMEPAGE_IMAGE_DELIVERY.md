@@ -1,0 +1,25 @@
+# Focused homepage image delivery — December 10, 2026
+
+## Changed
+- `src/data/assets.ts`, `src/data/heroDelivery.ts`, `HeroSection.tsx`: existing homepage photograph now uses build-time WebP candidates at 480/640/960/1280/1600/1920 widths, one format, `100vw`, eager/high priority, and unchanged positioning/dimensions. No runtime image transformation dependency. A configured `VITE_HERO_IMAGE_URL` overrides both runtime and initial-HTML delivery without preloading the default photo.
+- `GalleryPreview.tsx`: responsive WebP previews, widths matched to measured two/four-column layouts, original dimensions, lazy/async loading, shared neutral photo descriptions. Existing layout and links retained.
+- `ServicesPreview.tsx`: responsive WebP palm/tree thumbnails; accurate original dimensions and lazy/async loading. Existing service and quote paths retained.
+- `scripts/homeImagePreload.ts`, `vite.config.ts`: initial HTML gets one exact responsive high-priority hero preload immediately after viewport, based on actual emitted image metadata and hashed URLs. The blocking activation only runs on `/`, because the root document also serves staff fallback URLs. No parallel AVIF/WebP/JPEG preloads.
+- `platformPreloadAndManifestPlugin` now gates its own dashboard/layout hints on `/platform` instead of relying only on postprocessing to remove unconditional hints; manifest, precache and staff offline code retained.
+- `prerender-meta.mjs`: removes homepage image activation from other route documents. `check-home-delivery.mjs` adds shipped-HTML checks to the production build pipeline.
+- Explicit Sharp 0.35.6 metadata dependency; both locks aligned, frozen Bun installation passed. No private application, database, tracking handler, CTA behavior, security migration or deployment changes.
+
+## Executed evidence
+- `bunx vitest run src/test/home-image-delivery.test.ts src/test/public-local-journey.test.tsx src/test/public-tree-services.test.tsx src/test/security/document-csp.test.ts --maxWorkers=2`: **4 files, 27 tests passed**. Includes replacement-image handling, actual emitted WebP metadata/hashes, root-vs-private activation, public journey/form mocks and document privacy regressions.
+- Actual production plugin hooks exercised against isolated emitted-image fixtures (not a full production bundle). Chromium: phone 390×844 at 3×, desktop 1440×1000 at 1×. `/` requested exactly one hero candidate (1280/1600 respectively) and zero staff hints; `/platform` and `/platform/crew` requested two staff hints and zero hero images; `/preview/cinematic-home` requested neither. Eight viewport/path combinations passed.
+- Live local app: hero decoded on phone and desktop, six gallery previews and both service previews loaded; tree service link and online quote CTA opened their intended pages; no page errors in the initial live-app checks. External requests blocked; no forms submitted.
+- Delayed hero image checks under the existing CSP: identical image boxes before/after decode at both sizes; no horizontal overflow; seven tel and four SMS links present. No assertion of zero whole-page CLS or a new production LCP score.
+- Actual prerender and SEO scripts on an isolated initial-HTML/image fixture: **72 route documents, 67 canonical sitemap URLs, 971 internal links, 162 schema payloads, 11 gallery photos — PASS**. New delivery gate: one six-candidate responsive hero hint, 71 other route documents without homepage/staff preload leakage, staff manifest retained — PASS.
+- Byte comparison using the pipeline settings: job-2 800px/quality75 **225,280 → 102,774 bytes** at 480px/quality78; job-3 **108,184 → 46,802 bytes** (phone 3× candidates). Hero WebP: 1280px **226,692 bytes**, 1600px **353,886 bytes**. These are generated-image measurements, not live PageSpeed savings.
+- `bun install --frozen-lockfile --ignore-scripts`: 987 installs across 1122 packages checked, no changes.
+- Automatic preview type/build validation: latest checked successful entry **04:04:00 UTC, build OK**; intermediate test typing errors were corrected before that success. `git diff --check` passed.
+
+## Not delivered / remaining verification
+- **Full production bundle plus post-build gates was not manually run:** this environment prohibits manually running the project's build, and its automatic validation does not expose production artifacts. The real scripts and actual image/preload hooks were checked in isolation, not represented as production-bundle evidence. The new production gate will run with the existing build command when production artifacts are generated.
+- Nothing published or deployed; the public domain still serves the previous release. The owner's reported PageSpeed 71/LCP 7.7 seconds is not claimed to have improved on the live domain. A fresh live mobile run remains a post-release check.
+- Synthetic resource checks confirm preload separation, not authenticated platform offline end-to-end behavior; staff manifest/offline implementation was preserved without modification.

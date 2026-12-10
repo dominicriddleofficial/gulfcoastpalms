@@ -47,3 +47,8 @@
 - [ ] Structural privilege, temporary-password, tenant/profile and site-asset boundaries; exact SQL approval required before application
 - [x] Managed password UI/handler, 123 synthetic/security/public regressions and mobile checks; source only
 - [x] Supported hosting evidence, compatible document CSP/privacy and final staged/deployed report; actual response headers require provider configuration
+
+# Focused homepage image/performance follow-up
+- [x] Responsive hero and thumbnail delivery, matching initial-HTML priority and platform-only cold-start hints
+- [x] 27 focused tests; phone/desktop app checks and eight resource-fixture cases; real isolated prerender/SEO/delivery gates pass; automatic build OK; no publication
+- [ ] Full production-bundle verification: manual project builds prohibited; automatic validation exposes no production artifacts. Isolated evidence and exact limitation recorded in docs/qa/HOMEPAGE_IMAGE_DELIVERY.md

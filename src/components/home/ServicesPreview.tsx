@@ -2,9 +2,10 @@ import { ArrowRight, TreeDeciduous, TreePalm } from "lucide-react";
 import { Link } from "react-router-dom";
 import { serviceGroups } from "@/data/services";
 import { publicMarketing } from "@/data/publicMarketing";
-import palmTrimming from "@/assets/palm-trimming.jpg";
-import treeRemovalWork from "@/assets/tree-removal-work.jpg";
+import palmTrimming from "@img/palm-trimming.jpg?w=320;480;640;800&format=webp&quality=78&as=srcset";
+import treeRemovalWork from "@img/tree-removal-work.jpg?w=320;512&format=webp&quality=78&as=srcset";
 import QuoteRequestButton from "@/components/cta/QuoteRequestButton";
+const tileSizes = "(min-width: 1536px) 650px, (min-width: 1024px) calc((100vw - 228px) / 2), (min-width: 768px) calc((100vw - 164px) / 2), calc(100vw - 98px)";
 
 const ServicesPreview = () => (
   <section className="section-padding bg-background" aria-labelledby="home-services-heading">
@@ -21,7 +22,9 @@ const ServicesPreview = () => (
                 className="group relative block h-48 focus-visible:outline-none"
               >
                 <img
-                  src={treeRemovalWork}
+                  src={treeRemovalWork.split(",").at(-1)?.trim().split(" ")[0]}
+                  srcSet={treeRemovalWork}
+                  sizes={tileSizes}
                   alt="Tree removal in progress: a worker with a chainsaw cuts a leaning tree trunk beside a two-story building"
                   className="h-48 w-full object-cover object-[center_bottom]"
                   loading="lazy"
@@ -34,7 +37,7 @@ const ServicesPreview = () => (
                   className="pointer-events-none absolute inset-0 hidden group-focus-visible:block ring-4 ring-inset ring-primary ring-offset-2 ring-offset-background"
                 />
               </Link>
-            ) : <img src={palmTrimming} alt="Palm tree trimming by Gulf Coast Palms" className="h-48 w-full object-cover" loading="lazy" width={800} height={600} />}
+            ) : <img src={palmTrimming.split(",").at(-1)?.trim().split(" ")[0]} srcSet={palmTrimming} sizes={tileSizes} alt="Palm tree trimming by Gulf Coast Palms" className="h-48 w-full object-cover" loading="lazy" decoding="async" width={800} height={800} />}
             <div className="p-6">
               <h3 className="font-display text-2xl font-bold text-foreground mb-3 flex items-center gap-3">{i === 0 ? <TreeDeciduous className="w-6 h-6 text-primary" /> : <TreePalm className="w-6 h-6 text-palm-gold" />}{group.label}</h3>
               <p className="font-body text-muted-foreground mb-4">{i === 0 ? "Experienced tree crews, including an experienced climber. Site assessment and a written scope for your property." : "Established palm expertise: trimming, diamond cutting, trunk skinning, installations and removals."}</p>

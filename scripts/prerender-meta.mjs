@@ -446,7 +446,9 @@ async function main() {
       const preloadScript = `<script data-gcp-platform-preload>if(/^\\/platform(?:\\/|$)/.test(location.pathname)){${JSON.stringify(platformPreloads)}.forEach(function(href){var link=document.createElement("link");link.rel="modulepreload";link.crossOrigin="";link.href=href;document.head.appendChild(link);});}</script>`;
       rewritten = rewritten.replace("</head>", `${preloadScript}</head>`);
     }
-    if (m.path !== "/") rewritten = rewritten.replace(/<link[^>]+rel="preload"[^>]+as="image"[^>]*>/g, "");
+    if (m.path !== "/") rewritten = rewritten
+      .replace(/<link[^>]+rel="preload"[^>]+as="image"[^>]*>/g, "")
+      .replace(/<script data-gcp-home-hero-enable>[\s\S]*?<\/script>/g, "");
     if (isCine) {
       // Preview pages are untracked: drop the no-JS Meta pixel from the compiled HTML.
       rewritten = rewritten.replace(/\s*<noscript><img[^>]*facebook\.com\/tr[^>]*><\/noscript>/g, "");
