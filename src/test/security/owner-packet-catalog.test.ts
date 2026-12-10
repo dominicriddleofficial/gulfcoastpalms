@@ -4,7 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 const db = new PGlite();
 const business = "11111111-1111-4111-8111-111111111111", customer = "22222222-2222-4222-8222-222222222222", owner = "44444444-4444-4444-8444-444444444444", gcp = "b0000000-0000-0000-0000-000000000001";
-const packet = "docs/security/owner-review-v1/migrations/";
+const packet = "docs/security/owner-review-v2/migrations/";
 export const orderedFiles = ["0018_defensive_security.sql", "0019_security_second_pass.sql", "0020_security_compatibility.sql", "0021_security_entrypoints.sql"];
 const rows = async (sql: string, args: unknown[] = []) => (await db.query<Record<string, unknown>>(sql, args)).rows;
 let cronBefore: Record<string, unknown>[] = [], sequencesBefore: Record<string, unknown>[] = [], paidBefore: Record<string, unknown>[] = [];
@@ -18,18 +18,18 @@ beforeAll(async () => {
   for (const file of orderedFiles) await db.exec(readFileSync(packet + file, "utf8"));
 }, 30000);
 afterAll(() => db.close());
-describe("copy-exact ordered owner packet, isolated PostgreSQL only", () => {
+describe("candidate packet narrow workflow regressions, not production catalog evidence", () => {
   it("keeps the active journal unchanged and proposes contiguous ordered entries with a linked snapshot chain", () => {
     type Entry = { idx: number; when: number; tag: string };
     const active = JSON.parse(readFileSync("drizzle/migrations/meta/_journal.json", "utf8")) as { entries: Entry[] };
-    const proposed = JSON.parse(readFileSync("docs/security/owner-review-v1/meta/_journal.json", "utf8")) as { entries: Entry[] };
+    const proposed = JSON.parse(readFileSync("docs/security/owner-review-v2/meta/_journal.json", "utf8")) as { entries: Entry[] };
     expect(active.entries.at(-1)?.idx).toBe(17);
     expect(proposed.entries.slice(0, active.entries.length)).toEqual(active.entries);
     expect(proposed.entries.slice(active.entries.length).map(e => `${e.tag}.sql`)).toEqual(orderedFiles);
     let previous = JSON.parse(readFileSync("drizzle/migrations/meta/0017_snapshot.json", "utf8")) as { id: string };
     for (const entry of proposed.entries.slice(active.entries.length)) {
       expect(entry.when).toBeGreaterThan(proposed.entries[entry.idx - 1].when);
-      const next = JSON.parse(readFileSync(`docs/security/owner-review-v1/meta/${String(entry.idx).padStart(4,"0")}_snapshot.json`, "utf8")) as { id: string; prevId: string };
+      const next = JSON.parse(readFileSync(`docs/security/owner-review-v2/meta/${String(entry.idx).padStart(4,"0")}_snapshot.json`, "utf8")) as { id: string; prevId: string };
       expect(next.prevId).toBe(previous.id); expect(next.id).not.toBe(previous.id); previous = next;
     }
   });

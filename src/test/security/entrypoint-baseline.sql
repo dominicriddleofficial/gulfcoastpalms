@@ -1,4 +1,5 @@
--- Synthetic catalog only; no production/customer data.
+-- Narrow synthetic workflow fixture, not production-schema evidence; no live records.
+-- Customer deletion state must come from the staged correction, never an invented baseline column.
 
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
     CREATE SCHEMA auth; CREATE SCHEMA storage;
@@ -17,7 +18,7 @@
     CREATE TABLE public.arborist_climber_access(user_id uuid);
     CREATE FUNCTION public.is_restricted_climber(_user_id uuid) RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$ SELECT EXISTS(SELECT 1 FROM public.arborist_climber_access WHERE user_id=_user_id) $$;
     CREATE FUNCTION public.has_business_access(uuid,uuid) RETURNS boolean LANGUAGE sql SECURITY DEFINER AS $$ SELECT false $$;
-    CREATE TABLE public.platform_customers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),business_id uuid,display_name text,email text,phone text,do_not_contact_flag boolean DEFAULT false,deleted_at timestamptz,created_at timestamptz DEFAULT now());
+    CREATE TABLE public.platform_customers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),business_id uuid,display_name text,email text,phone text,do_not_contact_flag boolean DEFAULT false,customer_status text NOT NULL DEFAULT 'active',created_at timestamptz DEFAULT now());
     CREATE TABLE public.platform_leads(id uuid DEFAULT gen_random_uuid(),business_id uuid,lead_status text,inquiry_phone text,inquiry_email text,created_at timestamptz DEFAULT now());
     CREATE TABLE public.leads(id uuid);
     CREATE TABLE public.job_applications(id uuid);

@@ -1,0 +1,61 @@
+{
+  "version": 2,
+  "status": "staged-not-approved-not-applied",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 11183,
+      "sha256": "25207ebf139d6bbac068649d53a6c5132817ef0cdb51bf1cbda2d2668ce6fafe"
+    },
+    {
+      "path": "delta-from-v1.diff",
+      "bytes": 2082,
+      "sha256": "e02db93655d532f468424755ba6c596536c822080786950e1646d08161f13abf"
+    },
+    {
+      "path": "meta/0018_snapshot.json",
+      "bytes": 336,
+      "sha256": "1d2df00b53c146d00ae3a42696cea3afa4d8d9dc273664e5f4c98f56ff087854"
+    },
+    {
+      "path": "meta/0019_snapshot.json",
+      "bytes": 336,
+      "sha256": "7e980ba65d709568f3392e72a96c3fefcb12ea7869ac45b35564ffb66418ec59"
+    },
+    {
+      "path": "meta/0020_snapshot.json",
+      "bytes": 336,
+      "sha256": "b6b6e9c4568d382e2887f655f09ae2377af3719c68bfd0f88cfb83c770ff0017"
+    },
+    {
+      "path": "meta/0021_snapshot.json",
+      "bytes": 336,
+      "sha256": "59b178b3936321d1809f09a606a5209f478006cdcab5b6f3d76a41d95c72d3de"
+    },
+    {
+      "path": "meta/_journal.json",
+      "bytes": 3450,
+      "sha256": "c996d281a17fa5a029cadffcd108cb58e405da9c5ce89e0d164937836fe8d1c5"
+    },
+    {
+      "path": "migrations/0018_defensive_security.sql",
+      "bytes": 25859,
+      "sha256": "780f5ca7719cf76c5cd1c8b099edccdf1584276758437854e79943008240ee4d"
+    },
+    {
+      "path": "migrations/0019_security_second_pass.sql",
+      "bytes": 10723,
+      "sha256": "ae93fccc66a659d8d3ff086426ec3ab985bf9039f7d8e52e87d16294e0bbc0e0"
+    },
+    {
+      "path": "migrations/0020_security_compatibility.sql",
+      "bytes": 9897,
+      "sha256": "3c5ff74642848ee5c2e70812707a41e8645f5a5c8536c4739f87295244f13d77"
+    },
+    {
+      "path": "migrations/0021_security_entrypoints.sql",
+      "bytes": 9372,
+      "sha256": "cb1f2d33d9cbf0f6cd1ab5a19f16396c29eb53bb6372c252d6a862e5272a619b"
+    }
+  ]
+}

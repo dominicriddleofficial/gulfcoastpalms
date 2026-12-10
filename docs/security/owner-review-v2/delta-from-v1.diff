@@ -1,0 +1,27 @@
+--- owner-review-v1/migrations/0018_defensive_security.sql
++++ owner-review-v2/migrations/0018_defensive_security.sql
+@@ -297,12 +297,13 @@
+ END $$;
+ REVOKE ALL ON FUNCTION public.security_take_rate_limit(text,integer,integer) FROM PUBLIC,anon,authenticated;
+ GRANT EXECUTE ON FUNCTION public.security_take_rate_limit(text,integer,integer) TO service_role;
++ALTER TABLE public.platform_customers ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+ CREATE INDEX IF NOT EXISTS platform_customers_email_literal_idx ON public.platform_customers(lower(btrim(email))) WHERE deleted_at IS NULL;
+ CREATE OR REPLACE FUNCTION public.portal_exact_customers(_email text)
+ RETURNS TABLE(id uuid, display_name text, email text, phone text, business_id uuid, do_not_contact_flag boolean)
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT c.id,c.display_name,c.email,c.phone,c.business_id,c.do_not_contact_flag
+- FROM public.platform_customers c WHERE c.deleted_at IS NULL AND lower(btrim(c.email))=lower(btrim(_email))
++ FROM public.platform_customers c WHERE c.deleted_at IS NULL AND lower(btrim(c.customer_status))='active' AND c.do_not_contact_flag IS NOT TRUE AND lower(btrim(c.email))=lower(btrim(_email))
+  ORDER BY c.created_at,c.id
+ $$;
+ REVOKE ALL ON FUNCTION public.portal_exact_customers(text) FROM PUBLIC,anon,authenticated;
+--- owner-review-v1/migrations/0021_security_entrypoints.sql
++++ owner-review-v2/migrations/0021_security_entrypoints.sql
+@@ -48,6 +48,7 @@
+  receipt_hash text PRIMARY KEY, expires_at timestamptz NOT NULL,
+  lead_id uuid, legacy_id uuid, alert_claimed_at timestamptz
+ );
++REVOKE ALL ON TABLE public.security_rate_windows, public.jobber_oauth_states, public.payment_reconciliation_keys, public.customer_portal_sessions, public.security_public_lead_receipts FROM PUBLIC, anon, authenticated;
+ GRANT ALL ON public.security_public_lead_receipts TO service_role;
+ ALTER TABLE public.security_public_lead_receipts ENABLE ROW LEVEL SECURITY;
+ CREATE INDEX security_public_lead_receipts_lead_idx ON public.security_public_lead_receipts(lead_id);

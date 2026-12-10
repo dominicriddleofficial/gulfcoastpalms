@@ -1,0 +1,3 @@
+# Unapplied duplicate security candidates
+
+The two December 10 SQL files here are copy-exact v1 duplicates, moved from the legacy migration directory and renamed `.sql.disabled` solely to prevent automatic selection. They are not production history and were never applied. The active native Drizzle registry remains through 0017. Owner-review v1 remains immutable; v2 is a separately staged correction and must not be applied without exact approval of changed bytes.

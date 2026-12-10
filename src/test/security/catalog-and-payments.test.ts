@@ -7,7 +7,8 @@ const business = "11111111-1111-4111-8111-111111111111";
 const customer = "22222222-2222-4222-8222-222222222222";
 const invoice = "33333333-3333-4333-8333-333333333333";
 const user = "44444444-4444-4444-8444-444444444444";
-const migration = readFileSync("supabase/migrations/20261210031000_defensive_security.sql", "utf8");
+// Narrow historical algorithm regressions; production-schema evidence is production-correction.test.ts.
+const migration = readFileSync("docs/security/owner-review-v1/migrations/0018_defensive_security.sql", "utf8");
 beforeAll(async () => {
   await db.exec(`
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
@@ -73,7 +74,7 @@ beforeAll(async () => {
   await db.exec(migration);
   await db.exec("ALTER TABLE public.businesses ENABLE ROW LEVEL SECURITY; CREATE POLICY legacy_business_owner ON public.businesses FOR ALL TO authenticated USING(public.is_workspace_owner(auth.uid())) WITH CHECK(public.is_workspace_owner(auth.uid()))");
   await db.exec("ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY; CREATE POLICY legacy_owner_role_management ON public.user_roles FOR ALL TO authenticated USING(public.is_workspace_owner(auth.uid())) WITH CHECK(public.is_workspace_owner(auth.uid()))");
-  await db.exec(readFileSync("supabase/migrations/20261210033000_security_second_pass.sql","utf8"));
+  await db.exec(readFileSync("docs/security/owner-review-v1/migrations/0019_security_second_pass.sql","utf8"));
   await db.exec("SELECT set_config('fixture.role','service_role',false)");
 }, 30000);
 afterAll(async () => { await db.close(); });
