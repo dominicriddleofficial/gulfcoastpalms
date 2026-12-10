@@ -1,4 +1,4 @@
-import { createElement, lazy, type ComponentType } from "react";
+import { createElement, lazy, type Attributes, type ComponentProps, type ComponentType } from "react";
 
 // Keep the HTML on screen while the first interactive route downloads.
 export function preloadPage<Props extends object>(load: () => Promise<{ default: ComponentType<Props> }>) {
@@ -14,5 +14,7 @@ export function preloadPage<Props extends object>(load: () => Promise<{ default:
     });
   }
   const Lazy = lazy(preload);
-  return Object.assign((props: Props) => ready ? createElement(ready, props) : <Lazy {...props} />, { preload });
+  return Object.assign((props: Props) => ready
+    ? createElement(ready, props)
+    : createElement(Lazy, props as Attributes & ComponentProps<typeof Lazy>), { preload });
 }
