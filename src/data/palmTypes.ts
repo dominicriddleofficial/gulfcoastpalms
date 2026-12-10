@@ -1,13 +1,13 @@
-import canaryIslandDatePalmImgSet from "@/assets/palms/canary-island-date-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=webp&quality=60&as=srcset";
-import canaryIslandDatePalmImgAvif from "@/assets/palms/canary-island-date-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=avif&quality=42&as=srcset";
-import sabalPalmImgSet from "@/assets/palms/sabal-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=webp&quality=60&as=srcset";
-import sabalPalmImgAvif from "@/assets/palms/sabal-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=avif&quality=42&as=srcset";
-import pindoPalmImgSet from "@/assets/palms/pindo-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=webp&quality=60&as=srcset";
-import pindoPalmImgAvif from "@/assets/palms/pindo-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=avif&quality=42&as=srcset";
-import washingtoniaPalmImgSet from "@/assets/palms/washingtonia-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=webp&quality=60&as=srcset";
-import washingtoniaPalmImgAvif from "@/assets/palms/washingtonia-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=avif&quality=42&as=srcset";
-import mulePalmImgSet from "@/assets/palms/mule-palm-florida-emerald-coast.webp?w=160;280;480;768&format=webp&quality=60&as=srcset";
-import mulePalmImgAvif from "@/assets/palms/mule-palm-florida-emerald-coast.webp?w=160;280;480;768&format=avif&quality=42&as=srcset";
+import canaryIslandDatePalmImgSet from "@img/palms/canary-island-date-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=webp&quality=60&as=srcset";
+import canaryIslandDatePalmImgAvif from "@img/palms/canary-island-date-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=avif&quality=42&as=srcset";
+import sabalPalmImgSet from "@img/palms/sabal-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=webp&quality=60&as=srcset";
+import sabalPalmImgAvif from "@img/palms/sabal-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=avif&quality=42&as=srcset";
+import pindoPalmImgSet from "@img/palms/pindo-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=webp&quality=60&as=srcset";
+import pindoPalmImgAvif from "@img/palms/pindo-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=avif&quality=42&as=srcset";
+import washingtoniaPalmImgSet from "@img/palms/washingtonia-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=webp&quality=60&as=srcset";
+import washingtoniaPalmImgAvif from "@img/palms/washingtonia-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=avif&quality=42&as=srcset";
+import mulePalmImgSet from "@img/palms/mule-palm-florida-emerald-coast.webp?w=160;280;480;768&format=webp&quality=60&as=srcset";
+import mulePalmImgAvif from "@img/palms/mule-palm-florida-emerald-coast.webp?w=160;280;480;768&format=avif&quality=42&as=srcset";
 
 export interface PalmType {
   slug: string;
