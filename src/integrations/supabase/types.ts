@@ -7539,6 +7539,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      require_staff_session_mfa: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       run_jobber_auto_sync: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -7607,6 +7611,10 @@ export type Database = {
           _preview: string
         }
         Returns: string
+      }
+      staff_session_meets_mfa: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       transition_public_quote: {
         Args: {

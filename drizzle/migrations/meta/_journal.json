@@ -162,6 +162,13 @@
       "when": 1796883374318,
       "tag": "0022_restore_reviewed_lead_intake",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796889102597,
+      "tag": "0023_gcp_public_staff_session_mfa",
+      "breakpoints": true
     }
   ]
 }
