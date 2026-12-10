@@ -1,3 +1,12 @@
+# Production rollout attempt (December 10, 2026)
+- [x] Owner approval recorded for exact 0018–0021 and coordinated reviewed frontend; all four SQL hashes and source 7283a3f verified; approved files unchanged.
+- [x] Attempt exact 0018 through native tracked migration tooling; failed with 42703 because production platform_customers.deleted_at is absent; rollback/catalog and unchanged newest 0017 hash verified.
+- [x] Full isolated suite: 78 files / 675 tests; exact-head host preview build succeeded; incumbent homepage read-only fetch and 14 total/13 active/1 inactive cron state confirmed.
+- [ ] Resolve production schema prerequisite: separately approved additive missing column or fresh approved revised packet, with real-catalog fixture checks; no new SQL authorized/applied here.
+- [ ] Apply 0018–0021, verify ACL/catalog, coordinate managed cron binding and deploy dependent functions: held on failed prerequisite; no new deploy receipts.
+- [ ] Confirm full release build/security evidence and publish coordinated reviewed frontend: held on database/backend prerequisite; publication authorized but source not release-ready.
+- [ ] Provider-only trusted network-header and production configuration assurance remains unverified.
+
 # Arborist + quote workflow (GCP)
 - [x] GCP-Q-000054: original preview/save failures not reproduced in fresh authenticated local/published mobile sessions; explicit preview layers/focus and persistent customer resolution errors hardened; authorized scope/customer saved and reopened, 42 focused checks pass, build OK; no publication. Separate manual typecheck not run (automatic harness gate).
 - [x] Replace new disposal pairing with independent customer add-ons; 68 focused tests and 238 isolated SQL checks; editor/reopen and public mobile/desktop fixtures verified; no production writes or publication.
