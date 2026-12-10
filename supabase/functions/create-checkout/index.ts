@@ -1,4 +1,5 @@
 import { PRIVATE_HEADERS, invoicePayable, paymentBalance, stillOwedDeposit, productionReturnOrigin } from "../_shared/security-policy.ts";
+import { eligibleDepositQuote, validatedDepositCharge, type DepositTarget, type DepositQuote } from "./deposit-policy.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
@@ -57,6 +58,10 @@ async function checkRateLimit(supabase: any, identifier: string, endpoint: strin
  */
 class CheckoutRefusal extends Error {}
 
+function adminClient() {
+  return createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", { auth: { persistSession: false } });
+}
+
 /** Saved deposit amount in dollars (accepted snapshot first), or null when no deposit applies. */
 export function quoteDepositAmount(quote: { deposit_required_flag?: boolean | null; deposit_amount_calculated?: number | null; total?: number | null; accepted_snapshot?: { deposit_amount?: number; total?: number } | null }): number | null {
   if (quote.deposit_required_flag !== true) return null;
@@ -72,9 +77,11 @@ export function quoteDepositAmount(quote: { deposit_required_flag?: boolean | nu
  * PPS option quotes: the deposit is paid against the ONE full invoice built from the accepted snapshot,
  * charging only the still-owed snapshot deposit (cents). Returns null for quotes without a snapshot.
  */
-async function snapshotDepositTarget(supabaseAdmin: any, quoteId: string): Promise<{ invoiceId: string; chargeCents: number } | null> {
-  const { data: q } = await supabaseAdmin.from("platform_quotes").select("accepted_snapshot").eq("id", quoteId).maybeSingle();
+async function snapshotDepositTarget(supabaseAdmin: ReturnType<typeof adminClient>, quoteId: string): Promise<DepositTarget | null> {
+  const { data: q, error: quoteError } = await supabaseAdmin.from("platform_quotes").select("id,business_id,customer_id,status,deleted_at,deposit_required_flag,accepted_snapshot,businesses(shortcode)").eq("id", quoteId).maybeSingle<DepositQuote>();
+  if (quoteError || !q) throw new CheckoutRefusal("This quote is not available for payment.");
   if (!q?.accepted_snapshot) return null;
+  if (!eligibleDepositQuote(q)) throw new CheckoutRefusal("This quote is not available for payment.");
   const { data, error } = await supabaseAdmin.rpc("quote_deposit_checkout_target", { _quote_id: quoteId });
   if (error) {
     if (/deposit_already_paid/.test(error.message)) throw new CheckoutRefusal("The deposit for this quote has already been paid.");
@@ -83,7 +90,12 @@ async function snapshotDepositTarget(supabaseAdmin: any, quoteId: string): Promi
   }
   const chargeCents = Number(data?.charge_cents);
   if (!data?.invoice_id || !Number.isInteger(chargeCents) || chargeCents <= 0) throw new CheckoutRefusal("This quote is not available for payment.");
-  return { invoiceId: String(data.invoice_id), chargeCents };
+  const { data: current, error: currentError } = await supabaseAdmin.from("platform_quotes").select("id,business_id,customer_id,status,deleted_at,deposit_required_flag,accepted_snapshot,businesses(shortcode)").eq("id", quoteId).maybeSingle<DepositQuote>();
+  if (currentError || !current || !eligibleDepositQuote(current) || current.business_id !== q.business_id
+    || current.customer_id !== q.customer_id || JSON.stringify(current.accepted_snapshot) !== JSON.stringify(q.accepted_snapshot)) {
+    throw new CheckoutRefusal("This quote is not available for payment.");
+  }
+  return { invoiceId: String(data.invoice_id), chargeCents, quote: current };
 }
 
 async function createInvoiceFromQuote(supabaseAdmin: any, quoteId: string): Promise<string> {
@@ -180,16 +192,13 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  if (req.method !== "POST") return new Response(JSON.stringify({ error: true, message: "Method not allowed" }), { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
   try {
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY not configured");
 
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-      { auth: { persistSession: false } }
-    );
+    const supabaseAdmin = adminClient();
 
     const body = await req.json();
     let { invoice_id, quote_id, origin_url, tip_amount } = body;
@@ -203,6 +212,7 @@ serve(async (req) => {
 
     // Set only for PPS option-quote deposits: the exact still-owed deposit on the full invoice.
     let depositChargeCents: number | null = null;
+    let validatedTarget: DepositTarget | null = null;
 
     // ── Quote-based checkout: create deposit invoice on the fly ──
     if (!invoice_id && quote_id) {
@@ -220,6 +230,7 @@ serve(async (req) => {
       }
       const target = await snapshotDepositTarget(supabaseAdmin, quote_id);
       if (target) {
+        validatedTarget = target;
         invoice_id = target.invoiceId;
         depositChargeCents = target.chargeCents;
       } else {
@@ -253,7 +264,11 @@ serve(async (req) => {
 
     if (invErr || !invoice) throw new Error(`Invoice not found: ${invErr?.message}`);
     if (body.shortcode != null && String(body.shortcode).toLowerCase() !== String(invoice.businesses?.shortcode).toLowerCase()) throw new CheckoutRefusal("This invoice is not available for payment.");
-    if (!invoicePayable(invoice)) throw new CheckoutRefusal("This invoice is not available for payment.");
+    if (validatedTarget) {
+      if (invoice.businesses?.shortcode?.toUpperCase() !== "PPS") throw new CheckoutRefusal("This invoice is not available for payment.");
+      depositChargeCents = validatedDepositCharge(invoice, validatedTarget);
+      if (depositChargeCents === null) throw new CheckoutRefusal("This quote is not available for payment.");
+    } else if (!invoicePayable(invoice)) throw new CheckoutRefusal("This invoice is not available for payment.");
 
     // Always use server-fetched amount, never client-supplied
     const balanceCents = paymentBalance(invoice);

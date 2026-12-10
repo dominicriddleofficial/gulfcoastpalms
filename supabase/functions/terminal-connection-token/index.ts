@@ -1,4 +1,5 @@
 import { authorizeRequest } from "../_shared/authorize.ts";
+import { resolveAssignedLocation, LocationRefusal } from "./location.ts";
 import { PRIVATE_HEADERS, UUID_RE, invoicePayable, paymentBalance, stillOwedDeposit } from "../_shared/security-policy.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "npm:stripe@18.5.0";
@@ -54,19 +55,17 @@ serve(async (req) => {
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
     // A Terminal credential must be limited to a provider-verified business location.
-    if (typeof location_id !== "string" || !/^tml_/.test(location_id)) throw new Error("Location required");
-    const location = await stripe.terminal.locations.retrieve(location_id);
-    if (location.metadata?.business_id !== business_id) throw new Error("Location unavailable");
+    const assignedLocation = await resolveAssignedLocation(stripe.terminal.locations, business_id, location_id);
     // Create a connection token for Stripe Terminal
     const connectionToken = await stripe.terminal.connectionTokens.create({
-      ...(location_id ? { location: location_id } : {}),
+      location: assignedLocation,
     });
 
     // Log the session
     const recorded = await supabaseAdmin.from("terminal_sessions").insert({
       business_id,
       user_id: user.id,
-      location_id: location_id || null,
+      location_id: assignedLocation,
       device_type: "tap_to_pay_iphone",
       connection_token_id: null,
       status: "active",
@@ -82,7 +81,7 @@ serve(async (req) => {
     });
   } catch (error) {
     log("Payment operation failed");
-    return new Response(JSON.stringify({ error: "Payment operation unavailable" }), {
+    return new Response(JSON.stringify({ error: error instanceof LocationRefusal ? error.message : "Payment operation unavailable" }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 400,
     });

@@ -54,6 +54,9 @@
 - [ ] Full production-bundle verification: manual project builds prohibited; automatic validation exposes no production artifacts. Isolated evidence and exact limitation recorded in docs/qa/HOMEPAGE_IMAGE_DELIVERY.md
 
 # Authorized rollout follow-up
+- [x] Payment regression repairs: 40 new handler/location tests, 103 targeted checks; actual 0017 draft/25% fixture and phone/desktop receipt/refusal verified; no charges/publication
+- [x] Independent Terminal deployment: scoped metadata resolution, successful receipt and live invalid-session 401; no mapping/credential changes
+- [ ] Checkout coordinated deployment: repaired and tested, blocked by absent live reconcile_stripe_payment and exact pending SQL approval; details in docs/security/PAYMENT_REGRESSION_FOLLOWUP.md
 - [ ] Forward database rollout: pre-audit CLAUDE.md at 06927b68379c28d76ed5c4dee63399503623f431 lines 91–93 requires exact SQL approval; owner disputes premise, so surface original evidence before any writes
 - [ ] Coordinate managed cron repair before worker deployment: blocked by forward-write approval and binding/job compatibility verification
 - [x] Patch verified compatible dependencies and both locks; run synthetic security/recovery/public regressions and report current production/development advisories
