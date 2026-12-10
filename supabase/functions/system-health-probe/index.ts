@@ -17,7 +17,7 @@ async function record(supabase: ReturnType<typeof createClient>, name: string, s
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  const restricted = await denyClimberRequest(req, corsHeaders);
+  const restricted = await denyClimberRequest(req, corsHeaders, { ownerOnly: true });
   if (restricted) return restricted;
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -64,14 +64,8 @@ Deno.serve(async (req) => {
         return has ? { status: "ok", message: "API key set" } : { status: "warn", message: "no Resend key" };
       } },
     { name: "email_queue", run: async () => {
-        try {
-          const { data, error } = await supabase.rpc("read_email_batch", { queue_name: "email-queue", batch_size: 1, vt: 0 });
-          if (error) return { status: "warn", message: error.message };
-          return { status: "ok", message: `peek_ok rows=${(data || []).length}` };
-        } catch (e) {
-          const m = e instanceof Error ? e.message : String(e);
-          return { status: "warn", message: m };
-        }
+        const { error } = await supabase.from("email_send_state").select("id").limit(1);
+        return { status: error ? "warn" : "ok", message: error ? "Queue configuration unavailable" : "Queue configuration reachable" };
       } },
     { name: "recurring_processor", run: async () => {
         const { data } = await supabase.from("sync_schedules").select("last_run_at").eq("schedule_type", "recurring").order("last_run_at", { ascending: false }).limit(1).maybeSingle();

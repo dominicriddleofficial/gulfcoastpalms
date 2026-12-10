@@ -7,3 +7,25 @@
 
 /sw.js
   Cache-Control: no-cache
+
+/platform/*
+  Cache-Control: private, no-store
+  Referrer-Policy: no-referrer
+/portal
+  Cache-Control: private, no-store
+  Referrer-Policy: no-referrer
+/portal/*
+  Cache-Control: private, no-store
+  Referrer-Policy: no-referrer
+/q/*
+  Cache-Control: private, no-store
+  Referrer-Policy: no-referrer
+/quote/*
+  Cache-Control: private, no-store
+  Referrer-Policy: no-referrer
+/pay/*
+  Cache-Control: private, no-store
+  Referrer-Policy: no-referrer
+/arborist-link
+  Cache-Control: private, no-store
+  Referrer-Policy: no-referrer

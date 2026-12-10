@@ -1,3 +1,5 @@
+import { verifyAttachment } from "../_shared/attachment-proof.ts";
+import { PRIVATE_HEADERS } from "../_shared/security-policy.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { DOMINIC_PHONE } from "../_shared/constants.ts";
 
@@ -14,6 +16,7 @@ function corsHeadersFor(req: Request) {
   const origin = req.headers.get("origin") || "";
   const allowed = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
+    ...PRIVATE_HEADERS,
     "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Headers":
       "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
@@ -155,6 +158,19 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   );
 
+  const identifier = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identifier)))).map(b => b.toString(16).padStart(2, "0")).join("");
+  const rate = await supabase.rpc("security_take_rate_limit", { _key: `application:${hash}`, _limit: 5, _seconds: 3600 });
+  if (rate.error || !rate.data) return json(429, { success: false, error: "Please try again later." }, cors);
+  for (const field of ["resume_url", "voice_note_url"] as const) {
+    const value = body[field];
+    if (!value) continue;
+    const path = typeof value === "string" ? await verifyAttachment(value, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "") : null;
+    if (!path || (field === "resume_url" ? !path.startsWith("resumes/") : !path.startsWith("voice-notes/"))) return json(400, { success: false, error: "Upload the attachment again." }, cors);
+    body[field] = path;
+  }
+  for (const value of Object.values(body)) if (typeof value === "string" && value.length > 4000) return json(400, { success: false, error: "Input too long" }, cors);
+
   const ageNum = body.age != null && body.age !== ""
     ? Number.parseInt(String(body.age), 10)
     : null;
@@ -192,7 +208,7 @@ Deno.serve(async (req) => {
   };
 
   let insertedId: string | null = null;
-  if (!body.notify_only) {
+  {
     const { data: inserted, error: insertErr } = await supabase
       .from("job_applications")
       .insert(insertRow)

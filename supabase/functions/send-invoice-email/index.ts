@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
-  const restricted = await denyClimberRequest(req, corsHeaders);
+  const restricted = await denyClimberRequest(req, corsHeaders, { permission: "can_manage_communications", requireTarget: true });
   if (restricted) return restricted;
 
   try {

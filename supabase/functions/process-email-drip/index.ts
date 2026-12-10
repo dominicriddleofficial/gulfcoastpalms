@@ -21,7 +21,7 @@ const SEQUENCES: Record<string, { delay_hours: number; subject: string; type: st
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  const restricted = await denyClimberRequest(req, corsHeaders);
+  const restricted = await denyClimberRequest(req, corsHeaders, { internalOnly: true });
   if (restricted) return restricted;
 
   try {

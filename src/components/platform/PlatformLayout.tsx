@@ -365,8 +365,8 @@ export default function PlatformLayout({ children }: Props) {
 
     (async () => {
       try {
-        const { data: tokens } = await supabase.from("jobber_tokens").select("id").limit(1);
-        if (!tokens?.length) return; // No Jobber connection
+        const { data: connection } = await supabase.functions.invoke(`jobber-oauth?action=status&business_id=${encodeURIComponent(auth.selectedBusinessId ?? "")}`);
+        if (!connection?.connected) return; // No Jobber connection
 
         const { data: lastSync } = await supabase.from("sync_logs")
           .select("completed_at")

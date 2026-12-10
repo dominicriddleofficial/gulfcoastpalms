@@ -17,3 +17,12 @@
 - [x] Reviewed films + chapter times wired; real-film QA at 4 sizes, proofs in docs/qa/gcp-cinematic (still unpublished)
 - [x] First-frame posters, 375 framing, compiled-build default-autoplay QA, breakpoint source swap
 - [ ] Owner review of preview and explicit decision to swap into /: waiting on owner
+
+# Defensive security remediation (December 2026)
+- [ ] Effective catalog, policy, storage and complete function/caller inventory
+- [ ] Compatible RPC and browser-bypass authorization fixes with verified postconditions
+- [ ] Positive edge authorization, integration state and internal caller compatibility
+- [ ] Portal literal matching, atomic issuance and sensitive-route tracking protection
+- [ ] Checkout scope and transactional retry-safe payment reconciliation
+- [ ] Patched toolchain, frozen lockfile, workflow and header review
+- [ ] Isolated regression checks, automatic production build and deployment evidence report

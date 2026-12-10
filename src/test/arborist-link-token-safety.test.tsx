@@ -16,6 +16,8 @@ const OLD = "A".repeat(43);
 const NEW = "B".repeat(43);
 type TestWindow = Window & { __gcpNoTracking?: boolean; __gcpArboristToken?: string; loadGA?: () => void; loadMetaPixel?: () => void };
 const w = window as TestWindow;
+const nativePush = window.history.pushState;
+const nativeReplace = window.history.replaceState;
 
 // The real inline head scripts shipped in index.html (capture + Google + Meta loaders).
 const html = readFileSync(resolve(__dirname, "../../index.html"), "utf8");
@@ -30,6 +32,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 const bodies = () => fetchMock.mock.calls.map(c => JSON.parse(String((c[1] as RequestInit).body)) as { action: string; token: string });
 
 beforeEach(() => {
+  window.history.pushState = nativePush; window.history.replaceState = nativeReplace;
   sessionStorage.clear();
   resetLinkTokenForTests();
   delete w.__gcpNoTracking; delete w.__gcpArboristToken;
@@ -37,7 +40,7 @@ beforeEach(() => {
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); document.querySelectorAll("script[src]").forEach(s => s.remove()); });
+afterEach(() => { window.history.pushState = nativePush; window.history.replaceState = nativeReplace; cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); document.querySelectorAll("script[src]").forEach(s => s.remove()); });
 
 describe("private link token never leaks", () => {
   it("strips the fragment and loads no trackers even when sessionStorage throws", () => {

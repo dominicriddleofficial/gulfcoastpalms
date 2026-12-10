@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -23,16 +24,21 @@ export default function JobberOAuthCallback() {
         if (oauthError) throw new Error(oauthError);
         if (!code) throw new Error("Missing authorization code from Jobber.");
 
-        const redirectUri = `${window.location.origin}/platform/integrations/jobber/callback`;
+        const state = params.get("state");
+        const businessId = sessionStorage.getItem("jobber-oauth-business");
+        const { data: session } = await supabase.auth.getSession();
+        if (!state || !businessId || !session.session) throw new Error("Authorization expired. Start reconnect again.");
         const projectUrl = import.meta.env.VITE_SUPABASE_URL as string;
         const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
-        const url = `${projectUrl}/functions/v1/jobber-oauth?action=callback&code=${encodeURIComponent(code)}&redirect_uri=${encodeURIComponent(redirectUri)}`;
-        const res = await fetch(url, { headers: { Authorization: `Bearer ${anonKey}`, apikey: anonKey } });
+        const url = `${projectUrl}/functions/v1/jobber-oauth?action=callback&code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}&business_id=${encodeURIComponent(businessId)}`;
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${session.session.access_token}`, apikey: anonKey } });
         const json = await res.json();
         if (!res.ok || !json?.success) {
           throw new Error(json?.error || "Token exchange failed");
         }
 
+        sessionStorage.removeItem("jobber-oauth-business");
+        history.replaceState(history.state, "", window.location.pathname);
         setStatus("ok");
         toast({ title: "Jobber reconnected", description: "Sync is ready." });
         setTimeout(() => navigate("/platform/settings", { replace: true }), 700);

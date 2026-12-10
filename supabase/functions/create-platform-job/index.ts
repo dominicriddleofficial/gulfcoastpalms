@@ -130,6 +130,16 @@ Deno.serve(async (req) => {
     return json({ error: `Role "${roleName}" cannot create jobs` }, 403);
   }
 
+  // Validate saved child relationships before creating anything.
+  if (payload.customer.id) {
+    const found = await admin.from("platform_customers").select("id").eq("id", payload.customer.id).eq("business_id", payload.business_id).is("deleted_at", null).maybeSingle();
+    if (found.error || !found.data) return json({ error: "Customer unavailable" }, 403);
+  }
+  if (payload.property?.id) {
+    const found = await admin.from("platform_properties").select("id,customer_id").eq("id", payload.property.id).eq("business_id", payload.business_id).maybeSingle();
+    if (found.error || !found.data || found.data.customer_id !== payload.customer.id) return json({ error: "Property unavailable" }, 403);
+  }
+
   try {
     // 1. Customer: use existing or create.
     let customerId = payload.customer.id || null;
@@ -138,7 +148,7 @@ Deno.serve(async (req) => {
         .from("platform_customers")
         .insert({
           business_id: payload.business_id,
-          display_name: payload.customer.display_name!.trim(),
+          display_name: payload.customer.display_name?.trim() ?? "",
           phone: payload.customer.phone || null,
           email: payload.customer.email || null,
           customer_status: "active",

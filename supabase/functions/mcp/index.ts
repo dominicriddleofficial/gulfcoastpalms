@@ -3,13 +3,13 @@
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
 // src/lib/mcp/index.ts
-import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@3.6.4";
 
 // src/lib/mcp/tools/list-businesses.ts
-import { defineTool } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineTool } from "npm:@lovable.dev/mcp-js@3.6.4";
 
 // src/lib/mcp/supabase.ts
-import { createClient } from "npm:@supabase/supabase-js@^2.99.2";
+import { createClient } from "npm:@supabase/supabase-js@2.104.0";
 function runtimeEnv(name) {
   const runtime = globalThis;
   return runtime.Deno?.env?.get?.(name) ?? runtime.process?.env?.[name];
@@ -88,7 +88,7 @@ var list_businesses_default = defineTool({
 });
 
 // src/lib/mcp/tools/list-leads.ts
-import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@3.6.4";
 import { z } from "npm:zod@^3.25.76";
 var list_leads_default = defineTool2({
   name: "list_leads",
@@ -116,7 +116,7 @@ var list_leads_default = defineTool2({
 });
 
 // src/lib/mcp/tools/create-lead.ts
-import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@3.6.4";
 import { z as z2 } from "npm:zod@^3.25.76";
 var create_lead_default = defineTool3({
   name: "create_lead",
@@ -159,7 +159,7 @@ var create_lead_default = defineTool3({
 });
 
 // src/lib/mcp/tools/search-customers.ts
-import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@3.6.4";
 import { z as z3 } from "npm:zod@^3.25.76";
 var search_customers_default = defineTool4({
   name: "search_customers",
@@ -195,7 +195,7 @@ var search_customers_default = defineTool4({
 });
 
 // src/lib/mcp/tools/list-jobs.ts
-import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@3.6.4";
 import { z as z4 } from "npm:zod@^3.25.76";
 var list_jobs_default = defineTool5({
   name: "list_jobs",
@@ -233,7 +233,7 @@ var list_jobs_default = defineTool5({
 });
 
 // src/lib/mcp/tools/list-unpaid-invoices.ts
-import { defineTool as defineTool6 } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineTool as defineTool6 } from "npm:@lovable.dev/mcp-js@3.6.4";
 import { z as z5 } from "npm:zod@^3.25.76";
 var list_unpaid_invoices_default = defineTool6({
   name: "list_unpaid_invoices",
@@ -260,7 +260,7 @@ var list_unpaid_invoices_default = defineTool6({
 });
 
 // src/lib/mcp/tools/list-yearly-trimming-clients.ts
-import { defineTool as defineTool7 } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineTool as defineTool7 } from "npm:@lovable.dev/mcp-js@3.6.4";
 import { z as z6 } from "npm:zod@^3.25.76";
 var list_yearly_trimming_clients_default = defineTool7({
   name: "list_yearly_trimming_clients",
@@ -308,5 +308,5 @@ var mcp_default = defineMcp({
 });
 
 // lovable-mcp-supabase-entry.ts
-import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.26.1/stacks/supabase";
+import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@3.6.4/stacks/supabase";
 Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));

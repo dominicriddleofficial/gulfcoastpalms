@@ -1,3 +1,4 @@
+import { uploadApplicationFile } from "@/lib/application-upload";
 import { useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
@@ -80,16 +81,7 @@ export default function PalmTreeTrimmer() {
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
   };
 
-  const uploadResume = async (file: File): Promise<string | null> => {
-    const ext = file.name.split(".").pop() || "pdf";
-    const path = `resumes/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await supabase.storage.from("applications").upload(path, file);
-    if (error) {
-      console.error("Resume upload failed:", error);
-      return null;
-    }
-    return path;
-  };
+  const uploadResume = (file: File) => uploadApplicationFile(file, "resumes");
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();

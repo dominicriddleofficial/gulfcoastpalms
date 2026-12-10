@@ -344,14 +344,8 @@ function JobberConnectionStatus({ businessId }: { businessId: string | null }) {
 
   const loadDiagnostics = async () => {
     // Token status
-    const { data: tokens } = await supabase.from("jobber_tokens").select("id, expires_at, created_at").limit(1);
-    if (tokens && tokens.length > 0) {
-      const t = tokens[0];
-      const isExpired = t.expires_at ? new Date(t.expires_at) < new Date() : true;
-      setTokenInfo({ exists: true, expiresAt: t.expires_at, createdAt: t.created_at, isExpired });
-    } else {
-      setTokenInfo({ exists: false, expiresAt: null, createdAt: null, isExpired: false });
-    }
+    const { data: connection } = businessId ? await supabase.functions.invoke(`jobber-oauth?action=status&business_id=${encodeURIComponent(businessId)}`) : { data: null };
+    setTokenInfo({ exists: !!connection?.connected, expiresAt: connection?.expires_at ?? null, createdAt: connection?.updated_at ?? null, isExpired: !!connection?.expired });
 
     // Last sync
     const { data: logs } = await supabase.from("sync_logs")
@@ -407,15 +401,18 @@ function JobberConnectionStatus({ businessId }: { businessId: string | null }) {
   const handleReconnect = async () => {
     setReconnecting(true);
     try {
-      const redirectUri = `${window.location.origin}/platform/integrations/jobber/callback`;
+      if (!businessId) throw new Error("Select a business first.");
+      const { data: session } = await supabase.auth.getSession();
+      if (!session.session) throw new Error("Sign in again to reconnect.");
       const projectUrl = import.meta.env.VITE_SUPABASE_URL as string;
       const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
-      const url = `${projectUrl}/functions/v1/jobber-oauth?action=authorize&redirect_uri=${encodeURIComponent(redirectUri)}`;
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${anonKey}`, apikey: anonKey } });
+      const url = `${projectUrl}/functions/v1/jobber-oauth?action=authorize&business_id=${encodeURIComponent(businessId)}`;
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${session.session.access_token}`, apikey: anonKey } });
       const json = await res.json();
       if (!res.ok || !json?.url) {
         throw new Error(json?.error || "Failed to start Jobber OAuth");
       }
+      sessionStorage.setItem("jobber-oauth-business", businessId);
       window.location.href = json.url;
     } catch (err: any) {
       toast({ title: "Reconnect failed", description: err?.message || "Unable to start Jobber reconnect.", variant: "destructive" });

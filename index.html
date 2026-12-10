@@ -8,14 +8,33 @@
       (function () {
         var path = "";
         try { path = location.pathname.replace(/\/+$/, ""); } catch (e) {}
-        // Hidden homepage-candidate previews never configure or load Google or Meta trackers.
-        if (/^\/preview(\/|$)/.test(path)) { window.__gcpNoTracking = true; return; }
-        if (path !== "/arborist-link") return;
-        window.__gcpNoTracking = true;
+        // Establish privacy before any configuration, loader, or app code executes.
+        var privatePath = function (p) { return /^\/(platform|portal|admin|ops|app|employee|pay|q|arborist-link|preview)(\/|$)/.test(p) || /^\/quote\//.test(p) || /^\/\.lovable(\/|$)/.test(p); };
+        window.__gcpIsSensitivePath = privatePath;
+        if (privatePath(path)) window.__gcpNoTracking = true;
+        // Trackers already loaded in a marketing document must never see a private SPA URL.
+        // Crossing this boundary starts a fresh document, without changing private-to-private routing.
+        ["pushState", "replaceState"].forEach(function (method) {
+          var original = history[method];
+          history[method] = function (state, title, target) {
+            if (target != null) {
+              var next = new URL(String(target), location.href);
+              if (next.origin === location.origin && privatePath(next.pathname) !== privatePath(location.pathname)) {
+                var meta = document.querySelector('meta[name="referrer"]') || document.createElement("meta");
+                meta.name = "referrer"; meta.content = "no-referrer"; document.head.appendChild(meta);
+                if (method === "replaceState") location.replace(next.href); else location.assign(next.href);
+                return;
+              }
+            }
+            return original.apply(history, arguments);
+          };
+        });
+        if (!window.__gcpNoTracking) return;
         try {
           var m = document.createElement("meta"); m.name = "referrer"; m.content = "no-referrer"; document.head.appendChild(m);
           var r = document.createElement("meta"); r.name = "robots"; r.content = "noindex, nofollow"; document.head.appendChild(r);
         } catch (e) {}
+        if (path !== "/arborist-link") return;
         var hash = "";
         try { hash = location.hash || ""; } catch (e) {}
         if (!hash || hash === "#") return;
@@ -88,7 +107,7 @@
     gtag('config', 'AW-11356668550');
     }
     function loadGA(){
-      if (window.__gcpNoTracking || /^\/(arborist-link|preview)(\/|$)/.test(location.pathname)) return;
+      if (window.__gcpNoTracking || window.__gcpIsSensitivePath(location.pathname)) return;
       var s = document.createElement('script');
       s.async = true;
       s.src = 'https://www.googletagmanager.com/gtag/js?id=G-8FNKZVRWGY';
@@ -106,7 +125,7 @@
     // Defer Meta Pixel until the browser is idle so it doesn't compete with
     // first paint / hero render. Matches the GA loader above.
     function loadMetaPixel(){
-      if (window.__gcpNoTracking || /^\/(arborist-link|preview)(\/|$)/.test(location.pathname)) return;
+      if (window.__gcpNoTracking || window.__gcpIsSensitivePath(location.pathname)) return;
       !function(f,b,e,v,n,t,s)
       {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
       n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -130,7 +149,6 @@
 
   <body>
     <div id="root"></div>
-    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1227495902430847&ev=PageView&noscript=1" /></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

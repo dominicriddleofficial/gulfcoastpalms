@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 
 type W = Window & { __gcpNoTracking?: boolean; dataLayer?: unknown[][]; loadGA?: () => void; loadMetaPixel?: () => void; fbq?: unknown };
 const w = window as W;
+const nativePush = window.history.pushState;
+const nativeReplace = window.history.replaceState;
 const html = readFileSync(resolve(__dirname, "../../index.html"), "utf8");
 const head = html.slice(0, html.indexOf("</head>"));
 const scripts = [...head.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*ld\+json)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
@@ -11,8 +13,8 @@ const run = () => { for (const code of scripts) (0, eval)(code); };
 const srcs = () => [...document.querySelectorAll("script[src]")].map((s) => s.getAttribute("src") || "");
 const configs = () => (w.dataLayer || []).map((a) => Array.from(a as ArrayLike<unknown>)).filter((a) => a[0] === "config" || a[0] === "js");
 
-beforeEach(() => { delete w.__gcpNoTracking; delete w.dataLayer; delete w.fbq; document.head.innerHTML = '<script src="/x.js"></script>'; });
-afterEach(() => { vi.restoreAllMocks(); document.querySelectorAll("script[src]").forEach((s) => s.remove()); window.history.replaceState(null, "", "/"); });
+beforeEach(() => { window.history.pushState = nativePush; window.history.replaceState = nativeReplace; nativeReplace.call(window.history, null, "", "/"); delete w.__gcpNoTracking; delete w.dataLayer; delete w.fbq; document.head.innerHTML = '<script src="/x.js"></script>'; });
+afterEach(() => { window.history.pushState = nativePush; window.history.replaceState = nativeReplace; vi.restoreAllMocks(); document.querySelectorAll("script[src]").forEach((s) => s.remove()); window.history.replaceState(null, "", "/"); });
 
 describe("tracker setup in index.html", () => {
   it("the cinematic preview configures and loads no Google or Meta trackers", () => {

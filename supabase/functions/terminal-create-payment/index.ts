@@ -1,8 +1,11 @@
+import { authorizeRequest } from "../_shared/authorize.ts";
+import { PRIVATE_HEADERS, UUID_RE, invoicePayable, paymentBalance, stillOwedDeposit } from "../_shared/security-policy.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
+  ...PRIVATE_HEADERS,
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
@@ -16,6 +19,8 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const denied = await authorizeRequest(req, corsHeaders, { permission: "can_manage_payments", requireTarget: true, allowInternal: false });
+  if (denied) return denied;
   try {
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY not configured");
@@ -35,7 +40,7 @@ serve(async (req) => {
     if (authErr || !user) throw new Error("Invalid authorization");
 
     const { business_id, invoice_id, amount: clientAmount, customer_id } = await req.json();
-    if (!business_id) throw new Error("business_id is required");
+    if (typeof business_id !== "string" || !UUID_RE.test(business_id)) throw new Error("Invalid business");
 
     // Verify business access
     const { data: hasAccess } = await supabaseAdmin.rpc("has_business_access", {
@@ -44,6 +49,12 @@ serve(async (req) => {
     });
     if (!hasAccess) throw new Error("Access denied to this business");
 
+    if (customer_id) {
+      if (typeof customer_id !== "string" || !UUID_RE.test(customer_id)) throw new Error("Invalid customer");
+      const c = await supabaseAdmin.from("platform_customers").select("id").eq("id", customer_id).eq("business_id", business_id).is("deleted_at", null).maybeSingle();
+      if (c.error || !c.data) throw new Error("Customer unavailable");
+    }
+    if (invoice_id && (typeof invoice_id !== "string" || !UUID_RE.test(invoice_id))) throw new Error("Invalid invoice");
     // If invoice_id is provided, validate it
     let invoiceData = null;
     if (invoice_id) {
@@ -55,7 +66,7 @@ serve(async (req) => {
         .single();
 
       if (invErr || !inv) throw new Error("Invoice not found or does not belong to this business");
-      if (["paid", "void"].includes(inv.status)) throw new Error(`Invoice is ${inv.status}`);
+      if (!invoicePayable(inv) || (customer_id && customer_id !== inv.customer_id)) throw new Error("Invoice unavailable");
       invoiceData = inv;
     }
 
@@ -65,17 +76,18 @@ serve(async (req) => {
     const isDeposit = invoiceData?.deposit_required && !invoiceData?.deposit_paid;
     if (invoiceData) {
       amount = isDeposit
-        ? Number(invoiceData.deposit_amount ?? 0)
-        : Number(invoiceData.balance_due ?? 0);
+        ? stillOwedDeposit(invoiceData, paymentBalance(invoiceData)) / 100
+        : paymentBalance(invoiceData) / 100;
       if (!amount || amount <= 0) throw new Error("Invoice has no balance due");
     } else {
       // Free-form charge — validate client-supplied amount with reasonable cap
       const parsed = Number(clientAmount);
-      if (!parsed || parsed <= 0) throw new Error("Valid amount is required");
+      if (!Number.isFinite(parsed) || parsed <= 0) throw new Error("Valid amount is required");
       if (parsed > 100000) throw new Error("Amount exceeds maximum allowed");
       amount = parsed;
     }
 
+    const resolvedCustomer = invoiceData?.customer_id ?? customer_id ?? null;
     log("Creating terminal payment intent", { business_id, invoice_id, amount });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
@@ -89,7 +101,7 @@ serve(async (req) => {
       metadata: {
         business_id,
         invoice_id: invoice_id || "",
-        customer_id: customer_id || "",
+        customer_id: resolvedCustomer || "",
         invoice_number: invoiceData?.invoice_number || "",
         payment_type: isDeposit ? "deposit" : "balance",
         source: "tap_to_pay",
@@ -99,10 +111,10 @@ serve(async (req) => {
     });
 
     // Record payment intent in our system
-    const { data: piRecord } = await supabaseAdmin.from("payment_intents").insert({
+    const { data: piRecord, error: recordError } = await supabaseAdmin.from("payment_intents").insert({
       business_id,
       invoice_id: invoice_id || null,
-      customer_id: customer_id || null,
+      customer_id: resolvedCustomer,
       amount,
       currency: "usd",
       source: "tap_to_pay",
@@ -112,11 +124,12 @@ serve(async (req) => {
       metadata_json: paymentIntent.metadata,
     }).select("id").single();
 
+    if (recordError || !piRecord) { await stripe.paymentIntents.cancel(paymentIntent.id).catch(() => {}); throw new Error("Payment registration failed"); }
     // Record tap to pay transaction
-    await supabaseAdmin.from("tap_to_pay_transactions").insert({
+    const transaction = await supabaseAdmin.from("tap_to_pay_transactions").insert({
       business_id,
       invoice_id: invoice_id || null,
-      customer_id: customer_id || null,
+      customer_id: resolvedCustomer,
       payment_intent_id: piRecord?.id || null,
       amount,
       currency: "usd",
@@ -125,6 +138,7 @@ serve(async (req) => {
       device_metadata: { source: "tap_to_pay", created_at: new Date().toISOString() },
     });
 
+    if (transaction.error) { await stripe.paymentIntents.cancel(paymentIntent.id).catch(() => {}); throw new Error("Transaction registration failed"); }
     log("Terminal payment intent created", { paymentIntentId: paymentIntent.id });
 
     return new Response(JSON.stringify({
@@ -135,8 +149,8 @@ serve(async (req) => {
       status: 200,
     });
   } catch (error) {
-    log("ERROR", { message: error.message });
-    return new Response(JSON.stringify({ error: error.message }), {
+    log("Payment operation failed");
+    return new Response(JSON.stringify({ error: "Payment operation unavailable" }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 400,
     });

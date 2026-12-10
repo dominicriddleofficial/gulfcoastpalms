@@ -1,3 +1,4 @@
+import { uploadApplicationFile } from "@/lib/application-upload";
 import { useState, useRef } from "react";
 import SEOHead from "@/components/SEOHead";
 import { useNavigate } from "react-router-dom";
@@ -37,13 +38,7 @@ const TeamLeaderCareers = () => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  const uploadFile = async (file: File, prefix: string): Promise<string | null> => {
-    const ext = file.name.split(".").pop();
-    const path = `${prefix}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await supabase.storage.from("applications").upload(path, file);
-    if (error) { console.error("Upload error:", error); return null; }
-    return path;
-  };
+  const uploadFile = uploadApplicationFile;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +54,7 @@ const TeamLeaderCareers = () => {
       if (resumeFile) resume_url = await uploadFile(resumeFile, "resumes");
       if (voiceFile) voice_note_url = await uploadFile(voiceFile, "voice-notes");
 
-      const { error } = await supabase.from("job_applications").insert({
+      const { data: result, error } = await invokeEdge<{ success: boolean }>("submit-application", {
         full_name: form.full_name,
         age: form.age ? parseInt(form.age) : null,
         phone: form.phone,
@@ -75,16 +70,7 @@ const TeamLeaderCareers = () => {
         best_contact_time: form.best_contact_time || null,
         acknowledged: form.acknowledged,
       });
-      if (error) throw error;
-      // Fire-and-forget SMS alert to Dominic — must never block navigation.
-      invokeEdge("submit-application", {
-        notify_only: true,
-        full_name: form.full_name,
-        phone: form.phone,
-        position: "Team Leader",
-        has_transportation: form.has_transportation === "yes",
-        has_experience: form.has_experience || null,
-      }).catch((err) => console.error("applicant SMS failed:", err));
+      if (error || !result?.success) throw error ?? new Error("Application could not be saved");
       trackEvent("job_application_submit", { position: "Team Leader" });
       navigate("/careers/thank-you");
     } catch (err) {

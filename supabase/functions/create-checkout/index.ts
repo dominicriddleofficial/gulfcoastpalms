@@ -1,3 +1,4 @@
+import { PRIVATE_HEADERS, invoicePayable, paymentBalance, stillOwedDeposit, productionReturnOrigin } from "../_shared/security-policy.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
@@ -14,6 +15,7 @@ function getCorsHeaders(req: Request) {
   const origin = req.headers.get("origin") || "";
   const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
+    ...PRIVATE_HEADERS,
     "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -92,7 +94,7 @@ async function createInvoiceFromQuote(supabaseAdmin: any, quoteId: string): Prom
     .eq("id", quoteId)
     .single();
 
-  if (qErr || !quote) throw new Error(`Quote not found: ${qErr?.message}`);
+  if (qErr || !quote || quote.deleted_at) throw new Error(`Quote not found: ${qErr?.message}`);
 
   // Only an approved quote with a customer that itself requires a saved deposit can start checkout.
   if (!quote.customer_id) throw new CheckoutRefusal("This quote is not available for payment.");
@@ -249,13 +251,15 @@ serve(async (req) => {
       .single();
 
     if (invErr || !invoice) throw new Error(`Invoice not found: ${invErr?.message}`);
-    if (["paid", "void"].includes(invoice.status)) throw new Error(`Invoice is ${invoice.status}`);
+    if (!invoicePayable(invoice)) throw new CheckoutRefusal("This invoice is not available for payment.");
 
     // Always use server-fetched amount, never client-supplied
-    const invoiceBalance = Number(invoice.balance_due) || Number(invoice.total) || 0;
-    const balanceDue = depositChargeCents !== null ? depositChargeCents / 100 : invoiceBalance;
-    if (balanceDue <= 0) throw new Error("No balance due on this invoice");
-    const paymentType = depositChargeCents !== null ? "deposit" : (invoice.deposit_required && !invoice.deposit_paid ? "deposit" : "balance");
+    const balanceCents = paymentBalance(invoice);
+    const owesDeposit = invoice.deposit_required && !invoice.deposit_paid;
+    const chargeCents = depositChargeCents ?? (owesDeposit ? stillOwedDeposit(invoice, balanceCents) : balanceCents);
+    const balanceDue = chargeCents / 100;
+    if (chargeCents <= 0 || chargeCents > balanceCents) throw new CheckoutRefusal("No balance due on this invoice.");
+    const paymentType = depositChargeCents !== null || owesDeposit ? "deposit" : "balance";
 
     const businessName = invoice.businesses?.public_brand_name || "Payment";
     const shortcode = invoice.businesses?.shortcode || "PAY";
@@ -273,7 +277,7 @@ serve(async (req) => {
     });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-    const baseUrl = origin_url || "https://gulfcoastpalms.lovable.app";
+    const baseUrl = productionReturnOrigin(shortcode);
 
     // Tips must ride on the SAME Checkout Session as a second line item so the
     // customer sees one charge and we pay one Stripe fee.
@@ -285,7 +289,7 @@ serve(async (req) => {
             name: `${businessName} - Invoice ${invoice.invoice_number}`,
             description: `Payment for ${customerName}`,
           },
-          unit_amount: depositChargeCents ?? Math.round(balanceDue * 100),
+          unit_amount: chargeCents,
         },
         quantity: 1,
       },
@@ -311,14 +315,14 @@ serve(async (req) => {
     }
 
     // Reuse a still-open deposit session for the same amount instead of opening a second one.
-    if (depositChargeCents !== null && effectiveTip === 0) {
+    if (paymentType === "deposit" && effectiveTip === 0) {
       const since = new Date(Date.now() - 23 * 60 * 60 * 1000).toISOString();
       const { data: pending } = await supabaseAdmin.from("payment_intents")
         .select("provider_session_id, amount, metadata_json")
         .eq("invoice_id", invoice.id).eq("status", "pending").gte("created_at", since)
         .order("created_at", { ascending: false }).limit(5);
       for (const p of pending ?? []) {
-        if (p.metadata_json?.payment_type !== "deposit" || Math.round(Number(p.amount) * 100) !== depositChargeCents) continue;
+        if (p.metadata_json?.payment_type !== "deposit" || Math.round(Number(p.amount) * 100) !== chargeCents) continue;
         if (Number(p.metadata_json?.tip_amount || 0) !== 0 || !p.provider_session_id) continue;
         try {
           const existing = await stripe.checkout.sessions.retrieve(p.provider_session_id);
@@ -355,7 +359,7 @@ serve(async (req) => {
 
     log("Checkout session created", { sessionId: session.id, tip: effectiveTip, items: lineItems.length });
 
-    await supabaseAdmin.from("payment_intents").insert({
+    const registered = await supabaseAdmin.from("payment_intents").insert({
       business_id: invoice.business_id,
       invoice_id: invoice.id,
       customer_id: invoice.customer_id,
@@ -368,6 +372,10 @@ serve(async (req) => {
       metadata_json: session.metadata,
     });
 
+    if (registered.error) {
+      await stripe.checkout.sessions.expire(session.id).catch(() => {});
+      throw new Error("Payment registration failed");
+    }
     return new Response(JSON.stringify({ url: session.url, session_id: session.id, invoice_id: invoice.id }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 200,
@@ -379,7 +387,7 @@ serve(async (req) => {
       });
     }
     log("ERROR", { message: (error as Error).message });
-    return new Response(JSON.stringify({ error: true, message: (error as Error).message || "Payment processing failed. Please try again.", code: "SERVER_ERROR" }), {
+    return new Response(JSON.stringify({ error: true, message: "Payment processing failed. Please try again.", code: "SERVER_ERROR" }), {
       headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       status: 400,
     });

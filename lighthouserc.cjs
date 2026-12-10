@@ -9,7 +9,7 @@
 module.exports = {
   ci: {
     collect: {
-      startServerCommand: "bunx vite preview --port 4173 --strictPort",
+      startServerCommand: "bun run preview --port 4173 --strictPort",
       startServerReadyPattern: "Local:.*4173",
       url: [
         "http://localhost:4173/",
@@ -52,7 +52,8 @@ module.exports = {
       },
     },
     upload: {
-      target: "temporary-public-storage",
+      target: "filesystem",
+      outputDir: ".lighthouseci/reports",
     },
   },
 };

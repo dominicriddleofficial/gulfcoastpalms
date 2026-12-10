@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const restricted = await denyClimberRequest(req, corsHeaders);
+    const restricted = await denyClimberRequest(req, corsHeaders, { permission: "can_manage_communications" });
     if (restricted) return restricted;
     const SIMPLETEXTING_API_KEY = Deno.env.get("SIMPLETEXTING_API_KEY");
     if (!SIMPLETEXTING_API_KEY) {

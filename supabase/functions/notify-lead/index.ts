@@ -1,3 +1,4 @@
+import { authorizeRequest } from "../_shared/authorize.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { DOMINIC_PHONE, RYAN_PHONE } from "../_shared/constants.ts";
@@ -155,6 +156,8 @@ serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  const denied = await authorizeRequest(req, corsHeaders, { internalOnly: true });
+  if (denied) return denied;
   try {
     const body = await req.json();
 

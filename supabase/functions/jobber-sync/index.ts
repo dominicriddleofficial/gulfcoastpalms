@@ -859,7 +859,7 @@ async function refreshAccessTokenIfNeeded(tokenRow: any, supabase: any) {
 
   if (!refreshRes.ok) {
     const body = await refreshRes.text();
-    console.error("Token refresh failed during sync:", body);
+    console.error("Token refresh failed during sync");
     try {
       await supabase.from("sync_logs").insert({
         sync_type: "jobber_token",
@@ -948,7 +948,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
-  const restricted = await denyClimberRequest(req, corsHeaders);
+  const restricted = await denyClimberRequest(req, corsHeaders, { roles: ["owner", "manager", "office_manager"], requireTarget: true });
   if (restricted) return restricted;
 
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -971,7 +971,12 @@ Deno.serve(async (req) => {
 
   context.dryRun = action === "test_query";
 
-  const { data: tokenRow } = await supabase.from("jobber_tokens").select("*").limit(1).maybeSingle();
+  if (!context.businessId || !/^[0-9a-f-]{36}$/i.test(context.businessId)) return jsonResponse({ error: "Select an authorized business" }, 400);
+  const scoped = await supabase.from("jobber_tokens").select("*").eq("business_id", context.businessId).maybeSingle();
+  if (scoped.error) return jsonResponse({ error: "Integration unavailable" }, 503);
+  const legacy = scoped.data ? null : await supabase.from("jobber_tokens").select("*").is("business_id", null).limit(1).maybeSingle();
+  if (legacy?.error) return jsonResponse({ error: "Integration unavailable" }, 503);
+  const tokenRow = scoped.data ?? legacy?.data;
   if (!tokenRow) {
     return jsonResponse({
       success: false,
