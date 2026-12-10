@@ -8,6 +8,8 @@ const db = new PGlite();
 const business = "11111111-1111-4111-8111-111111111111", customer = "22222222-2222-4222-8222-222222222222", owner = "44444444-4444-4444-8444-444444444444", gcp = "b0000000-0000-0000-0000-000000000001";
 
 export const orderedFiles = ["0018_defensive_security.sql", "0019_security_second_pass.sql", "0020_security_compatibility.sql", "0021_security_entrypoints.sql"];
+const repairTag = "0022_restore_reviewed_lead_intake";
+const repairReview = `docs/security/owner-review-v3/migrations/${repairTag}.sql`;
 const rows = async (sql: string, args: unknown[] = []) => (await db.query<Record<string, unknown>>(sql, args)).rows;
 let cronBefore: Record<string, unknown>[] = [], sequencesBefore: Record<string, unknown>[] = [], paidBefore: Record<string, unknown>[] = [];
 beforeAll(async () => {
@@ -17,26 +19,37 @@ beforeAll(async () => {
     INSERT INTO public.platform_invoices(id,business_id,customer_id,total,amount_paid,balance_due,status) VALUES('${customer}','${business}','${customer}',100,100,0,'paid');
     INSERT INTO public.platform_payments(id,business_id,amount,status) VALUES('${customer}','${business}',100,'completed');`);
   cronBefore = await rows("SELECT * FROM cron.job ORDER BY jobid"); sequencesBefore = await rows("SELECT * FROM public.numbering_sequences"); paidBefore = await rows("SELECT * FROM public.platform_invoices");
-  for (const file of orderedFiles) await db.exec(readFileSync(reviewedMigrationPath(file), "utf8"));
+  for (const file of orderedFiles) await db.exec(readFileSync(`drizzle/migrations/${file}`, "utf8"));
+  await db.exec(readFileSync(repairReview, "utf8"));
 }, 30000);
 afterAll(() => db.close());
 describe("candidate packet narrow workflow regressions, not production catalog evidence", () => {
-  it("retains the historical journal and tracks only an exact approved prefix with linked snapshots", () => {
+  it("preserves the recorded bytes and requires the exact approved intake correction and linked snapshots", () => {
     type Entry = { idx: number; when: number; tag: string };
     const active = JSON.parse(readFileSync("drizzle/migrations/meta/_journal.json", "utf8")) as { entries: Entry[] };
     const proposed = JSON.parse(readFileSync("docs/security/owner-review-v2/meta/_journal.json", "utf8")) as { entries: Entry[] };
     expect(active.entries.slice(0, 18)).toEqual(proposed.entries.slice(0, 18));
-    expect(active.entries.length).toBeGreaterThanOrEqual(18);
-    expect(active.entries.length).toBeLessThanOrEqual(22);
-    expect(active.entries.slice(18).map(e => `${e.tag}.sql`)).toEqual(orderedFiles.slice(0, active.entries.length - 18));
+    expect(active.entries.slice(18, 22).map(e => `${e.tag}.sql`)).toEqual(orderedFiles);
+    expect(active.entries[22]?.tag).toBe(repairTag);
+    for (const file of orderedFiles.slice(0, 3)) {
+      expect(readFileSync(`drizzle/migrations/${file}`)).toEqual(readFileSync(reviewedMigrationPath(file)));
+    }
+    const approved = readFileSync(reviewedMigrationPath(orderedFiles[3]), "utf8");
+    const recorded = readFileSync(`drizzle/migrations/${orderedFiles[3]}`, "utf8");
+    const originalValues = "nullif(_lead->>'service',''),nullif(_lead->>'service','')";
+    const submittedValues = "_lead->>'service',nullif(_lead->>'service','')";
+    expect(approved.split(originalValues)).toHaveLength(2);
+    expect(recorded).toBe(approved.replace(originalValues, submittedValues));
+    expect(createHash("sha256").update(recorded).digest("hex")).toBe("be456ecb995d93190497b73a0b2031966908d836d1bfba854b9341ba33cf2f13");
+    const statement = approved.match(/^CREATE OR REPLACE FUNCTION public\.security_save_public_lead\([\s\S]*?^END \$\$;\n/m)?.[0];
+    expect(statement).toBeDefined();
+    expect(readFileSync(repairReview, "utf8")).toBe(statement);
+    expect(readFileSync(`drizzle/migrations/${repairTag}.sql`, "utf8")).toBe(statement);
     expect(proposed.entries.slice(18).map(e => `${e.tag}.sql`)).toEqual(orderedFiles);
     let nativePrevious = JSON.parse(readFileSync("drizzle/migrations/meta/0017_snapshot.json", "utf8")) as { id: string };
     for (const entry of active.entries.slice(18)) {
       expect(entry.idx).toBe(active.entries.indexOf(entry));
       expect(entry.when).toBeGreaterThan(active.entries[entry.idx - 1].when);
-      const file = `${entry.tag}.sql`;
-      const hash = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
-      expect(hash(`drizzle/migrations/${file}`)).toBe(hash(reviewedMigrationPath(file)));
       const next = JSON.parse(readFileSync(`drizzle/migrations/meta/${String(entry.idx).padStart(4,"0")}_snapshot.json`, "utf8")) as { id: string; prevId: string };
       expect(next.prevId).toBe(nativePrevious.id); expect(next.id).not.toBe(nativePrevious.id); nativePrevious = next;
     }
@@ -47,7 +60,7 @@ describe("candidate packet narrow workflow regressions, not production catalog e
       expect(next.prevId).toBe(previous.id); expect(next.id).not.toBe(previous.id); previous = next;
     }
   });
-  it("applies all four final SQL revisions without touching schedules, sequence counters or paid rows", async () => {
+  it("applies the tracked security migrations and intake correction without changing schedules, counters or paid rows", async () => {
     expect(await rows("SELECT * FROM cron.job ORDER BY jobid")).toEqual(cronBefore); expect(await rows("SELECT * FROM public.numbering_sequences")).toEqual(sequencesBefore); expect(await rows("SELECT * FROM public.platform_invoices")).toEqual(paidBefore);
     expect(await rows("SELECT amount,status FROM public.platform_payments")).toEqual([{ amount: "100", status: "completed" }]);
   });
@@ -103,6 +116,23 @@ const lead = { name: "Synthetic request", phone: "+18505550100", email: "", serv
 const save = (receipt: string) => rows("SELECT public.security_save_public_lead($1,$2) AS result", [receipt, JSON.stringify(lead)]);
 describe("transactional lead/queue/alert fixtures in final ordered packet", () => {
   beforeAll(async () => { await db.exec(`INSERT INTO public.businesses(id,workspace_id,shortcode) VALUES('${gcp}','${business}','GCP')`); });
+  it("stores an empty requested service as NULL and preserves the server-only grant after the correction", async () => {
+    await db.exec("BEGIN");
+    try {
+      const {result} = (await rows("SELECT public.security_save_public_lead($1,$2) AS result", [
+        "f".repeat(64), JSON.stringify({...lead, service: ""}),
+      ]))[0] as {result: {lead_id: string}};
+      expect(await rows("SELECT requested_service, requested_service_category FROM public.platform_leads WHERE id=$1", [result.lead_id]))
+        .toEqual([{requested_service: null, requested_service_category: null}]);
+      expect(await rows(`SELECT has_function_privilege('anon',p.oid,'EXECUTE') AS anon,
+        has_function_privilege('authenticated',p.oid,'EXECUTE') AS signed_in,
+        has_function_privilege('service_role',p.oid,'EXECUTE') AS server FROM pg_proc p
+        WHERE p.oid='public.security_save_public_lead(text,jsonb)'::regprocedure`))
+        .toEqual([{anon:false, signed_in:false, server:true}]);
+    } finally {
+      await db.exec("ROLLBACK");
+    }
+  });
   it("serializes repeated/concurrent requests to one native lead, legacy lead and drip enrollment", async () => {
     const replies = await Promise.all(Array.from({ length: 8 }, () => save("c".repeat(64))));
     expect(replies.filter(r => (r[0].result as { duplicate: boolean }).duplicate === false)).toHaveLength(1);
