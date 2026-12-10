@@ -11,6 +11,12 @@ const urls = [...sitemap.window.document.querySelectorAll("loc")].map((node) => 
 const expected = rawRoutes.filter((r) => !r.noindex && (!r.canonicalPath || r.canonicalPath === r.path)).map((r) => `${SITE_ORIGIN}${r.path}`);
 assert.deepEqual(urls.sort(), expected.sort(), "Sitemap must contain exactly the canonical, indexable pages");
 assert.equal(urls.length, new Set(urls).size, "Duplicate sitemap URLs");
+assert.ok(urls.every(url => !/^\/(platform|admin|portal|pay|q|employee)(\/|$)/.test(new URL(url).pathname)), "Private URL in sitemap");
+const robots = await fs.readFile("dist/robots.txt", "utf8");
+assert.ok(!/^Disallow:\s*\/\s*$/m.test(robots), "Public site blocked by robots");
+assert.ok(robots.includes(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`), "Missing production sitemap directive");
+let internalLinks = 0;
+let schemas = 0;
 
 for (const route of routes) {
   const filename = route.path === "/" ? "dist/index.html" : `dist${route.path}/index.html`;
@@ -27,6 +33,7 @@ for (const route of routes) {
   assert.equal(one('meta[name="twitter:title"]').content, route.title);
   assert.equal(one('meta[name="robots"]').content.includes("noindex"), route.noindex);
   assert.ok(one("h1").textContent.trim(), `${route.path}: empty heading`);
+  assert.ok(doc.querySelector("#seo-static-content")?.textContent.trim().length > 100, `${route.path}: empty initial body`);
   assert.ok(doc.querySelector('#seo-static-content a[href="/quote"]'), `${route.path}: missing crawlable quote link`);
   assert.ok(!doc.body.textContent.includes("[PRICE]"), `${route.path}: placeholder price`);
   if (route.noindex && route.keepCanonical) {
@@ -40,10 +47,12 @@ for (const route of routes) {
     assert.equal(one('meta[property="og:url"]').content, route.canonical);
   }
   for (const link of doc.querySelectorAll('#seo-static-content a[href^="/"]')) {
+    internalLinks++;
     const path = new URL(link.getAttribute("href"), SITE_ORIGIN).pathname;
     assert.ok(knownPaths.has(path), `${route.path}: broken internal link ${path}`);
   }
   for (const script of doc.querySelectorAll('script[type="application/ld+json"]')) {
+    schemas++;
     const data = JSON.parse(script.textContent);
     if (data["@type"] === "HomeAndConstructionBusiness") {
       assert.equal(data["@id"], `${SITE_ORIGIN}/#business`);
@@ -53,6 +62,15 @@ for (const route of routes) {
       for (const item of data.itemListElement) {
         assert.ok(knownPaths.has(new URL(item.item).pathname), `${route.path}: nonexistent breadcrumb ${item.item}`);
       }
+    }
+  }
+  if (route.path === "/gallery") {
+    const images = [...doc.querySelectorAll('#seo-static-content figure img')];
+    assert.equal(images.length, 11, "Gallery must expose each individual photo in initial HTML");
+    assert.equal(new Set(images.map(image => image.getAttribute("src"))).size, 11, "Gallery repeats a work photo");
+    for (const image of images) {
+      assert.ok(image.alt && Number(image.width) > 0 && Number(image.height) > 0, "Gallery image missing description or dimensions");
+      await fs.access(`dist${image.getAttribute("src")}`);
     }
   }
   dom.window.close();
@@ -73,4 +91,4 @@ for (const path of ["/platform", "/platform/leads", "/portal", "/pay/test/invoic
   }
   dom.window.close();
 }
-console.log(`[seo-check] PASS: ${routes.length} pages, ${urls.length} canonical sitemap URLs, metadata, content, links, schema and private/404 fallback rules`);
+console.log(`[seo-check] PASS: ${routes.length} pages, ${urls.length} canonical sitemap URLs, ${internalLinks} internal links, ${schemas} schema payloads, 11 gallery photos; metadata, content, robots and private/404 fallback rules`);

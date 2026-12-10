@@ -1,3 +1,5 @@
+import MarketingJourney from "@/components/MarketingJourney";
+import { journeyBlocks } from "@/data/marketingJourney";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Phone, MessageSquare, ArrowLeft, BookOpen } from "lucide-react";
@@ -79,6 +81,8 @@ const PalmGuidePage = () => {
             ))}
           </motion.article>
 
+<div className="my-10"><MarketingJourney blocks={journeyBlocks("palm care")} /></div>
+
           {/* Internal Links */}
           <div className="mt-12 p-6 rounded-2xl bg-secondary/50 border border-border">
             <h3 className="font-display text-lg font-bold text-foreground mb-4">Explore More</h3>
@@ -108,7 +112,7 @@ const PalmGuidePage = () => {
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <a href="sms:8509101290&body=Hi%20Gulf%20Coast%20Palms!%20I%27d%20like%20a%20quote%20%E2%80%94%20here%27s%20a%20photo%20of%20my%20palms%3A" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-body font-bold hover:bg-palm-light transition-colors">
-                <MessageSquare className="w-5 h-5" /> Text Us a Photo for Instant Quote
+                <MessageSquare className="w-5 h-5" /> Text Photos for an Estimate
               </a>
               <a href="tel:8509101290" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border-2 border-primary text-primary font-body font-bold hover:bg-primary hover:text-primary-foreground transition-colors">
                 <Phone className="w-5 h-5" /> (850) 910-1290

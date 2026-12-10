@@ -34,3 +34,10 @@
 - [x] Closed/published/expired quote transitions and compatible replay implemented; isolated SQL tests pass
 - [ ] Scheduler identity repair: retain cadence/active flags; pending exact SQL and managed binding approval
 - [x] Pinned direct floating runtime imports, 139 affected tests, 10 Deno handler checks and automatic build gate pass; deployment and full CI remain unverified
+
+# Public local SEO and lead journey (separate marketing change)
+- [x] Align cost guide, local quote scope and palm/city FAQs without unverified service rates
+- [x] Shared visible comparison and semantic service/area/quote links in runtime and initial HTML
+- [x] Individual existing-work photo gallery without invented job pairs or locations
+- [x] 26 focused tests, isolated real prerender + SEO gate (72 routes/67 canonical URLs/971 internal links/162 schemas), mobile and desktop checks; no publishing
+- [ ] Full production-bundle + post-build gate evidence: environment supplies only automatic build OK, not production artifacts; manual project builds prohibited here. Isolated prerender/SEO verification completed, not misreported as a production build.

@@ -1,3 +1,5 @@
+import MarketingJourney from "@/components/MarketingJourney";
+import { journeyBlocks } from "@/data/marketingJourney";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, Phone, MessageSquare } from "lucide-react";
@@ -57,6 +59,8 @@ const LearnArticle = () => {
             ))}
           </div>
 
+<div className="my-10"><MarketingJourney blocks={journeyBlocks("palm care")} /></div>
+
           <nav aria-label="Related palm services and guides" className="mt-10 border-t border-border pt-8">
             <h2 className="font-display text-2xl font-bold mb-4">Related Palm Services & Guides</h2>
             <ul className="space-y-3 font-body text-primary">
@@ -85,7 +89,7 @@ const LearnArticle = () => {
             </div>
             {article.slug === "palm-tree-trimming-cost-florida" && (
               <p className="font-body text-sm text-muted-foreground mt-6">
-                Prefer instant pricing?{" "}
+                Ready to discuss your property?{" "}
                 <Link to="/palm-tree-cost" className="text-primary hover:underline font-semibold">
                   Get your palm-trimming quote →
                 </Link>

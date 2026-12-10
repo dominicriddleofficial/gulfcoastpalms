@@ -79,9 +79,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need professional palm tree trimming in Pensacola?",
     ctaText: "Call or text today for a free quote.",
     images: [
-      { src: job1, alt: "Palm tree trimming at a Pensacola waterfront home" },
-      { src: job5, alt: "Professional palm care in Pensacola FL" },
-      { src: job8, alt: "Diamond cut palms at Pensacola property" },
+      { src: job1, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job5, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job8, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Pensacola FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Pensacola, FL. Diamond cutting, trunk skinning, installations & removals. 5.0★ · 100+ reviews · Free estimates. (850) 910-1290.",
@@ -100,12 +100,12 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor: "East Hill, Cordova Park, and Scenic Heights homes with 1–6 palms. Routine pruning, dead frond removal, clean residential look.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor: "Historic district estates and bayfront properties wanting the signature cross-hatch finish on Canary Island Date Palms.",
       },
       {
@@ -129,7 +129,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost in Pensacola?",
-        a: "Palm trimming in Pensacola typically ranges from $25 to $250 per palm, depending on tree height, species, density, and access. Most East Hill or Cordova Park homes with 3–5 mature palms run $150–$600 for a full service. We provide free, no-obligation on-site estimates.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "When is the best time to trim palms in Pensacola?",
@@ -149,11 +149,11 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you handle storm-damaged palms after hurricanes?",
-        a: "Yes — Pensacola is one of our priority emergency response areas after named storms. We handle limb removal, full palm removals, hazardous lean correction, and complete cleanup. We also accept insurance-direct billing when authorized by your carrier.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "How quickly can you get to my Pensacola property?",
-        a: "Routine trimming in Pensacola is typically scheduled within 3–7 days. During peak season (April–June and October–November), expect 1–2 weeks. Emergency and storm-response calls are handled same-day or next-day. Texting us a photo of your palms is the fastest way to get a quote.",
+        a: "Contact us with your city, ground-level photos and the work requested. We will discuss the estimate and available scheduling based on scope, safe access and conditions; no response date is guaranteed.",
       },
       {
         q: "Do you offer maintenance plans for Pensacola HOAs?",
@@ -193,9 +193,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Schedule your free Gulf Breeze palm evaluation today.",
     ctaText: "Call or text for a free quote.",
     images: [
-      { src: job2, alt: "Aerial view of Gulf Breeze waterfront palm maintenance" },
-      { src: job6, alt: "Beachfront condo palm care in Gulf Breeze" },
-      { src: job9, alt: "Palm trimming at Gulf Breeze residential property" },
+      { src: job2, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job6, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job9, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Gulf Breeze FL | Gulf Coast Palms",
     metaDescription: "Expert palm tree trimming in Gulf Breeze, FL. Resort-quality diamond cutting, trunk skinning & coastal palm care. 5.0★ · 100+ reviews. Call (850) 910-1290.",
@@ -214,12 +214,12 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor: "Gulf Breeze Proper and Tiger Point homes with 1–6 palms. Routine maintenance and clean residential look.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor: "Sound-front and bay-front estates wanting a polished resort-style finish on Canary Island Date Palms and similar species.",
       },
       {
@@ -243,7 +243,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost in Gulf Breeze?",
-        a: "Gulf Breeze palm trimming typically runs $25 to $250 per palm. Sound-front estates with 10+ mature Canary Island Date Palms generally fall between $800 and $1,800 for a complete service with diamond cutting and full cleanup. Free, detailed on-site estimates with no hidden fees.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "Do you work with Gulf Breeze HOAs and condo associations?",
@@ -263,11 +263,11 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you handle storm cleanup in Gulf Breeze after hurricanes?",
-        a: "Yes — Gulf Breeze is one of our priority response areas after tropical storms and hurricanes. We handle limb removal, full palm removals, hazard correction, and complete haul-away. We accept insurance-direct billing when authorized.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "How fast can you get to my Gulf Breeze property?",
-        a: "Routine trimming in Gulf Breeze is typically booked within 3–7 days. Peak season (April–June, October–November) runs 1–2 weeks. Storm and emergency calls are same-day or next-day. Texting a photo of your palms is the fastest path to a quote.",
+        a: "Contact us with your city, ground-level photos and the work requested. We will discuss the estimate and available scheduling based on scope, safe access and conditions; no response date is guaranteed.",
       },
       {
         q: "Do you offer maintenance plans for Gulf Breeze homeowners?",
@@ -308,9 +308,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need professional palm trimming in Navarre?",
     ctaText: "Call or text today for a free quote.",
     images: [
-      { src: job11, alt: "Luxury property with trimmed palms in Navarre FL" },
-      { src: job3, alt: "Palm maintenance at Navarre coastal property" },
-      { src: job7, alt: "Professional palm trimming in Navarre Florida" },
+      { src: job11, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job3, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job7, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Navarre FL | Gulf Coast Palms",
     metaDescription: "Leading palm tree trimming in Navarre, FL. Diamond cutting, trunk skinning & large-scale palm care. 5.0★ · 100+ reviews · Free estimates. (850) 910-1290.",
@@ -329,12 +329,12 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor: "Holley by the Sea and East Bay homes with 1–6 palms. Routine maintenance, dead frond removal, and a clean residential look.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor: "Beachfront homes on Navarre Beach and waterfront estates wanting a polished, resort-grade Canary Island Date Palm finish.",
       },
       {
@@ -358,7 +358,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost in Navarre?",
-        a: "Navarre palm trimming generally runs $25 to $250 per palm depending on height, species, density, and access. Properties with 100+ palms typically qualify for volume pricing. Free, detailed on-site estimates with no hidden fees.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "Do you handle large properties with 100+ palms in Navarre?",
@@ -382,11 +382,11 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you handle storm-damaged palm removal in Navarre?",
-        a: "Yes — Navarre is one of our priority emergency response areas. After tropical storms and hurricanes, we handle limb removal, full palm removal, lean correction, and complete cleanup, with insurance-direct billing available when authorized.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "How quickly can you schedule a Navarre palm job?",
-        a: "Routine trimming in Navarre is typically scheduled within 3–7 days. Peak season runs 1–2 weeks. Emergency calls get same-day or next-day response. Texting a photo of your palms is the fastest way to get a quote.",
+        a: "Contact us with your city, ground-level photos and the work requested. We will discuss the estimate and available scheduling based on scope, safe access and conditions; no response date is guaranteed.",
       },
     ],
   },
@@ -422,9 +422,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm tree trimming in Fort Walton Beach?",
     ctaText: "Call or text today for a free estimate.",
     images: [
-      { src: job6, alt: "Condo palm care in Fort Walton Beach FL" },
-      { src: job4, alt: "Palm trimming at Fort Walton Beach property" },
-      { src: job10, alt: "Professional palm services in Fort Walton Beach" },
+      { src: job6, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job4, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job10, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Fort Walton Beach FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Fort Walton Beach, FL. Diamond cutting, trunk skinning & condo palm care. 5.0★ · 100+ reviews. Call (850) 910-1290.",
@@ -443,12 +443,12 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor: "Wright, Cinco Bayou, and Ocean City homes with 1–6 palms. Routine pruning and a clean residential appearance.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor: "Bay-front estates and Okaloosa Island properties wanting a polished, resort-grade Canary Island Date Palm finish.",
       },
       {
@@ -472,7 +472,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost in Fort Walton Beach?",
-        a: "Fort Walton Beach palm trimming generally runs $25 to $250 per palm. Bay-front and Okaloosa Island properties with 8–15 mature palms typically fall between $400 and $1,500. Free, detailed on-site estimates — no hidden fees.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "Do you service Okaloosa Island condo associations?",
@@ -492,11 +492,11 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you handle storm and hurricane palm cleanup in Fort Walton Beach?",
-        a: "Yes — Fort Walton Beach is one of our priority emergency response areas. We handle limb removal, full removals, hazardous lean correction, and complete haul-away. Insurance-direct billing is available when authorized.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "How quickly can you schedule palm service in Fort Walton Beach?",
-        a: "Routine trimming in Fort Walton Beach is typically booked within 3–7 days. Peak season (April–June, October–November) runs 1–2 weeks. Storm calls get same-day or next-day response. Texting a photo is the fastest way to get a quote.",
+        a: "Contact us with your city, ground-level photos and the work requested. We will discuss the estimate and available scheduling based on scope, safe access and conditions; no response date is guaranteed.",
       },
       {
         q: "Do you offer recurring maintenance plans for Fort Walton Beach properties?",
@@ -536,9 +536,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Request a free Destin palm care quote today.",
     ctaText: "Call or text for premium palm services.",
     images: [
-      { src: job11, alt: "Luxury Destin property with professionally trimmed palms" },
-      { src: job2, alt: "Resort-quality palm care in Destin FL" },
-      { src: job1, alt: "Diamond cut palms at Destin waterfront estate" },
+      { src: job11, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job2, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job1, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Destin FL | Diamond Cutting | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Destin, FL. Diamond cutting specialists for luxury homes, HOAs & vacation rentals. 5.0★ · 100+ reviews · Free estimates. (850) 910-1290.",
@@ -564,12 +564,12 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor: "Single-family homes with 1–5 palms. Routine maintenance, dead frond removal, and a clean, manicured appearance.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor: "Luxury properties wanting a resort-quality aesthetic. Signature cross-hatch pattern on Canary Island Date Palms and similar species.",
       },
       {
@@ -593,7 +593,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost in Destin?",
-        a: "Palm trimming in Destin typically ranges from $25 to $250 per palm, depending on tree height, species, density, and access. Waterfront estates with 10+ mature Canary Island Date Palms typically run $800–$1,800 for a complete service. We provide free, detailed on-site estimates with no hidden fees.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "When should Destin palms be trimmed before hurricane season?",
@@ -613,11 +613,11 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you remove storm-damaged palms in Destin after hurricanes?",
-        a: "Yes — we provide priority emergency response across Destin after tropical storms and hurricanes. We handle everything from limb removal to complete palm removal with full cleanup and haul-away. We accept insurance-direct billing for storm damage when authorized by your carrier.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "How far in advance do I need to book palm service in Destin?",
-        a: "For routine trimming, we can typically schedule within 3–7 days during the off-season and 1–2 weeks during peak season (April–June, October–November). Emergency and storm-response calls are handled same-day or next-day. Text us a photo of your property for the fastest quote.",
+        a: "Contact us with your city, ground-level photos and the work requested. We will discuss the estimate and available scheduling based on scope, safe access and conditions; no response date is guaranteed.",
       },
       {
         q: "Do you offer recurring maintenance plans for Destin properties?",
@@ -657,9 +657,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm care along 30A?",
     ctaText: "Call or text for a free quote on any 30A property.",
     images: [
-      { src: job3, alt: "Palm tree maintenance at a 30A beach community" },
-      { src: job9, alt: "Professional palm care along Scenic Highway 30A" },
-      { src: job5, alt: "Diamond cut palms at 30A luxury property" },
+      { src: job3, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job9, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job5, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming 30A Florida | Gulf Coast Palms",
     metaDescription: "Premium palm tree trimming along 30A, FL. Serving Rosemary Beach, Alys Beach, WaterColor & Seaside. Diamond cutting & professional palm care. Call (850) 910-1290.",
@@ -678,12 +678,12 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Boutique Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor: "Cottages and smaller residences in Grayton, Seaside, and Seacrest Beach with 1–6 palms. Natural shaping and clean appearance.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor: "Architecturally distinctive homes in Alys Beach, Rosemary Beach, and WaterSound wanting precise, resort-grade Canary Island Date Palm finishes.",
       },
       {
@@ -707,7 +707,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost along 30A?",
-        a: "30A palm trimming generally runs $25 to $250 per palm depending on height, species, density, and access. Luxury homes in Alys Beach or WaterSound with 8–12 mature palms typically run $600–$1,800 for a full diamond-cut service. Free on-site quotes for any 30A address.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "Do you work with 30A vacation rental property managers?",
@@ -727,11 +727,11 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you handle storm cleanup along 30A after hurricanes?",
-        a: "Yes — 30A is a priority response area for us after named storms. We handle limb removal, full palm removal, hazard correction, and complete cleanup, with insurance-direct billing available when authorized by your carrier.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "How quickly can you schedule a 30A palm job?",
-        a: "Routine trimming along 30A is typically booked within 3–7 days. During peak season (April–June, October–November), expect 1–2 weeks. Storm and emergency calls get same-day or next-day response. Texting a photo is the fastest way to get a quote.",
+        a: "Contact us with your city, ground-level photos and the work requested. We will discuss the estimate and available scheduling based on scope, safe access and conditions; no response date is guaranteed.",
       },
       {
         q: "Do you offer ongoing programs for 30A communities?",
@@ -771,9 +771,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm care on Perdido Key?",
     ctaText: "Call or text today for a free quote.",
     images: [
-      { src: job8, alt: "Palm trimming at Perdido Key beachfront condo" },
-      { src: job7, alt: "Professional palm care on Perdido Key FL" },
-      { src: job4, alt: "Waterfront palm maintenance at Perdido Key property" },
+      { src: job8, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job7, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job4, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Perdido Key FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming on Perdido Key, FL. Diamond cutting & condo palm care for barrier island properties. 5.0★ · 100+ reviews. (850) 910-1290.",
@@ -792,12 +792,12 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor: "Innerarity Point and Old River homes with 1–6 palms. Salt-tolerant pruning and clean coastal appearance.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor: "Beachfront and waterfront estates wanting a polished, resort-grade Canary Island Date Palm finish.",
       },
       {
@@ -821,7 +821,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost on Perdido Key?",
-        a: "Perdido Key palm trimming typically runs $25 to $250 per palm. Beachfront condos and high-rise properties can require sectional rigging which affects pricing. Free, detailed on-site estimates with no hidden fees.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "Do you service Perdido Key beachfront condos?",
@@ -841,11 +841,11 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you handle storm cleanup on Perdido Key after hurricanes?",
-        a: "Yes — Perdido Key is a priority emergency response area for us. We handle limb removal, full palm removal, hazardous lean correction, and complete cleanup, with insurance-direct billing available when authorized.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "How quickly can you schedule a Perdido Key palm job?",
-        a: "Routine trimming on Perdido Key is typically scheduled within 3–7 days. Peak season (April–June, October–November) runs 1–2 weeks. Storm calls get same-day or next-day response.",
+        a: "Contact us with your city, ground-level photos and the work requested. We will discuss the estimate and available scheduling based on scope, safe access and conditions; no response date is guaranteed.",
       },
       {
         q: "Do you offer maintenance plans for Perdido Key condo associations?",
@@ -885,9 +885,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm tree trimming in Niceville?",
     ctaText: "Call or text today for a free quote.",
     images: [
-      { src: job4, alt: "Palm tree trimming at a Niceville residential property" },
-      { src: job8, alt: "Professional palm care in Niceville FL" },
-      { src: job11, alt: "Diamond cut palms at Bluewater Bay Niceville" },
+      { src: job4, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job8, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job11, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Niceville FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Niceville, FL. Bluewater Bay, Rocky Bayou & Twin Cities. 5.0★ · 100+ reviews · Free estimates. (850) 910-1290.",
@@ -906,12 +906,12 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor: "Bluewater Bay and Rocky Bayou homes with 1–6 palms. Routine maintenance, dead frond removal, and a clean residential look.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor: "Established estates and Bluewater Bay homes wanting a polished, resort-grade Canary Island Date Palm finish.",
       },
       {
@@ -935,7 +935,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost in Niceville?",
-        a: "Niceville palm trimming generally runs $25 to $250 per palm depending on height, species, density, and access. Most Bluewater Bay or Rocky Bayou homes with 3–6 mature palms run $150–$700 for a complete service. Free, detailed on-site estimates.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "Do you service Bluewater Bay HOAs and communities?",
@@ -955,11 +955,11 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you handle storm-damaged palm removal in Niceville?",
-        a: "Yes — Niceville is part of our priority emergency response area. After tropical storms and hurricanes we handle limb removal, full palm removals, lean correction, and complete cleanup, with insurance-direct billing when authorized.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "How quickly can you schedule palm service in Niceville?",
-        a: "Routine trimming in Niceville is typically scheduled within 3–7 days. Peak season runs 1–2 weeks. Emergency calls get same-day or next-day response. Texting a photo of your palms is the fastest way to get a quote.",
+        a: "Contact us with your city, ground-level photos and the work requested. We will discuss the estimate and available scheduling based on scope, safe access and conditions; no response date is guaranteed.",
       },
       {
         q: "Do you offer recurring maintenance plans for Niceville properties?",
@@ -999,9 +999,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm tree trimming in Mary Esther?",
     ctaText: "Call or text today for a free estimate.",
     images: [
-      { src: job6, alt: "Palm trimming near Hurlburt Field Mary Esther FL" },
-      { src: job3, alt: "Professional palm care in Mary Esther Florida" },
-      { src: job9, alt: "Waterfront palm maintenance in Mary Esther" },
+      { src: job6, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job3, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job9, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Mary Esther FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Mary Esther, FL. Trusted by military families & property managers near Hurlburt Field. 5.0★ · 100+ reviews. (850) 910-1290.",
@@ -1020,12 +1020,12 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor: "Single-family homes near Hurlburt Field with 1–6 palms. Routine maintenance and a clean residential appearance.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor: "Sound-front and waterfront properties wanting a polished, resort-grade Canary Island Date Palm finish.",
       },
       {
@@ -1049,7 +1049,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost in Mary Esther?",
-        a: "Mary Esther palm trimming generally runs $25 to $250 per palm depending on height, species, density, and access. Most homes near Hurlburt Field with 3–5 mature palms run $150–$600 for a full service. Free, detailed on-site estimates.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "Do you work with military families and absentee owners in Mary Esther?",
@@ -1069,11 +1069,11 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you handle storm cleanup in Mary Esther after hurricanes?",
-        a: "Yes — Mary Esther is part of our priority emergency response area. We handle limb removal, full palm removal, lean correction, and complete cleanup, with insurance-direct billing available when authorized.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "How quickly can you schedule palm service in Mary Esther?",
-        a: "Routine trimming in Mary Esther is typically scheduled within 3–7 days. Peak season runs 1–2 weeks. Storm calls get same-day or next-day response. Texting a photo is the fastest way to get a quote.",
+        a: "Contact us with your city, ground-level photos and the work requested. We will discuss the estimate and available scheduling based on scope, safe access and conditions; no response date is guaranteed.",
       },
       {
         q: "Do you offer recurring maintenance plans for rental properties in Mary Esther?",
@@ -1113,9 +1113,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm care in Santa Rosa Beach?",
     ctaText: "Call or text for a free quote on any 30A property.",
     images: [
-      { src: job11, alt: "Palm trimming at WaterColor Santa Rosa Beach FL" },
-      { src: job5, alt: "Luxury palm care along 30A Santa Rosa Beach" },
-      { src: job2, alt: "Diamond cut palms at Santa Rosa Beach property" },
+      { src: job11, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job5, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job2, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Santa Rosa Beach FL | 30A | Gulf Coast Palms",
     metaDescription: "Premium palm tree trimming in Santa Rosa Beach, FL. WaterColor, WaterSound & 30A luxury homes. 5.0★ · 100+ reviews · Free estimates. (850) 910-1290.",
@@ -1134,12 +1134,12 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor: "Point Washington and Dune Allen homes with 1–6 palms. Routine maintenance and clean coastal appearance.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor: "WaterColor, WaterSound, and Gulf-front estates wanting the resort-grade Canary Island Date Palm finish.",
       },
       {
@@ -1163,7 +1163,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost in Santa Rosa Beach?",
-        a: "Santa Rosa Beach palm trimming typically runs $25 to $250 per palm. Luxury homes in WaterColor or WaterSound with 8–12 mature palms generally fall between $600 and $1,800 for a complete diamond-cut service. Free, on-site estimates with no hidden fees.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "Do you work with WaterColor and WaterSound HOAs?",
@@ -1187,7 +1187,7 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you handle storm cleanup in Santa Rosa Beach after hurricanes?",
-        a: "Yes — Santa Rosa Beach is a priority emergency response area for us. We handle limb removal, full palm removal, hazard correction, and complete cleanup, with insurance-direct billing available when authorized.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "Do you offer ongoing programs for Santa Rosa Beach properties?",
@@ -1227,9 +1227,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm tree trimming in Pace?",
     ctaText: "Call or text today for a free estimate.",
     images: [
-      { src: job7, alt: "Palm tree trimming at a Pace FL residential property" },
-      { src: job1, alt: "Professional palm care in Pace Florida" },
-      { src: job10, alt: "Palm maintenance in Pace Santa Rosa County" },
+      { src: job7, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job1, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job10, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Pace FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Pace, FL. Serving Santa Rosa County's fastest-growing community. 5.0★ · 100+ reviews · Free estimates. (850) 910-1290.",
@@ -1248,12 +1248,12 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor: "Single-family Pace homes with 1–6 palms. Routine maintenance, dead frond removal, and a clean residential look.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor: "Established Pace estates wanting a polished, resort-grade Canary Island Date Palm finish.",
       },
       {
@@ -1277,7 +1277,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost in Pace?",
-        a: "Pace palm trimming generally runs $25 to $250 per palm depending on height, species, density, and access. Most Pace homes with 2–4 mature palms run $100–$500 for a complete service. Free, detailed on-site estimates with no hidden fees.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "Do you actually drive up to Pace from the coast?",
@@ -1305,7 +1305,7 @@ export const locations: LocationData[] = [
       },
       {
         q: "How quickly can you get to a Pace property?",
-        a: "Routine trimming in Pace is typically scheduled within 3–7 days. Peak season runs 1–2 weeks. Storm and emergency calls get same-day or next-day response. Texting a photo of your palms is the fastest way to get a quote.",
+        a: "Contact us with your city, ground-level photos and the work requested. We will discuss the estimate and available scheduling based on scope, safe access and conditions; no response date is guaranteed.",
       },
     ],
   },
@@ -1341,9 +1341,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm tree trimming in Milton?",
     ctaText: "Call or text today for a free quote.",
     images: [
-      { src: job5, alt: "Palm tree trimming at a Milton FL property" },
-      { src: job9, alt: "Professional palm care in Milton Florida" },
-      { src: job3, alt: "Palm maintenance in Milton Santa Rosa County" },
+      { src: job5, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job9, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job3, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Milton FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Milton, FL. Serving Santa Rosa County's seat from Blackwater River to Highway 90. 5.0★ · 100+ reviews. (850) 910-1290.",
@@ -1362,12 +1362,12 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor: "Single-family Milton homes with 1–6 palms. Routine maintenance and a clean residential appearance.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor: "Established Milton estates wanting a polished, resort-grade Canary Island Date Palm finish.",
       },
       {
@@ -1391,7 +1391,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost in Milton?",
-        a: "Milton palm trimming generally runs $25 to $250 per palm depending on height, species, density, and access. Most Milton homes and small commercial properties run $100–$600 for a complete service. Free, detailed on-site estimates with no hidden fees.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "Do you service commercial properties in Milton?",
@@ -1415,11 +1415,11 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you handle storm-damaged palm removal in Milton?",
-        a: "Yes — we provide priority emergency response across Milton and Santa Rosa County. We handle limb removal, full palm removals, lean correction, and complete cleanup, with insurance-direct billing available when authorized.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "How quickly can you schedule palm service in Milton?",
-        a: "Routine trimming in Milton is typically scheduled within 3–7 days. Peak season runs 1–2 weeks. Storm and emergency calls get same-day or next-day response. Texting a photo of your palms is the fastest way to get a quote.",
+        a: "Contact us with your city, ground-level photos and the work requested. We will discuss the estimate and available scheduling based on scope, safe access and conditions; no response date is guaranteed.",
       },
     ],
   },
@@ -1456,9 +1456,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm tree trimming in Crestview?",
     ctaText: "Call or text today for a free quote — we serve Crestview, Baker, Laurel Hill, and North Okaloosa County.",
     images: [
-      { src: job7, alt: "Palm tree trimming at a Crestview FL property" },
-      { src: job4, alt: "Cold-hardy Sabal Palm care in Crestview Florida" },
-      { src: job11, alt: "Palm maintenance in Crestview Okaloosa County" },
+      { src: job7, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job4, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job11, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Crestview FL | Gulf Coast Palms",
     metaDescription:
@@ -1484,13 +1484,13 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor:
           "Crestview homes with 1–6 cold-hardy palms. Routine dead-frond removal, clean residential appearance, and pre-summer cleanup.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor:
           "Established Crestview estates and Highway 85 commercial properties wanting a polished, resort-grade Canary Island Date Palm finish.",
       },
@@ -1516,7 +1516,7 @@ export const locations: LocationData[] = [
     faqs: [
       {
         q: "How much does palm tree trimming cost in Crestview?",
-        a: "Crestview palm trimming generally runs $25 to $250 per palm depending on height, species, density, and access. Most single-family Crestview homes run $100–$500 for a complete service. All quotes are free and on-site with no hidden fees.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "Do you actually service Crestview, or just the coast?",
@@ -1536,11 +1536,11 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you handle storm-damaged palms in Crestview?",
-        a: "Yes — we provide priority emergency response across Crestview and Okaloosa County after tropical systems, straight-line wind events, and severe thunderstorms. We handle limb removal, full palm removals, lean correction, and complete cleanup, with insurance-direct billing available.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "How quickly can you schedule a Crestview job?",
-        a: "Routine trimming in Crestview is typically scheduled within 5–10 days. Peak season runs 1–2 weeks. Storm and emergency calls get same-day or next-day response. Texting a photo of your palms is the fastest way to get a quote.",
+        a: "Contact us with your city, ground-level photos and the work requested. We will discuss the estimate and available scheduling based on scope, safe access and conditions; no response date is guaranteed.",
       },
     ],
   },
@@ -1577,9 +1577,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm care in Perdido?",
     ctaText: "Call or text today for a free quote.",
     images: [
-      { src: job7, alt: "Palm trimming at a Perdido waterfront home" },
-      { src: job4, alt: "Professional palm care in Perdido, FL" },
-      { src: job8, alt: "Bay-front palm maintenance near Innerarity Point" },
+      { src: job7, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job4, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { src: job8, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Perdido FL | Gulf Coast Palms",
     metaDescription:
@@ -1602,13 +1602,13 @@ export const locations: LocationData[] = [
     pricingTiers: [
       {
         name: "Standard Palm Trimming",
-        price: "As low as $25 per palm",
+        price: "Property-specific estimate",
         bestFor:
           "Perdido and Innerarity Point homes with 1–6 palms. Routine dead-frond removal and clean residential appearance.",
       },
       {
         name: "Premium Diamond Cutting",
-        price: "Up to $250 per palm",
+        price: "Quoted by trunk scope",
         bestFor:
           "Bay-front and waterfront estates wanting a polished cross-hatch finish on mature Canary Island Date Palms.",
       },
@@ -1638,7 +1638,7 @@ export const locations: LocationData[] = [
       },
       {
         q: "How much does palm trimming cost in Perdido?",
-        a: "Perdido palm trimming generally runs $25 to $250 per palm depending on height, species, density, and access. Most single-family Perdido and Innerarity Point homes run $100–$600 for a complete service with full cleanup.",
+        a: "Pricing depends on palm height, species, condition, number of palms and property access. Request a free local estimate. Haul-away, stump work and trunk finishing are included only when stated in the written estimate.",
       },
       {
         q: "Which palms handle Perdido's salt exposure best?",
@@ -1650,7 +1650,7 @@ export const locations: LocationData[] = [
       },
       {
         q: "Do you handle storm-damaged palms in Perdido after hurricanes?",
-        a: "Yes — Perdido is a priority response area for us after any named storm impacting the western Panhandle. We handle limb removal, full palm removal, hazard correction, and complete cleanup, with insurance-direct billing available when authorized by your carrier.",
+        a: "We assess storm-damaged palms and discuss removal and debris handling where conditions allow safe access. Cleanup and haul-away must be confirmed in the written estimate. Contact your utility or emergency services for downed wires or immediate danger.",
       },
       {
         q: "Do you work with Perdido HOAs and rental managers?",

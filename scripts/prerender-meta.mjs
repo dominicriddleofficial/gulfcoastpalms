@@ -141,6 +141,7 @@ function renderStaticContent(content) {
   for (const block of content.blocks || []) {
     if (block.heading) out.push(`<h2>${escapeHtml(plain(block.heading))}</h2>`);
     if (block.paragraphs) renderParagraphs(block.paragraphs, out);
+    if (block.images) out.push(block.images.map((image, i) => `<figure><img src="${escapeAttr(image.src)}" alt="${escapeAttr(image.alt)}" width="${image.width}" height="${image.height}" loading="${i === 0 ? "eager" : "lazy"}" decoding="async" style="max-width:100%;height:auto"><figcaption>${escapeHtml(image.alt)}</figcaption></figure>`).join(""));
     if (block.links?.length) {
       out.push(`<ul>${block.links.map(({ label, href }) => `<li><a href="${escapeAttr(href)}">${escapeHtml(plain(label))}</a></li>`).join("")}</ul>`);
     }

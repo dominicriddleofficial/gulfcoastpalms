@@ -31,3 +31,5 @@
 - Workspace and business ownership identities are service-managed: browser grants, restrictive policies and identity triggers all block self-provisioning/reassignment; global user_roles writes remain service-only, because ownership of user-writable records cannot establish global admin trust.
 - Portal magic links redeem exactly once into separate hashed, expiring sessions; keep credentials out of navigation URLs and store only the session in same-origin sessionStorage, because repeat portal reads must not reuse a magic link.
 - Crew on-my-way messages use saved assigned-job recipients and a bounded server template; client-supplied recipient/content never establishes that special permission, because crew dispatch must not become arbitrary messaging.
+
+- Public decision copy and individual gallery metadata are shared between runtime templates and static-content generation; photos use descriptive views without inferred job pairings or geographic attribution, so initial HTML and the visible estimate journey cannot drift.
