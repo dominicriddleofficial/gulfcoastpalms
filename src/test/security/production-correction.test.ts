@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { readFileSync } from "node:fs";
 import { catalog, productionCatalogFixture } from "./production-catalog-fixture";
 import type { PGlite } from "@electric-sql/pglite";
+import { reviewedMigrationPath } from "./reviewed-migrations";
 const files = ["0018_defensive_security.sql","0019_security_second_pass.sql","0020_security_compatibility.sql","0021_security_entrypoints.sql"];
 describe("production-derived schema-only correction",()=>{
   it("reproduces the original 42703 and rolls back against the real customer columns",async()=>{
@@ -15,10 +16,33 @@ describe("production-derived schema-only correction",()=>{
       expect((await db.query("SELECT to_regclass('public.security_rate_windows') AS t")).rows).toEqual([{t:null}]);
     } finally {await db.close();}
   },60000);
+  it("applies the final migrations as a non-superuser and preserves the reserved creator defaults", async () => {
+    const db = await productionCatalogFixture(true);
+    const reservedDefaults = async () => (await db.query(
+      "SELECT defaclacl::text FROM pg_default_acl WHERE defaclrole='supabase_admin'::regrole AND defaclnamespace='public'::regnamespace AND defaclobjtype='r'"
+    )).rows;
+    try {
+      for (const file of files.slice(0, 2)) await db.exec(readFileSync(reviewedMigrationPath(file), "utf8"));
+      const before = await reservedDefaults();
+      expect(before).toHaveLength(1);
+      await db.exec("BEGIN");
+      await expect(db.exec(readFileSync(`docs/security/owner-review-v2/migrations/${files[2]}`, "utf8"))).rejects.toMatchObject({code:"42501"});
+      await db.exec("ROLLBACK");
+      for (const file of files.slice(2)) await db.exec(readFileSync(reviewedMigrationPath(file), "utf8"));
+      await db.exec("CREATE TABLE public.future_app_table_fixture (id integer)");
+      expect(await reservedDefaults()).toEqual(before);
+      const browserGrants = await db.query(`SELECT count(*)::int AS n FROM pg_class c CROSS JOIN pg_roles r
+        WHERE c.relnamespace='public'::regnamespace AND c.relkind IN ('r','p') AND r.rolname IN ('anon','authenticated')
+        AND (has_table_privilege(r.oid,c.oid,'MAINTAIN,TRUNCATE,TRIGGER') OR has_any_column_privilege(r.oid,c.oid,'REFERENCES'))`);
+      expect(browserGrants.rows).toEqual([{n:0}]);
+    } finally {
+      await db.close();
+    }
+  }, 60_000);
   it("applies all four candidate slots from the same schema-only baseline",async()=>{
     const db=await productionCatalogFixture();
     try {
-      for(const file of files) await db.exec(readFileSync(`docs/security/owner-review-v2/migrations/${file}`,"utf8"));
+      for (const file of files) await db.exec(readFileSync(reviewedMigrationPath(file), "utf8"));
       expect((await db.query("SELECT column_default,is_nullable,data_type FROM information_schema.columns WHERE table_schema='public' AND table_name='platform_customers' AND column_name='deleted_at'")).rows).toEqual([{column_default:null,is_nullable:"YES",data_type:"timestamp with time zone"}]);
       expect((await db.query("SELECT count(*)::int AS n FROM public.platform_payments")).rows).toEqual([{n:0}]);
       expect((await db.query("SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations")).rows).toEqual([{n:18}]);
@@ -47,7 +71,7 @@ async function rejected(sql:string,args:unknown[],message:string){
 describe("late-bound workflows on real metadata with synthetic records only",()=>{
   beforeAll(async()=>{
     workflowDb=await productionCatalogFixture();
-    for(const file of files) await database().exec(readFileSync(`docs/security/owner-review-v2/migrations/${file}`,"utf8"));
+    for (const file of files) await database().exec(readFileSync(reviewedMigrationPath(file), "utf8"));
     await database().exec(`SELECT set_config('fixture.role','service_role',false);
       INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES('${OWNER}','owner@fixture.invalid','{}'),('${STAFF}','staff@fixture.invalid','{"must_change_password":true,"display_name":"Synthetic staff"}');
       INSERT INTO public.workspaces(id,name,owner_user_id) VALUES('${WORK}','Synthetic workspace','${OWNER}');

@@ -24,11 +24,18 @@ const tableName = (s: string, t: string) => `${ident(s)}.${ident(t)}`;
 const role = (s: string) => s.toLowerCase() === "public" ? "PUBLIC" : ident(s);
 
 /** Only a disposable PGlite instance receives this SQL; never a production connection. */
-export async function productionCatalogFixture() {
+export async function productionCatalogFixture(useManagedOwner = false) {
   const db = new PGlite();
   await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; CREATE ROLE supabase_admin;
     CREATE SCHEMA auth; CREATE SCHEMA storage; CREATE SCHEMA pgmq; CREATE SCHEMA extensions; CREATE SCHEMA fixture; CREATE SCHEMA drizzle;
-    GRANT USAGE ON SCHEMA auth,storage,public TO anon,authenticated,service_role;
+    GRANT USAGE ON SCHEMA auth,storage,public TO anon,authenticated,service_role;`);
+  if (useManagedOwner) {
+    // Supabase's postgres role owns the application objects but cannot administer supabase_admin.
+    await db.exec(`CREATE ROLE fixture_app_owner NOSUPERUSER;
+      GRANT USAGE, CREATE ON SCHEMA public,auth,storage,pgmq,extensions,fixture,drizzle TO fixture_app_owner;
+      SET ROLE fixture_app_owner;`);
+  }
+  await db.exec(`
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('fixture.uid',true),'')::uuid$$;
     CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql AS $$SELECT jsonb_build_object('role',current_setting('fixture.role',true))$$;
     CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$SELECT current_setting('fixture.role',true)$$;
@@ -67,8 +74,6 @@ export async function productionCatalogFixture() {
     for (const r of ["anon","authenticated","service_role"] as const) if (f[r]) await db.exec(`GRANT EXECUTE ON FUNCTION ${signature} TO ${r};`);
   }
   for (const g of catalog.grants) {
-    // The local PostgreSQL version lacks production PG18's MAINTAIN; it does not govern any requested access rule.
-    if (g.privilege==="MAINTAIN") continue;
     await db.exec(`GRANT ${g.privilege} ON ${tableName(g.schema,g.table)} TO ${role(g.role)};`);
   }
   for (const g of catalog.column_grants) if (g.column) await db.exec(`GRANT ${g.privilege} (${ident(g.column)}) ON ${tableName(g.schema,g.table)} TO ${role(g.role)};`);
@@ -78,10 +83,13 @@ export async function productionCatalogFixture() {
   // Read-only catalog confirms this app-owned Auth trigger; managed provider triggers are not imitated.
   await db.exec("CREATE TRIGGER on_auth_user_created_platform_profile AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_platform_user();");
   for (const entry of catalog.registry) await db.query("INSERT INTO drizzle.__drizzle_migrations VALUES($1,$2,$3)",[entry.id,entry.hash,entry.created_at]);
+  if (useManagedOwner) await db.exec("RESET ROLE");
   for (const g of catalog.default_acl) {
-    if (g.kind!=="r" || g.privilege==="MAINTAIN") continue;
-    await db.exec(`ALTER DEFAULT PRIVILEGES FOR ROLE ${ident(g.owner)} IN SCHEMA public GRANT ${g.privilege} ON TABLES TO ${role(g.role)};`);
+    if (g.kind !== "r") continue;
+    const owner = useManagedOwner && g.owner === "postgres" ? "fixture_app_owner" : g.owner;
+    await db.exec(`ALTER DEFAULT PRIVILEGES FOR ROLE ${ident(owner)} IN SCHEMA public GRANT ${g.privilege} ON TABLES TO ${role(g.role)};`);
   }
+  if (useManagedOwner) await db.exec("SET ROLE fixture_app_owner");
   await db.exec("SET check_function_bodies=on;");
   return db;
 }

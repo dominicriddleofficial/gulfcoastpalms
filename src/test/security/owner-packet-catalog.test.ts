@@ -3,9 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { reviewedMigrationPath } from "./reviewed-migrations";
 const db = new PGlite();
 const business = "11111111-1111-4111-8111-111111111111", customer = "22222222-2222-4222-8222-222222222222", owner = "44444444-4444-4444-8444-444444444444", gcp = "b0000000-0000-0000-0000-000000000001";
-const packet = "docs/security/owner-review-v2/migrations/";
+
 export const orderedFiles = ["0018_defensive_security.sql", "0019_security_second_pass.sql", "0020_security_compatibility.sql", "0021_security_entrypoints.sql"];
 const rows = async (sql: string, args: unknown[] = []) => (await db.query<Record<string, unknown>>(sql, args)).rows;
 let cronBefore: Record<string, unknown>[] = [], sequencesBefore: Record<string, unknown>[] = [], paidBefore: Record<string, unknown>[] = [];
@@ -16,7 +17,7 @@ beforeAll(async () => {
     INSERT INTO public.platform_invoices(id,business_id,customer_id,total,amount_paid,balance_due,status) VALUES('${customer}','${business}','${customer}',100,100,0,'paid');
     INSERT INTO public.platform_payments(id,business_id,amount,status) VALUES('${customer}','${business}',100,'completed');`);
   cronBefore = await rows("SELECT * FROM cron.job ORDER BY jobid"); sequencesBefore = await rows("SELECT * FROM public.numbering_sequences"); paidBefore = await rows("SELECT * FROM public.platform_invoices");
-  for (const file of orderedFiles) await db.exec(readFileSync(packet + file, "utf8"));
+  for (const file of orderedFiles) await db.exec(readFileSync(reviewedMigrationPath(file), "utf8"));
 }, 30000);
 afterAll(() => db.close());
 describe("candidate packet narrow workflow regressions, not production catalog evidence", () => {
@@ -35,7 +36,7 @@ describe("candidate packet narrow workflow regressions, not production catalog e
       expect(entry.when).toBeGreaterThan(active.entries[entry.idx - 1].when);
       const file = `${entry.tag}.sql`;
       const hash = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
-      expect(hash(`drizzle/migrations/${file}`)).toBe(hash(packet + file));
+      expect(hash(`drizzle/migrations/${file}`)).toBe(hash(reviewedMigrationPath(file)));
       const next = JSON.parse(readFileSync(`drizzle/migrations/meta/${String(entry.idx).padStart(4,"0")}_snapshot.json`, "utf8")) as { id: string; prevId: string };
       expect(next.prevId).toBe(nativePrevious.id); expect(next.id).not.toBe(nativePrevious.id); nativePrevious = next;
     }

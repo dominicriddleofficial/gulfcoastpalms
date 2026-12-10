@@ -22,6 +22,9 @@ describe("actual public browser callers and gateway settings", () => {
     vi.doMock("@/integrations/supabase/client", () => ({ supabase: db }));
     const { invokeEdge } = await import("@/lib/invoke-edge"); expect(await invokeEdge(name, { name: "Synthetic" })).toEqual({ data: { success: true }, error: null });
     const [url, options] = fetcher.mock.calls[0] as [string, RequestInit]; expect(url).toContain(`/functions/v1/${name}`);
-    expect(new Headers(options.headers).get("apikey")).toBe(browserKey); expect(new Headers(options.headers).get("authorization")).toBe(`Bearer ${browserKey}`);
+    const headers = new Headers(options.headers);
+    expect(headers.get("apikey")).toBe(browserKey);
+    // The two locked SDK versions omit the visitor bearer or repeat the public key.
+    expect([null, `Bearer ${browserKey}`]).toContain(headers.get("authorization"));
   });
 });
