@@ -1,14 +1,21 @@
-import canaryIslandDatePalmImg from "@/assets/palms/canary-island-date-palm-florida-emerald-coast.jpeg";
-import sabalPalmImg from "@/assets/palms/sabal-palm-florida-emerald-coast.jpeg";
-import pindoPalmImg from "@/assets/palms/pindo-palm-florida-emerald-coast.jpeg";
-import washingtoniaPalmImg from "@/assets/palms/washingtonia-palm-florida-emerald-coast.jpeg";
-import mulePalmImg from "@/assets/palms/mule-palm-florida-emerald-coast.webp";
+import canaryIslandDatePalmImgSet from "@/assets/palms/canary-island-date-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=webp&quality=60&as=srcset";
+import canaryIslandDatePalmImgAvif from "@/assets/palms/canary-island-date-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=avif&quality=42&as=srcset";
+import sabalPalmImgSet from "@/assets/palms/sabal-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=webp&quality=60&as=srcset";
+import sabalPalmImgAvif from "@/assets/palms/sabal-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=avif&quality=42&as=srcset";
+import pindoPalmImgSet from "@/assets/palms/pindo-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=webp&quality=60&as=srcset";
+import pindoPalmImgAvif from "@/assets/palms/pindo-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=avif&quality=42&as=srcset";
+import washingtoniaPalmImgSet from "@/assets/palms/washingtonia-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=webp&quality=60&as=srcset";
+import washingtoniaPalmImgAvif from "@/assets/palms/washingtonia-palm-florida-emerald-coast.jpeg?w=160;280;480;768&format=avif&quality=42&as=srcset";
+import mulePalmImgSet from "@/assets/palms/mule-palm-florida-emerald-coast.webp?w=160;280;480;768&format=webp&quality=60&as=srcset";
+import mulePalmImgAvif from "@/assets/palms/mule-palm-florida-emerald-coast.webp?w=160;280;480;768&format=avif&quality=42&as=srcset";
 
 export interface PalmType {
   slug: string;
   name: string;
   scientificName: string;
   image: string;
+  imageSrcSet: string;
+  imageAvif: string;
   imageAlt: string;
   heroDescription: string;
   description: string[];
@@ -23,12 +30,17 @@ export interface PalmType {
   shortDescription: string;
 }
 
+function speciesPhoto(imageSrcSet: string, imageAvif: string) {
+  const image = imageSrcSet.split(",").pop()?.trim().split(/\s+/)[0] ?? "";
+  return { image, imageSrcSet, imageAvif };
+}
+
 export const palmTypes: PalmType[] = [
   {
     slug: "canary-island-date-palm",
     name: "Canary Island Date Palm",
     scientificName: "Phoenix canariensis",
-    image: canaryIslandDatePalmImg,
+    ...speciesPhoto(canaryIslandDatePalmImgSet, canaryIslandDatePalmImgAvif),
     imageAlt: "Canary Island Date Palm with diamond-cut trunk installed on Florida Emerald Coast property",
     heroDescription: "The crown jewel of luxury coastal landscaping — massive, majestic, and iconic.",
     description: [
@@ -69,7 +81,7 @@ export const palmTypes: PalmType[] = [
     slug: "sabal-palm",
     name: "Sabal Palm",
     scientificName: "Sabal palmetto",
-    image: sabalPalmImg,
+    ...speciesPhoto(sabalPalmImgSet, sabalPalmImgAvif),
     imageAlt: "Sabal Palm trees growing tall at a Florida Emerald Coast commercial property",
     heroDescription: "Florida's official state tree — hardy, native, and perfectly adapted to coastal life.",
     description: [
@@ -109,7 +121,7 @@ export const palmTypes: PalmType[] = [
     slug: "pindo-palm",
     name: "Pindo Palm",
     scientificName: "Butia odorata",
-    image: pindoPalmImg,
+    ...speciesPhoto(pindoPalmImgSet, pindoPalmImgAvif),
     imageAlt: "Pindo Palm with blue-green fronds in a Florida landscape garden",
     heroDescription: "A cold-hardy beauty with graceful blue-green fronds and sweet edible fruit.",
     description: [
@@ -149,7 +161,7 @@ export const palmTypes: PalmType[] = [
     slug: "washingtonia-palm",
     name: "Washingtonia Palm",
     scientificName: "Washingtonia robusta",
-    image: washingtoniaPalmImg,
+    ...speciesPhoto(washingtoniaPalmImgSet, washingtoniaPalmImgAvif),
     imageAlt: "Washingtonia Palm trees adding vertical height to a modern outdoor patio landscape",
     heroDescription: "Tall, fast-growing, and iconic — the classic silhouette of coastal Florida.",
     description: [
@@ -189,7 +201,7 @@ export const palmTypes: PalmType[] = [
     slug: "mule-palm",
     name: "Mule Palm",
     scientificName: "× Butyagrus nabonnandii",
-    image: mulePalmImg,
+    ...speciesPhoto(mulePalmImgSet, mulePalmImgAvif),
     imageAlt: "Mule Palm hybrid installed in front of a Florida residential property",
     heroDescription: "A stunning hybrid combining the best traits of Pindo and Queen Palms — cold-hardy, fast-growing, and elegant.",
     description: [

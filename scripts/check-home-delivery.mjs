@@ -29,6 +29,14 @@ for (const slug of ["palm-tree-trimming-navarre-fl", "services/tree-removal"]) {
   if (!initial.includes(`data-gcp-page="/${slug}"`) || !initial.includes('data-gcp-first-view')) throw new Error("Missing rendered first view: " + slug);
 }
 if (hint.includes("image/avif") && (!html.includes('type="image/avif"') || !/data-img-srcset="[^"]+\.webp \d+w/i.test(html))) throw new Error("The smaller hero must retain its WebP fallback");
+const species = await fs.readFile(path.join(root, "palm-trees/mule-palm/index.html"), "utf8");
+if (!species.includes('data-gcp-page="/palm-trees/mule-palm"')) throw new Error("The species guide should render before JavaScript");
+const thumbnails = [...species.matchAll(/<source\b[^>]*type="image\/avif"[^>]*srcset="([^"]+)"/gi)];
+if (thumbnails.length !== 4) throw new Error("Missing related-palm photographs");
+for (const [, set] of thumbnails) {
+  if (!set.includes(" 160w")) throw new Error("Missing small species thumbnail");
+  for (const row of set.split(",")) await fs.access(path.join(root, row.trim().split(/\s+/)[0]));
+}
 let cityPages = 0;
 let pages = 0;
 async function inspect(directory) {

@@ -395,8 +395,10 @@ const BuyPalmTrees = () => {
                 >
                   <div className="p-4">
                     <div className="aspect-[3/4] w-full overflow-hidden rounded-xl bg-secondary">
-                      <img
-                        src={palm.image}
+                      <picture className="block w-full h-full">
+                        <source type="image/avif" srcSet={palm.imageAvif} sizes="(min-width: 1280px) 375px, (min-width: 1024px) 29vw, (min-width: 768px) 44vw, 88vw" />
+                        <img
+                        src={palm.image} srcSet={palm.imageSrcSet} sizes="(min-width: 1280px) 375px, (min-width: 1024px) 29vw, (min-width: 768px) 44vw, 88vw"
                         alt={palm.imageAlt}
                         className="h-full w-full object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.06]"
                         loading="lazy"
@@ -404,6 +406,7 @@ const BuyPalmTrees = () => {
                         width={600}
                         height={800}
                       />
+                      </picture>
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col px-6 pb-6">

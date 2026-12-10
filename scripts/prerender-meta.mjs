@@ -436,7 +436,8 @@ async function main() {
     // React hero) instead of plain copy; its main stylesheet moves after the markup so
     // the first view paints without waiting for it (module scripts still wait for it).
     const isCine = m.path === CINE_PATH;
-    const interactive = m.path === "/" || m.path === "/quote" || m.path.startsWith("/palm-tree-trimming-") || m.path.startsWith("/services/");
+    const speciesGuide = /^\/palm-trees\/[^/]+-palm$/.test(m.path);
+    const interactive = m.path === "/" || m.path === "/quote" || speciesGuide || m.path.startsWith("/palm-tree-trimming-") || m.path.startsWith("/services/");
     let markup;
     if (interactive) {
       let body = await renderPage(m.path);

@@ -1,20 +1,12 @@
 import MarketingJourney from "@/components/MarketingJourney";
 import { journeyBlocks } from "@/data/marketingJourney";
 import { useParams, Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { JsonLd } from "@/components/JsonLd";
 import { Phone, MessageSquare, ArrowLeft, TreePine, Ruler, Sun, Snowflake, Wrench, Scissors, Shovel } from "lucide-react";
 import Layout from "@/components/Layout";
 import SEOHead from "@/components/SEOHead";
 import { palmTypes } from "@/data/palmTypes";
 import NotFound from "./NotFound";
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: (i: number) => ({
-    opacity: 1, y: 0,
-    transition: { delay: i * 0.1, duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] as const },
-  }),
-};
 
 const PalmTypePage = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -27,12 +19,12 @@ const PalmTypePage = () => {
   return (
     <Layout>
       <SEOHead title={`${palm.name} — Care, Trimming & Removal Guide | Gulf Coast Palms`} description={palm.heroDescription} canonicalUrl={`/palm-trees/${palm.slug}`} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+      <JsonLd data={{
         "@context": "https://schema.org",
         "@type": "Article",
         headline: `${palm.name} – Care Guide & Information`,
         description: palm.heroDescription,
-      })}} />
+      }} />
 
       {/* Hero */}
       <section className="section-padding bg-palm-dark">
@@ -40,15 +32,15 @@ const PalmTypePage = () => {
           <Link to="/palm-trees/types" className="inline-flex items-center gap-2 font-body text-palm-sand/70 hover:text-palm-light transition-colors mb-6">
             <ArrowLeft className="w-4 h-4" /> All Palm Types
           </Link>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="font-body text-palm-gold font-semibold uppercase tracking-[0.2em] text-sm mb-3">
+          <p className="font-body text-palm-gold font-semibold uppercase tracking-[0.2em] text-sm mb-3">
             {palm.scientificName}
-          </motion.p>
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="font-display text-4xl md:text-6xl font-bold text-primary-foreground mb-4">
+          </p>
+          <h1 className="font-display text-4xl md:text-6xl font-bold text-primary-foreground mb-4">
             {palm.name}
-          </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="font-body text-lg text-palm-sand/80 max-w-3xl">
+          </h1>
+          <p className="font-body text-lg text-palm-sand/80 max-w-3xl">
             {palm.heroDescription}
-          </motion.p>
+          </p>
         </div>
       </section>
 
@@ -61,12 +53,12 @@ const PalmTypePage = () => {
               { icon: Sun, label: "Growth Rate", value: palm.growthRate.split(" —")[0] },
               { icon: Snowflake, label: "Cold Hardiness", value: palm.coldHardiness.split(" (")[0] },
               { icon: TreePine, label: "Price Range", value: palm.priceRange.split(" (")[0] },
-            ].map((stat, i) => (
-              <motion.div key={stat.label} initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} custom={i} className="text-center">
+            ].map((stat) => (
+              <div key={stat.label} className="text-center">
                 <stat.icon className="w-6 h-6 text-primary mx-auto mb-2" />
                 <p className="font-body text-xs text-muted-foreground uppercase tracking-wider mb-1">{stat.label}</p>
                 <p className="font-display text-sm font-bold text-foreground">{stat.value}</p>
-              </motion.div>
+              </div>
             ))}
           </div>
           <p className="font-body text-xs text-muted-foreground italic text-center mt-6 max-w-2xl mx-auto">
@@ -78,71 +70,71 @@ const PalmTypePage = () => {
       {/* Description */}
       <section className="section-padding bg-background">
         <div className="container mx-auto max-w-4xl">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <motion.h2 variants={fadeUp} custom={0} className="font-display text-3xl font-bold text-foreground mb-6">
+          <div>
+            <h2 className="font-display text-3xl font-bold text-foreground mb-6">
               About the {palm.name}
-            </motion.h2>
+            </h2>
             {palm.description.map((para, i) => (
-              <motion.p key={i} variants={fadeUp} custom={i + 1} className="font-body text-muted-foreground leading-relaxed mb-4">
+              <p key={i} className="font-body text-muted-foreground leading-relaxed mb-4">
                 {para}
-              </motion.p>
+              </p>
             ))}
-          </motion.div>
+          </div>
 
           {/* Where it grows */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} className="mt-12">
-            <motion.h2 variants={fadeUp} custom={0} className="font-display text-2xl font-bold text-foreground mb-4 flex items-center gap-3">
+          <div className="mt-12">
+            <h2 className="font-display text-2xl font-bold text-foreground mb-4 flex items-center gap-3">
               <Sun className="w-6 h-6 text-palm-gold" /> Where It Grows Best
-            </motion.h2>
-            <motion.p variants={fadeUp} custom={1} className="font-body text-muted-foreground leading-relaxed">
+            </h2>
+            <p className="font-body text-muted-foreground leading-relaxed">
               {palm.bestRegions}
-            </motion.p>
-          </motion.div>
+            </p>
+          </div>
 
           {/* Maintenance */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} className="mt-12">
-            <motion.h2 variants={fadeUp} custom={0} className="font-display text-2xl font-bold text-foreground mb-4 flex items-center gap-3">
+          <div className="mt-12">
+            <h2 className="font-display text-2xl font-bold text-foreground mb-4 flex items-center gap-3">
               <Wrench className="w-6 h-6 text-primary" /> Maintenance Requirements
-            </motion.h2>
+            </h2>
             <ul className="space-y-3">
               {palm.maintenance.map((item, i) => (
-                <motion.li key={i} variants={fadeUp} custom={i + 1} initial="hidden" whileInView="visible" viewport={{ once: true }} className="flex items-start gap-3 font-body text-muted-foreground">
+                <li key={i} className="flex items-start gap-3 font-body text-muted-foreground">
                   <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-2" />
                   {item}
-                </motion.li>
+                </li>
               ))}
             </ul>
-          </motion.div>
+          </div>
 
           {/* Trimming */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} className="mt-12">
-            <motion.h2 variants={fadeUp} custom={0} className="font-display text-2xl font-bold text-foreground mb-4 flex items-center gap-3">
+          <div className="mt-12">
+            <h2 className="font-display text-2xl font-bold text-foreground mb-4 flex items-center gap-3">
               <Scissors className="w-6 h-6 text-primary" /> Trimming Recommendations
-            </motion.h2>
+            </h2>
             <ul className="space-y-3">
               {palm.trimmingRecommendations.map((item, i) => (
-                <motion.li key={i} variants={fadeUp} custom={i + 1} initial="hidden" whileInView="visible" viewport={{ once: true }} className="flex items-start gap-3 font-body text-muted-foreground">
+                <li key={i} className="flex items-start gap-3 font-body text-muted-foreground">
                   <span className="w-2 h-2 rounded-full bg-palm-gold shrink-0 mt-2" />
                   {item}
-                </motion.li>
+                </li>
               ))}
             </ul>
-          </motion.div>
+          </div>
 
           {/* Installation */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} className="mt-12">
-            <motion.h2 variants={fadeUp} custom={0} className="font-display text-2xl font-bold text-foreground mb-4 flex items-center gap-3">
+          <div className="mt-12">
+            <h2 className="font-display text-2xl font-bold text-foreground mb-4 flex items-center gap-3">
               <Shovel className="w-6 h-6 text-primary" /> Installation Overview
-            </motion.h2>
+            </h2>
             <ul className="space-y-3">
               {palm.installationOverview.map((item, i) => (
-                <motion.li key={i} variants={fadeUp} custom={i + 1} initial="hidden" whileInView="visible" viewport={{ once: true }} className="flex items-start gap-3 font-body text-muted-foreground">
+                <li key={i} className="flex items-start gap-3 font-body text-muted-foreground">
                   <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-2" />
                   {item}
-                </motion.li>
+                </li>
               ))}
             </ul>
-          </motion.div>
+          </div>
 
 <div className="my-10"><MarketingJourney blocks={journeyBlocks(`${palm.name} care`)} /></div>
 
@@ -175,9 +167,11 @@ const PalmTypePage = () => {
             {otherPalms.map((p) => (
               <Link key={p.slug} to={`/palm-trees/${p.slug}`} className="block p-4 rounded-xl border border-border bg-card hover:shadow-lg transition-all text-center group overflow-hidden">
                 <div className="w-full aspect-square rounded-lg overflow-hidden bg-secondary mb-2">
-                  <img src={p.image} alt={p.imageAlt} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" decoding="async" width={400} height={400} />
+                  <picture className="block w-full h-full">
+                    <source type="image/avif" srcSet={p.imageAvif} sizes="(min-width: 1280px) 270px, (min-width: 768px) 23vw, 42vw" />
+                    <img src={p.image} srcSet={p.imageSrcSet} sizes="(min-width: 1280px) 270px, (min-width: 768px) 23vw, 42vw" alt={p.imageAlt} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" decoding="async" width={400} height={400} />
+                  </picture>
                 </div>
-                <p className="font-display text-sm font-bold text-foreground group-hover:text-primary transition-colors">{p.name}</p>
                 <p className="font-display text-sm font-bold text-foreground group-hover:text-primary transition-colors">{p.name}</p>
               </Link>
             ))}

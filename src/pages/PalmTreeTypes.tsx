@@ -67,7 +67,10 @@ const PalmTreeTypes = () => {
                 >
                   <div className="p-4">
                     <div className="w-full aspect-[3/4] rounded-xl overflow-hidden bg-secondary">
-                      <img src={palm.image} alt={palm.imageAlt} className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500" loading="lazy" decoding="async" width={600} height={800} />
+                      <picture className="block w-full h-full">
+                        <source type="image/avif" srcSet={palm.imageAvif} sizes="(min-width: 1280px) 375px, (min-width: 1024px) 29vw, (min-width: 768px) 44vw, 88vw" />
+                        <img src={palm.image} srcSet={palm.imageSrcSet} sizes="(min-width: 1280px) 375px, (min-width: 1024px) 29vw, (min-width: 768px) 44vw, 88vw" alt={palm.imageAlt} className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500" loading="lazy" decoding="async" width={600} height={800} />
+                      </picture>
                     </div>
                   </div>
                   <div className="px-6 pb-6">
