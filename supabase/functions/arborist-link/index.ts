@@ -2,8 +2,8 @@
 // Staff actions (issue/revoke) require a signed-in owner/office JWT; guest actions
 // require the link token, which is hashed and checked by service-only database functions
 // on every read, save, upload and photo view. Tokens are never logged.
-import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { createClient } from "npm:@supabase/supabase-js@2.104.0";
+import { corsHeaders } from "npm:@supabase/supabase-js@2.104.0/cors";
 import { TOKEN_PATTERN, UUID_PATTERN, cleanText, decodeJpeg, guestReport, hashToken, mapDbError, newToken, reportPhotoPaths, type ReportRow } from "./logic.ts";
 
 const BUCKET = "arborist-quote-photos";

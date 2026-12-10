@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
             total_amount: pj.total,
             scheduled_start: null,
             client_id: pj.customer_id,
-          } as typeof job;
+          };
         }
       }
       // Final fallback: resolve via visit_id → platform_jobs
@@ -156,7 +156,7 @@ Deno.serve(async (req) => {
             .select("id, business_id, status, title, total, customer_id, source_system, source_record_id")
             .eq("id", v.job_id)
             .maybeSingle();
-          if (pj2) {
+          if (pj2 && (pj2.id === jobberJobId || pj2.source_record_id === jobberJobId)) {
             isPlatformJob = true;
             platformJobRow = pj2;
             job = {
@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
               total_amount: pj2.total,
               scheduled_start: null,
               client_id: pj2.customer_id,
-            } as typeof job;
+            };
           }
         }
       }
@@ -185,6 +185,19 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "Job not found. It may have been deleted or not yet synced." }), {
         status: 404, headers: { ...headers, "Content-Type": "application/json" },
       });
+    }
+
+    // A supplied visit must belong to this exact native job (or its verified mirror), not just any business job.
+    if (resolvedVisitId) {
+      const visit = await supabase.from("platform_job_visits").select("id,job_id,business_id").eq("id",resolvedVisitId).maybeSingle();
+      if (visit.error || !visit.data || visit.data.business_id !== job.business_id) return new Response(JSON.stringify({ error: "Visit unavailable" }), { status:403,headers });
+      let expectedJobId = platformJobRow?.id ?? null;
+      if (!expectedJobId) {
+        const mirror = await supabase.from("platform_jobs").select("id").eq("business_id",job.business_id).eq("source_system","jobber").eq("source_record_id",job.id).maybeSingle();
+        if (mirror.error) return new Response(JSON.stringify({error:"Visit unavailable"}),{status:403,headers});
+        expectedJobId=mirror.data?.id ?? null;
+      }
+      if (!expectedJobId || visit.data.job_id !== expectedJobId) return new Response(JSON.stringify({error:"Visit unavailable"}),{status:403,headers});
     }
 
     // Access check
@@ -205,6 +218,22 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "You do not have permission to update this visit." }), {
         status: 403, headers: { ...headers, "Content-Type": "application/json" },
       });
+    }
+
+    const actualRole=await supabase.rpc("get_user_role",{_user_id:userId,_business_id:job.business_id});
+    if(actualRole.error || !ALLOWED_ROLES.includes(actualRole.data)) return new Response(JSON.stringify({error:"Visit unavailable"}),{status:403,headers});
+    if(!["owner","manager","office_manager"].includes(actualRole.data)) {
+      let assigned=false;
+      if(!isPlatformJob || (platformJobRow && job.id!==platformJobRow.id)) {
+        const row=await supabase.from("jobber_job_assignments").select("id").eq("jobber_job_id",job.id).eq("business_id",job.business_id).eq("user_id",userId).limit(1);
+        if(row.error) return new Response(JSON.stringify({error:"Visit unavailable"}),{status:403,headers});
+        assigned=!!row.data?.length;
+      } else {
+        const row=await supabase.from("platform_jobs").select("assigned_to,assigned_crew_member_id").eq("id",job.id).eq("business_id",job.business_id).maybeSingle();
+        if(row.error) return new Response(JSON.stringify({error:"Visit unavailable"}),{status:403,headers});
+        assigned=!!row.data?.assigned_to?.includes(userId) || row.data?.assigned_crew_member_id===userId;
+      }
+      if(!assigned) return new Response(JSON.stringify({error:"Assigned visit unavailable"}),{status:403,headers});
     }
 
     const now = new Date().toISOString();

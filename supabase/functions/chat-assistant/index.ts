@@ -1,3 +1,6 @@
+import { limitedRequestBytes } from "../_shared/attachment-proof.ts";
+import { validatePublicChat } from "../_shared/chat-input.ts";
+import { PRIVATE_HEADERS } from "../_shared/security-policy.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
@@ -14,6 +17,7 @@ function getCorsHeaders(req: Request) {
   const origin = req.headers.get("origin") || "";
   const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
+    ...PRIVATE_HEADERS,
     "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -66,66 +70,19 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const body = await req.json();
-
-    // Server-side validation
-    const { messages, visitor_id } = body;
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return new Response(JSON.stringify({ error: true, message: "Messages array is required", code: "VALIDATION_ERROR" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const lastMessage = messages[messages.length - 1];
-    if (!lastMessage?.content || typeof lastMessage.content !== "string" || lastMessage.content.trim().length === 0) {
-      return new Response(JSON.stringify({ error: true, message: "Message content cannot be empty", code: "VALIDATION_ERROR" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    if (lastMessage.content.length > 2000) {
-      return new Response(JSON.stringify({ error: true, message: "Message too long (max 2000 characters)", code: "VALIDATION_ERROR" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Rate limiting: 20 requests per visitor per 60 minutes
-    const identifier = (typeof visitor_id === "string" && visitor_id.length > 0) ? visitor_id : (req.headers.get("x-forwarded-for") || "unknown");
-
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-      { auth: { persistSession: false } }
-    );
-
-    await supabaseAdmin.from("rate_limit_counters").delete().lt("window_start", new Date(Date.now() - 86400000).toISOString());
-
-    const { data: existing } = await supabaseAdmin
-      .from("rate_limit_counters")
-      .select("request_count, window_start")
-      .eq("identifier", identifier)
-      .eq("endpoint", "chat-assistant")
-      .single();
-
-    if (existing) {
-      const windowAge = Date.now() - new Date(existing.window_start).getTime();
-      if (windowAge < 3600000 && existing.request_count >= 20) {
-        return new Response(JSON.stringify({ error: "You have sent a lot of messages — please call or text us directly for faster help at (850) 910-1290." }), {
-          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      } else if (windowAge >= 3600000) {
-        await supabaseAdmin.from("rate_limit_counters").upsert({
-          identifier, endpoint: "chat-assistant", request_count: 1, window_start: new Date().toISOString(),
-        }, { onConflict: "identifier,endpoint" });
-      } else {
-        await supabaseAdmin.from("rate_limit_counters").upsert({
-          identifier, endpoint: "chat-assistant", request_count: existing.request_count + 1, window_start: existing.window_start,
-        }, { onConflict: "identifier,endpoint" });
-      }
-    } else {
-      await supabaseAdmin.from("rate_limit_counters").upsert({
-        identifier, endpoint: "chat-assistant", request_count: 1, window_start: new Date().toISOString(),
-      }, { onConflict: "identifier,endpoint" });
-    }
+    const raw = new TextDecoder().decode(await limitedRequestBytes(req,32*1024));
+    if (new TextEncoder().encode(raw).byteLength > 32 * 1024) return new Response(JSON.stringify({ error: "Invalid request" }), { status: 413, headers: corsHeaders });
+    const messages = validatePublicChat(JSON.parse(raw)?.messages);
+    if (!messages) return new Response(JSON.stringify({ error: "Invalid conversation" }), { status: 400, headers: corsHeaders });
+    // Client visitor_id is not an admission credential. Both limits commit atomically per key.
+    const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip)))).map(b=>b.toString(16).padStart(2,"0")).join("");
+    const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+    const limits = await Promise.all([
+      db.rpc("security_take_rate_limit", { _key: `chat-client:${hash}`, _limit: 20, _seconds: 3600 }),
+      db.rpc("security_take_rate_limit", { _key: "chat-global", _limit: 200, _seconds: 86400 }),
+    ]);
+    if (limits.some(r => r.error || r.data !== true)) return new Response(JSON.stringify({ error: "Chat is temporarily unavailable. Please call or text us." }), { status: 429, headers: corsHeaders });
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -150,7 +107,7 @@ serve(async (req) => {
         });
       }
       const t = await response.text();
-      console.error("AI gateway error:", response.status, t);
+      console.error("AI service unavailable", response.status);
       return new Response(JSON.stringify({ error: "AI service temporarily unavailable." }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -160,7 +117,7 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (e) {
-    console.error("chat-assistant error:", e);
+    console.error("chat-assistant request failed");
     return new Response(JSON.stringify({ error: true, message: "An error occurred. Please try again.", code: "SERVER_ERROR" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

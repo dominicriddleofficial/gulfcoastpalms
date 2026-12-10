@@ -1,3 +1,4 @@
+import { validateDocumentEmail } from "../_shared/document-email.ts";
 import { denyClimberRequest } from "../_shared/climber-deny.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
@@ -116,6 +117,8 @@ Deno.serve(async (req) => {
   }
   const restricted = await denyClimberRequest(req, corsHeaders, { permission: "can_manage_communications", requireTarget: true });
   if (restricted) return restricted;
+  const invalidDocument = await validateDocumentEmail(req,corsHeaders,"invoice");
+  if (invalidDocument) return invalidDocument;
 
   try {
     // Auth gate — require a valid user JWT (or the platform service-role key

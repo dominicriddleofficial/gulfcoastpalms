@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 interface OnMyWaySheetProps {
+  jobberJobId: string;
   open: boolean;
   onClose: () => void;
   customerName: string | null;
@@ -24,6 +25,7 @@ function firstNameOf(name: string | null): string {
 }
 
 export function OnMyWaySheet({
+  jobberJobId,
   open,
   onClose,
   customerName,
@@ -38,7 +40,7 @@ export function OnMyWaySheet({
 
   const defaultMessage = useMemo(
     () =>
-      `Hi ${first}, this is ${crew} with Gulf Coast Palms — on my way to your property now. See you in about ${eta} min.`,
+      `Hi ${first}, Gulf Coast Palms here — on our way to your property now. See you in about ${eta} min.`,
     [first, crew, eta],
   );
   const [message, setMessage] = useState(defaultMessage);
@@ -56,7 +58,7 @@ export function OnMyWaySheet({
     setSending(true);
     try {
       const { error } = await supabase.functions.invoke("send-sms", {
-        body: { to: customerPhone, message: effectiveMessage },
+        body: { purpose: "on_my_way", jobber_job_id: jobberJobId, eta_minutes: eta },
       });
       if (error) throw error;
       onConfirm(true);
@@ -118,8 +120,8 @@ export function OnMyWaySheet({
               Message
             </label>
             <Textarea
-              value={effectiveMessage}
-              onChange={(e) => { setTouched(true); setMessage(e.target.value); }}
+              value={defaultMessage}
+              readOnly
               rows={4}
               className="font-body text-sm text-foreground bg-card border-border"
               disabled={!customerPhone}

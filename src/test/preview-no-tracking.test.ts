@@ -27,6 +27,13 @@ describe("tracker setup in index.html", () => {
     expect(w.fbq).toBeUndefined();
   });
 
+  it.each(["/platform/crew","/portal?token="+"a".repeat(64),"/quote/gcp/fixture","/q/fixture","/pay/gcp/fixture","/arborist-link"])("does not configure trackers on sensitive direct load %s",(path)=>{
+    window.history.replaceState(null,"",path); run();
+    expect(w.__gcpNoTracking).toBe(true); expect(configs()).toEqual([]);
+    w.loadGA?.();w.loadMetaPixel?.();expect(srcs().some(s=>/googletagmanager|facebook/.test(s))).toBe(false);
+    if(path.startsWith("/portal")) expect(window.location.search).not.toContain("token");
+  });
+
   it("the root homepage keeps its GA4 and Google Ads config and loaders", () => {
     run();
     expect(w.__gcpNoTracking).toBeUndefined();

@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.104.0";
 import { PRIVATE_HEADERS, STAFF_ROLES, UUID_RE } from "./security-policy.ts";
 export type AuthorizationOptions = { internalOnly?: boolean; ownerOnly?: boolean; permission?: string; allowInternal?: boolean; requireTarget?: boolean; roles?: string[] };
 const refusal = (headers: Record<string, string>, status: number) => new Response(JSON.stringify({ error: status === 401 ? "Unauthorized" : "Forbidden" }), { status, headers: { ...headers, ...PRIVATE_HEADERS, "Content-Type": "application/json" } });
@@ -39,9 +39,9 @@ export async function authorizeRequest(req: Request, headers: Record<string, str
   const eligible = (members.data ?? []).filter(m => (options.roles ?? STAFF_ROLES).includes(m.role_name) && (!options.ownerOnly || m.role_name === "owner") && (!options.permission || m[options.permission] === true || m.role_name === "owner"));
   const authorizedIds = new Set([...ownedIds, ...eligible.map(m => m.business_id)]);
   // SMS legacy callers pass only a phone. Bind it to a customer/lead/job in an authorized business.
-  if (!business && typeof body.to === "string") {
+  if (typeof body.to === "string") {
     const phone = body.to;
-    const ids = [...authorizedIds];
+    const ids = [...authorizedIds].filter(id => business == null || id === business);
     if (!ids.length) return refusal(headers, 403);
     const targets = await Promise.all([
       db.from("platform_customers").select("business_id").in("business_id", ids).eq("phone", phone).is("deleted_at", null),

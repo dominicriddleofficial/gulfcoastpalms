@@ -34,6 +34,17 @@
           var m = document.createElement("meta"); m.name = "referrer"; m.content = "no-referrer"; document.head.appendChild(m);
           var r = document.createElement("meta"); r.name = "robots"; r.content = "noindex, nofollow"; document.head.appendChild(r);
         } catch (e) {}
+        if (path === "/portal" || path.indexOf("/portal/") === 0) {
+          try {
+            var portalUrl = new URL(location.href);
+            if (portalUrl.searchParams.has("token")) {
+              window.__gcpPortalLinkToken = portalUrl.searchParams.get("token") || "";
+              portalUrl.searchParams.delete("token");
+              history.replaceState(history.state, "", portalUrl.pathname + portalUrl.search + portalUrl.hash);
+            }
+          } catch (e) {}
+          return;
+        }
         if (path !== "/arborist-link") return;
         var hash = "";
         try { hash = location.hash || ""; } catch (e) {}

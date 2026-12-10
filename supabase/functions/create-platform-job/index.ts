@@ -140,6 +140,11 @@ Deno.serve(async (req) => {
     if (found.error || !found.data || found.data.customer_id !== payload.customer.id) return json({ error: "Property unavailable" }, 403);
   }
 
+  if (payload.quote_id) {
+    const quote = await admin.from("platform_quotes").select("id,customer_id").eq("id",payload.quote_id).eq("business_id",payload.business_id).is("deleted_at",null).maybeSingle();
+    if (quote.error || !quote.data || quote.data.customer_id !== payload.customer.id) return json({ error: "Quote unavailable" },403);
+  }
+
   try {
     // 1. Customer: use existing or create.
     let customerId = payload.customer.id || null;

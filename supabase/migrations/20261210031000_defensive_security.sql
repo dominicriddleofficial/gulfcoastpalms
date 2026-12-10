@@ -240,6 +240,16 @@ DO $$ DECLARE f record; BEGIN
  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prosecdef LOOP
  EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon', f.signature);
  EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f.signature);
+ -- Preserve legitimate UI/policy callers explicitly; do not rely on inherited PUBLIC execution.
+ IF NOT f.trigger_fn AND f.proname IN ('has_role','has_business_access','is_workspace_owner','get_user_role',
+ 'user_has_role','user_has_any_role','get_user_business_ids','finance_is_business_owner','finance_import_bank_csv',
+ 'find_duplicate_customers','find_duplicate_leads','generate_next_number','close_clock_session_with_reason',
+ 'flag_stale_clock_sessions','get_audit_logs_filtered','get_email_send_log_filtered','get_yearly_trimming_count',
+ 'get_yearly_trimming_for_job','get_yearly_trimming_roster','set_yearly_trimming_for_job','sms_upsert_conversation',
+ 'invoice_accepted_quote','climber_session','climber_can_work','is_restricted_climber',
+ 'arborist_can_access','arborist_can_review','arborist_photo_access','website_analytics_summary') THEN
+ EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated',f.signature);
+ END IF;
  IF f.trigger_fn OR f.proname IN ('read_email_batch','delete_email','move_to_dlq','enqueue_email',
  'backfill_jobber_to_platform','create_business_notification','get_business_recipient_user_ids',
  'create_yearly_auto_job','process_yearly_autoschedule','run_jobber_auto_sync','email_queue_dispatch','email_queue_wake') THEN

@@ -1326,6 +1326,7 @@ function JobDetail({
       </div>
 
       <OnMyWaySheet
+        jobberJobId={job.id}
         open={omwOpen}
         onClose={() => setOmwOpen(false)}
         customerName={job.client_name}

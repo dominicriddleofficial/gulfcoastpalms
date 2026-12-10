@@ -1,6 +1,6 @@
 import { authorizeRequest } from "../_shared/authorize.ts";
 import { PRIVATE_HEADERS, UUID_RE } from "../_shared/security-policy.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.104.0";
 const headers = { ...PRIVATE_HEADERS, "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
 const redirect = "https://gulfcoastpalmservices.com/platform/integrations/jobber/callback";
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });

@@ -12,13 +12,18 @@ beforeAll(async () => {
   await db.exec(`
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
     CREATE SCHEMA auth; CREATE SCHEMA storage;
+    GRANT USAGE ON SCHEMA auth TO anon,authenticated,service_role;
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('fixture.uid',true),'')::uuid $$;
     CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql AS $$ SELECT jsonb_build_object('role',current_setting('fixture.role',true)) $$;
     CREATE TYPE public.app_role AS ENUM ('admin','user','operations','team_leader','limited_staff','manager');
-    CREATE TABLE public.workspaces(id uuid PRIMARY KEY,owner_user_id uuid);
+    CREATE TABLE public.workspaces(id uuid PRIMARY KEY,owner_user_id uuid,name text,status text,created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now());
     CREATE TABLE public.businesses(id uuid PRIMARY KEY,workspace_id uuid,shortcode text);
     CREATE TABLE public.user_business_access(id uuid DEFAULT gen_random_uuid(),user_id uuid,business_id uuid,role_name text,active_status text,can_manage_payments boolean);
     CREATE TABLE public.user_roles(user_id uuid,role public.app_role);
+    CREATE TABLE public.sms_opt_outs(id uuid,business_id uuid,phone text,reason text);
+    CREATE POLICY "Members view opt outs" ON public.sms_opt_outs FOR SELECT USING(business_id IS NULL);
+    ALTER TABLE public.workspaces ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY "Owner manages workspace" ON public.workspaces FOR ALL TO authenticated USING(owner_user_id=auth.uid());
     CREATE TABLE public.arborist_climber_access(user_id uuid);
     CREATE FUNCTION public.is_restricted_climber(_user_id uuid) RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$ SELECT EXISTS(SELECT 1 FROM public.arborist_climber_access WHERE user_id=_user_id) $$;
     CREATE FUNCTION public.has_business_access(uuid,uuid) RETURNS boolean LANGUAGE sql SECURITY DEFINER AS $$ SELECT false $$;
@@ -26,7 +31,7 @@ beforeAll(async () => {
     CREATE TABLE public.platform_leads(id uuid DEFAULT gen_random_uuid(),business_id uuid,lead_status text,inquiry_phone text,inquiry_email text,created_at timestamptz DEFAULT now());
     CREATE TABLE public.leads(id uuid);
     CREATE TABLE public.job_applications(id uuid);
-    CREATE TABLE public.platform_quotes(id uuid,business_id uuid);
+    CREATE TABLE public.platform_quotes(id uuid PRIMARY KEY,business_id uuid,customer_id uuid,deleted_at timestamptz,status text,sent_at timestamptz,valid_until date,accepted_snapshot jsonb,approved_by text,approved_at timestamptz,accepted_at timestamptz,change_request_notes text,change_requested_at timestamptz);
     CREATE TABLE public.platform_jobs(id uuid,business_id uuid);
     CREATE TABLE public.platform_crew_members(id uuid,business_id uuid);
     CREATE TABLE public.jobber_jobs(id uuid,business_id uuid);
@@ -34,7 +39,7 @@ beforeAll(async () => {
     CREATE TABLE public.business_settings(id uuid,business_id uuid);
     CREATE TABLE public.platform_lead_files(id uuid,business_id uuid,lead_id uuid);
     CREATE TABLE public.jobber_tokens(id uuid PRIMARY KEY DEFAULT gen_random_uuid());
-    CREATE TABLE public.customer_portal_tokens(id uuid DEFAULT gen_random_uuid(),email text,token_hash text,expires_at timestamptz);
+    CREATE TABLE public.customer_portal_tokens(id uuid DEFAULT gen_random_uuid(),email text,token_hash text,expires_at timestamptz,consumed_at timestamptz,used_at timestamptz);
     CREATE TABLE public.email_send_log(message_id text,template_name text,recipient_email text,status text);
     CREATE TABLE public.numbering_sequences(business_id uuid,record_type text,prefix text,next_number integer,padding_length integer,updated_at timestamptz);
     CREATE TABLE public.sms_conversations(id uuid DEFAULT gen_random_uuid(),business_id uuid,customer_phone text,customer_display_name text,customer_id uuid,last_message_at timestamptz,last_message_preview text,last_message_direction text,unread_count integer,updated_at timestamptz,UNIQUE(business_id,customer_phone));
@@ -58,12 +63,17 @@ beforeAll(async () => {
     CREATE FUNCTION public.move_to_dlq(text,text,bigint,jsonb) RETURNS boolean LANGUAGE sql SECURITY DEFINER AS $$ SELECT true $$;
     CREATE FUNCTION public.enqueue_email(text,jsonb) RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN IF current_setting('fixture.queue_fail',true)='yes' THEN RAISE EXCEPTION 'fixture queue failure'; END IF; RETURN 1; END $$;
     GRANT ALL ON ALL TABLES IN SCHEMA public TO anon,authenticated,service_role;
-    INSERT INTO public.workspaces VALUES('${business}','${user}');
+    INSERT INTO public.workspaces(id,owner_user_id) VALUES('${business}','${user}');
     INSERT INTO public.businesses VALUES('${business}','${business}','PPS');
     INSERT INTO public.platform_customers(id,business_id,display_name,email,phone) VALUES('${customer}','${business}','Synthetic customer','Owner_%@Example.com','0000000000');
     INSERT INTO public.numbering_sequences VALUES('${business}','payment','PAY',1,6,now());
   `);
+  await db.exec(readFileSync("src/test/security/approve-options-baseline.sql","utf8"));
+  await db.exec("CREATE FUNCTION public.quote_public_pricing(_quote_id uuid) RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$ SELECT to_jsonb(q) FROM public.platform_quotes q WHERE q.id = _quote_id AND q.deleted_at IS NULL $$");
   await db.exec(migration);
+  await db.exec("ALTER TABLE public.businesses ENABLE ROW LEVEL SECURITY; CREATE POLICY legacy_business_owner ON public.businesses FOR ALL TO authenticated USING(public.is_workspace_owner(auth.uid())) WITH CHECK(public.is_workspace_owner(auth.uid()))");
+  await db.exec("ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY; CREATE POLICY legacy_owner_role_management ON public.user_roles FOR ALL TO authenticated USING(public.is_workspace_owner(auth.uid())) WITH CHECK(public.is_workspace_owner(auth.uid()))");
+  await db.exec(readFileSync("supabase/migrations/20261210033000_security_second_pass.sql","utf8"));
   await db.exec("SELECT set_config('fixture.role','service_role',false)");
 }, 30000);
 afterAll(async () => { await db.close(); });
@@ -73,6 +83,9 @@ describe("compatible migration against isolated PostgreSQL fixtures", () => {
     const rows = await result(`SELECT proname,has_function_privilege('anon',oid,'EXECUTE') AS anon,has_function_privilege('authenticated',oid,'EXECUTE') AS staff,has_function_privilege('service_role',oid,'EXECUTE') AS service FROM pg_proc WHERE proname IN ('read_email_batch','delete_email','move_to_dlq','enqueue_email')`);
     expect(rows).toHaveLength(4);
     for (const row of rows) expect(row).toMatchObject({anon:false,staff:false,service:true});
+  });
+  it("explicitly preserves authenticated policy/UI helper execution after PUBLIC is revoked",async()=>{
+    expect(await result("SELECT has_function_privilege('authenticated','public.is_workspace_owner(uuid)','EXECUTE') AS owner_helper,has_function_privilege('authenticated','public.has_business_access(uuid,uuid)','EXECUTE') AS business_helper")).toEqual([{owner_helper:true,business_helper:true}]);
   });
   it("removes credential-table access and public intake bypass policies", async () => {
     expect(await result("SELECT has_table_privilege('authenticated','public.jobber_tokens','SELECT') AS readable")).toEqual([{readable:false}]);
@@ -149,5 +162,71 @@ describe("transactional payment fixtures, no provider calls", () => {
     await reconcile();
     expect(await result("SELECT amount_paid FROM public.platform_invoices")).toEqual([{amount_paid:"0"}]);
     expect(await result("SELECT count(*)::int AS n FROM public.platform_payments")).toEqual([{n:1}]);
+  });
+});
+describe("second-pass database boundaries", () => {
+  async function asUser(uid:string,sql:string) {
+    await db.exec(`SELECT set_config('fixture.role','authenticated',false),set_config('fixture.uid','${uid}',false); SET ROLE authenticated;`);
+    try { return await db.exec(sql); } finally { await db.exec("RESET ROLE; SELECT set_config('fixture.role','service_role',false)"); }
+  }
+  it("ordinary users cannot provision a workspace or gain global admin", async () => {
+    await expect(asUser(customer,`INSERT INTO public.workspaces(id,owner_user_id) VALUES(gen_random_uuid(),'${customer}')`)).rejects.toThrow();
+    await expect(asUser(customer,`INSERT INTO public.user_roles VALUES('${customer}','admin')`)).rejects.toThrow();
+  });
+  it("existing owners retain workspace metadata editing but not global role mutation", async () => {
+    await asUser(user,`UPDATE public.workspaces SET name='Synthetic workspace' WHERE id='${business}'`);
+    expect(await result("SELECT name FROM public.workspaces WHERE id=$1",[business])).toEqual([{name:"Synthetic workspace"}]);
+    await expect(asUser(user,`INSERT INTO public.user_roles VALUES('${customer}','admin')`)).rejects.toThrow();
+    await expect(asUser(user,`UPDATE public.workspaces SET owner_user_id='${customer}' WHERE id='${business}'`)).rejects.toThrow();
+  });
+  it("restrictive policy still denies provisioning after an alternate INSERT grant", async () => {
+    await db.exec("GRANT INSERT ON public.workspaces TO authenticated");
+    try { await expect(asUser(customer,`INSERT INTO public.workspaces(id,owner_user_id) VALUES(gen_random_uuid(),'${customer}')`)).rejects.toThrow("row-level security"); }
+    finally { await db.exec("REVOKE INSERT ON public.workspaces FROM authenticated"); }
+  });
+  it("restrictive global-role policy denies an owner even after an alternate write grant",async()=>{
+    await db.exec("GRANT INSERT ON public.user_roles TO authenticated");
+    try { await expect(asUser(user,`INSERT INTO public.user_roles VALUES('${customer}','admin')`)).rejects.toThrow("row-level security"); }
+    finally { await db.exec("REVOKE INSERT ON public.user_roles FROM authenticated"); }
+  });
+  it("identity trigger still denies ownership reassignment after an alternate column grant", async () => {
+    await db.exec("GRANT UPDATE(owner_user_id) ON public.workspaces TO authenticated");
+    try { await expect(asUser(user,`UPDATE public.workspaces SET owner_user_id='${customer}' WHERE id='${business}'`)).rejects.toThrow("workspace_identity_is_server_managed"); }
+    finally { await db.exec("REVOKE UPDATE(owner_user_id) ON public.workspaces FROM authenticated"); }
+  });
+  it("browser callers cannot reassign a business to bootstrap ownership",async()=>{
+    await expect(asUser(user,`UPDATE public.businesses SET workspace_id='${customer}' WHERE id='${business}'`)).rejects.toThrow();
+    expect(await result("SELECT has_column_privilege('authenticated','public.businesses','workspace_id','UPDATE') AS can_reassign")).toEqual([{can_reassign:false}]);
+  });
+  it("trusted service onboarding remains possible without promoting an existing user", async () => {
+    await db.exec("SET ROLE service_role; INSERT INTO public.workspaces(id,owner_user_id,name) VALUES(gen_random_uuid(),'55555555-5555-4555-8555-555555555555','Isolated onboarding'); RESET ROLE;");
+    expect(await result("SELECT count(*)::int AS n FROM public.workspaces")).toEqual([{n:2}]);
+    expect(await result("SELECT count(*)::int AS n FROM public.user_roles")).toEqual([{n:0}]);
+  });
+  it("global SMS opt-out phones and reasons have no browser read grant", async () => {
+    expect(await result("SELECT has_table_privilege('anon','public.sms_opt_outs','SELECT') AS anon,has_table_privilege('authenticated','public.sms_opt_outs','SELECT') AS staff,has_table_privilege('service_role','public.sms_opt_outs','SELECT') AS service")).toEqual([{anon:false,staff:false,service:true}]);
+  });
+  it("redeems one magic link into a separate session and refuses replay", async () => {
+    await db.query("INSERT INTO public.customer_portal_tokens(email,token_hash,expires_at) VALUES($1,$2,now()+interval '30 minutes')",["owner_%@example.com","b".repeat(64)]);
+    await db.query("SELECT public.portal_redeem_link($1,$2)",["b".repeat(64),"c".repeat(64)]);
+    await expect(db.query("SELECT public.portal_redeem_link($1,$2)",["b".repeat(64),"d".repeat(64)])).rejects.toThrow("invalid_link");
+    expect(await result("SELECT count(*)::int AS n FROM public.customer_portal_sessions")).toEqual([{n:1}]);
+    expect(await result("SELECT email FROM public.customer_portal_sessions WHERE token_hash=$1 AND expires_at>now()",["c".repeat(64)])).toEqual([{email:"owner_%@example.com"}]);
+  });
+  it.each(["draft","declined","expired","converted"])("does not change a %s quote through request_changes",async status=>{
+    await db.query("INSERT INTO public.platform_quotes(id,business_id,customer_id,status,sent_at,valid_until) VALUES($1,$2,$3,$4,now(),CURRENT_DATE+1) ON CONFLICT(id) DO UPDATE SET status=excluded.status,valid_until=excluded.valid_until",[invoice,business,customer,status]);
+    await expect(db.query("SELECT public.transition_public_quote($1,'request_changes',null,'Synthetic note')",[invoice])).rejects.toThrow("quote_not_eligible");
+  });
+  it("refuses expired or unpublished standard and option approvals",async()=>{
+    await db.query("UPDATE public.platform_quotes SET status='sent',sent_at=null,valid_until=CURRENT_DATE+1,accepted_snapshot=null WHERE id=$1",[invoice]);
+    await expect(db.query("SELECT public.transition_public_quote($1,'approve','Fixture',null)",[invoice])).rejects.toThrow("quote_not_eligible");
+    await expect(db.query("SELECT public.approve_quote_options($1,'Fixture','{}','')",[invoice])).rejects.toThrow("quote_not_eligible");
+    await db.query("UPDATE public.platform_quotes SET sent_at=now(),valid_until=CURRENT_DATE-1 WHERE id=$1",[invoice]);
+    await expect(db.query("SELECT public.transition_public_quote($1,'approve','Fixture',null)",[invoice])).rejects.toThrow("quote_not_eligible");
+  });
+  it("atomically approves eligible sent work and returns idempotent replay",async()=>{
+    await db.query("UPDATE public.platform_quotes SET status='sent',sent_at=now(),valid_until=CURRENT_DATE+1 WHERE id=$1",[invoice]);
+    expect(await result("SELECT public.transition_public_quote($1,'approve','Fixture',null) AS state",[invoice])).toEqual([{state:"approved"}]);
+    expect(await result("SELECT public.transition_public_quote($1,'approve','Fixture',null) AS state",[invoice])).toEqual([{state:"already_approved"}]);
   });
 });

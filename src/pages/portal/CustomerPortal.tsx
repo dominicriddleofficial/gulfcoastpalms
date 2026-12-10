@@ -1,5 +1,6 @@
+import { readPortalCredential, savePortalSession } from "@/lib/portal-session";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -91,8 +92,8 @@ function Sent({ email }: { email: string }) {
 }
 
 export default function CustomerPortal() {
-  const [params] = useSearchParams();
-  const token = params.get("token");
+  const [credential] = useState(readPortalCredential);
+  const token = credential?.token;
   const [data, setData] = useState<PortalData | null>(null);
   const [loading, setLoading] = useState<boolean>(!!token);
   const [error, setError] = useState<string | null>(null);
@@ -103,7 +104,14 @@ export default function CustomerPortal() {
     let cancelled = false;
     (async () => {
       try {
-        const { data: res, error } = await supabase.functions.invoke("customer-portal-data", { body: { token } });
+        let sessionToken = token;
+        if (credential?.kind === "link") {
+          const redeemed = await supabase.functions.invoke("customer-portal-data", { body: { action: "redeem", token } });
+          if (redeemed.error || typeof redeemed.data?.session_token !== "string") throw new Error("Link expired or already used. Request a new link.");
+          sessionToken = redeemed.data.session_token;
+          savePortalSession(sessionToken, redeemed.data.expires_at);
+        }
+        const { data: res, error } = await supabase.functions.invoke("customer-portal-data", { body: { session_token: sessionToken } });
         if (cancelled) return;
         if (error) throw error;
         if (res?.error) throw new Error(res.error);

@@ -1,5 +1,5 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { createClient } from "npm:@supabase/supabase-js@2.104.0";
+import { corsHeaders } from "npm:@supabase/supabase-js@2.104.0/cors";
 import { createOpenAI } from "npm:@ai-sdk/openai@3";
 import { streamText, Output, jsonSchema, APICallError, NoObjectGeneratedError } from "npm:ai@6";
 import { decideQuoteAiAccess, audioUploadType, MAX_AUDIO_BYTES, MAX_TRANSCRIPT_CHARS, shapeTranscript } from "./authz.ts";

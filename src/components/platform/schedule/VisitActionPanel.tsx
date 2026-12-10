@@ -155,6 +155,7 @@ export function VisitActionPanel({
       </div>
 
       <OnMyWaySheet
+        jobberJobId={jobberJobId}
         open={omwOpen}
         onClose={() => setOmwOpen(false)}
         customerName={customerName}

@@ -1,3 +1,4 @@
+import { isPrivateRoute } from "./seo/indexing-policy.mjs";
 import { createRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
@@ -14,10 +15,11 @@ void import("@/integrations/supabase/client").then(({ supabase }) => {
 const logErrorToSupabase = async (errorMessage: string, errorStack: string) => {
   try {
     const { supabase } = await import("@/integrations/supabase/client");
+    const privatePage = isPrivateRoute(window.location.pathname);
     await supabase.from("error_logs").insert({
-      error_message: errorMessage,
-      error_stack: errorStack,
-      page_url: window.location.href,
+      error_message: privatePage ? "Private page error" : errorMessage,
+      error_stack: privatePage ? "" : errorStack,
+      page_url: privatePage ? "/private" : window.location.pathname,
       user_agent: navigator.userAgent,
     });
   } catch {

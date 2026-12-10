@@ -1,3 +1,4 @@
+import { authorizedCrewMessage } from "../_shared/crew-message.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { denyClimberRequest } from "../_shared/climber-deny.ts";
 
@@ -27,7 +28,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const restricted = await denyClimberRequest(req, corsHeaders, { permission: "can_manage_communications" });
+    const requestBody=await req.clone().json();
+    const crewMessage=requestBody.purpose==="on_my_way" ? await authorizedCrewMessage(req) : null;
+    if(requestBody.purpose==="on_my_way" && !crewMessage) return new Response(JSON.stringify({error:"Assigned visit unavailable"}),{status:403,headers:corsHeaders});
+    const restricted = crewMessage ? null : await denyClimberRequest(req, corsHeaders, { permission: "can_manage_communications" });
     if (restricted) return restricted;
     const SIMPLETEXTING_API_KEY = Deno.env.get("SIMPLETEXTING_API_KEY");
     if (!SIMPLETEXTING_API_KEY) {
@@ -94,7 +98,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const { to, message } = await req.json();
+    const { to, message } = crewMessage ?? await req.json();
 
     if (!to || !message) {
       return new Response(

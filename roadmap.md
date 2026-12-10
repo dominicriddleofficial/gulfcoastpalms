@@ -26,3 +26,11 @@
 - [ ] Payment rollout: implemented and isolated fixtures pass; depends on approved migration/deployment
 - [ ] Toolchain: requested core packages patched, frozen install passed; remaining advisories and hosting verification listed in report
 - [x] 92 targeted tests, automatic type/build gate, and evidence report; full production SEO build/deployment still unverified
+
+# Second defensive audit pass
+- [x] Workspace/business ownership and global-role boundary implemented; effective live metadata and synthetic command tests verified (SQL still unapplied)
+- [x] Single-use portal redemption/session and URL privacy implemented and isolated tests pass (rollout requires SQL approval)
+- [x] Bounded chat, verified uploads, recipient scope and linked job/visit validation implemented and targeted tests pass
+- [x] Closed/published/expired quote transitions and compatible replay implemented; isolated SQL tests pass
+- [ ] Scheduler identity repair: retain cadence/active flags; pending exact SQL and managed binding approval
+- [x] Pinned direct floating runtime imports, 139 affected tests, 10 Deno handler checks and automatic build gate pass; deployment and full CI remain unverified

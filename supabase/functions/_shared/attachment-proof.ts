@@ -17,3 +17,23 @@ export async function verifyAttachment(value: string, key: string): Promise<stri
     return different === 0 ? path : null;
   } catch { return null; }
 }
+export function validAttachmentHeader(ext: string, bytes: Uint8Array): boolean {
+  const ascii=(start:number,end:number)=>String.fromCharCode(...bytes.slice(start,end));
+  if(ext==="pdf") return ascii(0,5)==="%PDF-";
+  if(ext==="doc") return [208,207,17,224,161,177,26,225].every((n,i)=>bytes[i]===n);
+  if(ext==="docx") return bytes[0]===80 && bytes[1]===75 && new TextDecoder("latin1").decode(bytes).includes("word/document.xml");
+  if(ext==="wav") return ascii(0,4)==="RIFF" && ascii(8,12)==="WAVE";
+  if(ext==="mp3") return ascii(0,3)==="ID3" || (bytes[0]===255 && (bytes[1]&224)===224);
+  if(ext==="m4a") return ascii(4,8)==="ftyp";
+  if(ext==="webm") return [26,69,223,163].every((n,i)=>bytes[i]===n);
+  if(ext==="ogg") return ascii(0,4)==="OggS";
+  return false;
+}
+export async function limitedRequestBytes(req: Request, maximum: number): Promise<Uint8Array<ArrayBuffer>> {
+  const reader=req.body?.getReader(); if(!reader) throw new Error("Missing body");
+  const chunks: Uint8Array[]=[]; let size=0;
+  while(true) { const next=await reader.read(); if(next.done) break; size+=next.value.byteLength;
+    if(size>maximum) { await reader.cancel(); throw new Error("Body too large"); } chunks.push(next.value); }
+  const all=new Uint8Array(size); let offset=0; for(const chunk of chunks) { all.set(chunk,offset); offset+=chunk.length; }
+  return all;
+}

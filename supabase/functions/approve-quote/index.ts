@@ -108,14 +108,7 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "change_notes required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
-      const { error } = await supabase
-        .from("platform_quotes")
-        .update({
-          status: "changes_requested",
-          change_request_notes: change_notes.trim(),
-          change_requested_at: new Date().toISOString(),
-        })
-        .eq("id", quote_id);
+      const { error } = await supabase.rpc("transition_public_quote", { _quote_id: quote_id, _action: "request_changes", _name: null, _notes: change_notes.trim() });
 
       if (error) {
         return new Response(JSON.stringify({ error: "Failed to submit change request" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -162,6 +155,7 @@ Deno.serve(async (req) => {
           quote_nothing_selected: [400, "Turn on at least one line item to approve this quote."],
           quote_invalid_option: [400, "One of the chosen options isn't part of this quote. Reload the page and try again."],
           quote_already_approved: [409, "This quote was already approved with different choices."],
+          quote_not_eligible: [409, "This quote is not open for approval."],
           quote_closed: [409, "This quote is no longer open for approval."],
           quote_not_found: [404, "Quote not found."],
           quote_bad_name: [400, "approved_by name required"],
@@ -214,17 +208,9 @@ Deno.serve(async (req) => {
 
     // Guard against duplicate approvals at the SQL level: only flip status when it's
     // currently in a non-approved state. If 0 rows match, treat as already approved.
-    const { data: updatedRows, error } = await supabase
-      .from("platform_quotes")
-      .update({
-        status: "approved",
-        approved_by: approved_by.trim(),
-        approved_at: new Date().toISOString(),
-        accepted_at: new Date().toISOString(),
-      })
-      .eq("id", quote_id)
-      .not("status", "in", "(approved,accepted,won,converted)")
-      .select("id");
+    const transition = await supabase.rpc("transition_public_quote", { _quote_id: quote_id, _action: "approve", _name: approved_by.trim(), _notes: null });
+    const error = transition.error;
+    const updatedRows = transition.data === "approved" ? [{ id: quote_id }] : [];
 
     if (error) {
       return new Response(JSON.stringify({ error: "Failed to approve quote" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });

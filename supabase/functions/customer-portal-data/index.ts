@@ -15,27 +15,18 @@ async function sha256(input: string): Promise<string> {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
-    const { token, action } = await req.json();
-    if (!token || typeof token !== "string" || !/^([0-9a-f]{64})$/.test(token)) {
-      return new Response(JSON.stringify({ error: "Invalid token" }), { status: 400, headers: JSON_HEADERS });
+    const { token, action, session_token } = await req.json();
+    const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+    if (action === "redeem") {
+      if (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) return new Response(JSON.stringify({ error: "Link expired or invalid" }), { status: 401, headers: JSON_HEADERS });
+      const sessionToken = Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b => b.toString(16).padStart(2,"0")).join("");
+      const redeemed = await supabase.rpc("portal_redeem_link", { _link_hash: await sha256(token), _session_hash: await sha256(sessionToken) });
+      if (redeemed.error || !redeemed.data) return new Response(JSON.stringify({ error: "Link expired or invalid" }), { status: 401, headers: JSON_HEADERS });
+      return new Response(JSON.stringify({ session_token: sessionToken, expires_at: redeemed.data }), { headers: JSON_HEADERS });
     }
-    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const tokenHash = await sha256(token);
-
-    const { data: tokenRow, error: tokenError } = await supabase
-      .from("customer_portal_tokens")
-      .select("id, email, expires_at, consumed_at")
-      .eq("token_hash", tokenHash)
-      .maybeSingle();
-
-    if (tokenError || !tokenRow || new Date(tokenRow.expires_at) <= new Date()) {
-      return new Response(JSON.stringify({ error: "Link expired or invalid" }), { status: 401, headers: JSON_HEADERS });
-    }
-    // Mark consumed (one-time, but allow re-fetch within session = mark used_at, allow until expiry)
-    if (!tokenRow.consumed_at) {
-      const used = await supabase.from("customer_portal_tokens").update({ consumed_at: new Date().toISOString(), used_at: new Date().toISOString() }).eq("id", tokenRow.id).gt("expires_at", new Date().toISOString());
-      if (used.error) throw new Error("Token update failed");
-    }
+    if (typeof session_token !== "string" || !/^[0-9a-f]{64}$/.test(session_token)) return new Response(JSON.stringify({ error: "Session expired" }), { status: 401, headers: JSON_HEADERS });
+    const { data: tokenRow, error: tokenError } = await supabase.from("customer_portal_sessions").select("email,expires_at").eq("token_hash", await sha256(session_token)).gt("expires_at", new Date().toISOString()).maybeSingle();
+    if (tokenError || !tokenRow) return new Response(JSON.stringify({ error: "Session expired" }), { status: 401, headers: JSON_HEADERS });
 
     // Find all customer records for this email (could be in multiple businesses)
     const { data: customers, error: customerError } = await supabase.rpc("portal_exact_customers", { _email: tokenRow.email });
