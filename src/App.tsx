@@ -8,6 +8,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { BusinessProvider } from "@/contexts/BusinessContext";
 import { trackPageView, handleTrackedClick } from "@/lib/analytics";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import StaffBoundary from "@/components/auth/StaffBoundary";
 import { CreateSheetsProvider } from "@/components/platform/CreateSheetsProvider";
 import { installQueryCacheMirror } from "@/lib/queryCacheMirror";
 
@@ -206,27 +207,29 @@ const App = () => (
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <BusinessProvider>
-          <ErrorBoundary>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-              <CreateSheetsProvider>
-                <RouteTracker />
-                <Suspense fallback={<RouteSuspenseFallback />}>
-                  <Routes>
-                    {MarketingRoutes()}
-                    {AdminRoutes()}
-                    {PlatformRoutes()}
-                    {PortalRoutes()}
-                    {PublicRoutes()}
-                  </Routes>
-                </Suspense>
-                <RouteIndexing />
-              </CreateSheetsProvider>
-            </BrowserRouter>
-          </ErrorBoundary>
-        </BusinessProvider>
+        <BrowserRouter>
+          <StaffBoundary>
+            <BusinessProvider>
+              <ErrorBoundary>
+                <Toaster />
+                <Sonner />
+                <CreateSheetsProvider>
+                  <RouteTracker />
+                  <Suspense fallback={<RouteSuspenseFallback />}>
+                    <Routes>
+                      {MarketingRoutes()}
+                      {AdminRoutes()}
+                      {PlatformRoutes()}
+                      {PortalRoutes()}
+                      {PublicRoutes()}
+                    </Routes>
+                  </Suspense>
+                  <RouteIndexing />
+                </CreateSheetsProvider>
+              </ErrorBoundary>
+            </BusinessProvider>
+          </StaffBoundary>
+        </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
   </HelmetProvider>

@@ -117,6 +117,10 @@ export default function PlatformSettings() {
             {/* Numbering */}
             <NumberingSection businessId={selectedBusinessId} />
 
+            <SettingsSection title="Account security" icon={Smartphone}>
+              <a className="text-primary underline" href="/platform/security">Set up or check two-factor sign-in</a>
+            </SettingsSection>
+
             {/* Notification Preferences */}
             <NotificationPreferencesSection />
 
