@@ -47,6 +47,9 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  const passwordState = await admin.from("platform_user_profiles").select("must_change_password").eq("user_id", callerId).maybeSingle();
+  if (passwordState.error || passwordState.data?.must_change_password) return bad(403, "Change your password first");
+
   const { data: isOwner } = await admin.rpc("is_workspace_owner", {
     _user_id: callerId,
   });
@@ -72,16 +75,18 @@ Deno.serve(async (req) => {
   if (business_ids.length === 0) return bad(400, "Select at least one workspace");
 
   // Verify caller actually owns the businesses they're granting access to
-  const { data: ownedBiz } = await admin
+  const { data: ownedBiz, error: ownershipError } = await admin
     .from("businesses")
     .select("id, workspace_id, workspaces!inner(owner_user_id)")
     .in("id", business_ids);
+  if (ownershipError) return bad(503, "Could not verify workspace access");
   const ownedIds = new Set(
     (ownedBiz || [])
-      .filter((b: { workspaces: { owner_user_id: string } | null }) =>
-        b.workspaces?.owner_user_id === callerId,
-      )
-      .map((b: { id: string }) => b.id),
+      .filter((b) => {
+        const workspace = Array.isArray(b.workspaces) ? b.workspaces[0] : b.workspaces;
+        return workspace?.owner_user_id === callerId;
+      })
+      .map((b) => b.id),
   );
   for (const id of business_ids) {
     if (!ownedIds.has(id)) return bad(403, "You don't own one of the selected workspaces");
@@ -99,12 +104,12 @@ Deno.serve(async (req) => {
   });
 
   if (createErr || !created?.user) {
-    return bad(400, createErr?.message || "Could not create user");
+    return bad(400, "Could not create user");
   }
   const newUserId = created.user.id;
 
   // Ensure profile reflects the flag (trigger should set it, but be explicit)
-  await admin.from("platform_user_profiles").upsert(
+  const profileSave = await admin.from("platform_user_profiles").upsert(
     {
       user_id: newUserId,
       email,
@@ -113,6 +118,7 @@ Deno.serve(async (req) => {
     },
     { onConflict: "user_id" },
   );
+  if (profileSave.error) return bad(503, "Account created, but password requirement could not be saved. Do not share the temporary credentials yet.");
 
   // Permission map by role
   const isElevated = role === "owner" || role === "office_manager";
@@ -141,7 +147,7 @@ Deno.serve(async (req) => {
     .upsert(accessRows, { onConflict: "user_id,business_id" });
 
   if (accessErr) {
-    return bad(500, `User created but access grant failed: ${accessErr.message}`);
+    return bad(500, "Account created, but workspace access could not be saved");
   }
 
   return new Response(

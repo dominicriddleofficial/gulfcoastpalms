@@ -41,3 +41,9 @@
 - [x] Individual existing-work photo gallery without invented job pairs or locations
 - [x] 26 focused tests, isolated real prerender + SEO gate (72 routes/67 canonical URLs/971 internal links/162 schemas), mobile and desktop checks; no publishing
 - [ ] Full production-bundle + post-build gate evidence: environment supplies only automatic build OK, not production artifacts; manual project builds prohibited here. Isolated prerender/SEO verification completed, not misreported as a production build.
+
+# Final compatibility/security verification
+- [x] Header-first relay and confirmed PPS legacy contract; synthetic checks only
+- [ ] Structural privilege, temporary-password, tenant/profile and site-asset boundaries; exact SQL approval required before application
+- [x] Managed password UI/handler, 123 synthetic/security/public regressions and mobile checks; source only
+- [x] Supported hosting evidence, compatible document CSP/privacy and final staged/deployed report; actual response headers require provider configuration

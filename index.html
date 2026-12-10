@@ -2,6 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Hosting ignores _headers; this is a document CSP fallback, not response-header/frame protection. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://js.stripe.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.facebook.com https://api.stripe.com https://*.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com; worker-src 'self' blob:; form-action 'self'" />
     <script data-arborist-capture>
       // Private arborist quote links: move the access key out of the address bar before any tracking script runs.
       // Each step is isolated so a blocked storage API can never leave the key in the URL or let trackers load.
@@ -9,7 +11,7 @@
         var path = "";
         try { path = location.pathname.replace(/\/+$/, ""); } catch (e) {}
         // Establish privacy before any configuration, loader, or app code executes.
-        var privatePath = function (p) { return /^\/(platform|portal|admin|ops|app|employee|pay|q|arborist-link|preview)(\/|$)/.test(p) || /^\/quote\//.test(p) || /^\/\.lovable(\/|$)/.test(p); };
+        var privatePath = function (p) { return /^\/(platform|portal|admin|ops|app|employee|pay|q|arborist-link|preview|reset-password)(\/|$)/.test(p) || /^\/quote\//.test(p) || /^\/\.lovable(\/|$)/.test(p); };
         window.__gcpIsSensitivePath = privatePath;
         if (privatePath(path)) window.__gcpNoTracking = true;
         // Trackers already loaded in a marketing document must never see a private SPA URL.

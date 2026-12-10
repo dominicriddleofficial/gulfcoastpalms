@@ -6,13 +6,13 @@ import { PRIVATE_HEADERS, STAFF_ROLES, UUID_RE } from "../../../supabase/functio
 const code = transformSync(readFileSync("supabase/functions/_shared/authorize.ts", "utf8").replace(/^import .*;$/gm, "").replace(/export /g, ""), { loader: "ts", format: "cjs", target: "es2022" }).code;
 const biz = "11111111-1111-4111-8111-111111111111";
 const other = "22222222-2222-4222-8222-222222222222";
-type Fixture = { user?: boolean; restricted?: boolean; restrictionError?: boolean; role?: string; active?: boolean; owner?: boolean; permission?: boolean; targetBusiness?: string };
+type Fixture = { user?: boolean; restricted?: boolean; restrictionError?: boolean; passwordRequired?: boolean; profileError?: boolean; role?: string; active?: boolean; owner?: boolean; permission?: boolean; targetBusiness?: string };
 async function check(f: Fixture, body: Record<string, unknown> = { business_id: biz }, options: Record<string, unknown> = {}, token = "synthetic-user") {
   const db = {
     auth: { getUser: async () => ({ data: { user: f.user === false ? null : { id: "synthetic-user-id" } }, error: f.user === false ? new Error("expired") : null }) },
     rpc: async () => ({ data: f.restricted ?? false, error: f.restrictionError ? new Error("outage") : null }),
     from: (table: string) => {
-      const result = { data: table === "user_business_access" ? (f.active === false ? [] : [{ business_id: biz, role_name: f.role ?? "office_manager", can_manage_payments: f.permission ?? true }]) : table === "businesses" ? (f.owner ? [{ id: biz }] : []) : { business_id: f.targetBusiness ?? biz }, error: null };
+      const result = { data: table === "platform_user_profiles" ? {must_change_password: f.passwordRequired ?? false} : table === "user_business_access" ? (f.active === false ? [] : [{ business_id: biz, role_name: f.role ?? "office_manager", can_manage_payments: f.permission ?? true }]) : table === "businesses" ? (f.owner ? [{ id: biz }] : []) : { business_id: f.targetBusiness ?? biz }, error: table === "platform_user_profiles" && f.profileError ? new Error("outage") : null };
       const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => result, then: (resolve: (v: typeof result) => unknown) => Promise.resolve(result).then(resolve) };
       return chain;
     },
@@ -26,6 +26,8 @@ describe("positive staff and internal authorization", () => {
   it("rejects restricted climbers", async () => expect((await check({ restricted: true }))?.status).toBe(403));
   it("fails closed on restriction lookup outage", async () => expect((await check({ restrictionError: true }))?.status).toBe(403));
   it("rejects inactive assignments", async () => expect((await check({ active: false }))?.status).toBe(403));
+  it("rejects outstanding temporary credentials", async () => expect((await check({ passwordRequired: true }))?.status).toBe(403));
+  it("fails closed on password-state lookup failure", async () => expect((await check({ profileError: true }))?.status).toBe(403));
   it("rejects unknown role names", async () => expect((await check({ role: "made-up-admin" }))?.status).toBe(403));
   it("requires payment collection permission", async () => expect((await check({ permission: false }, { business_id: biz }, { permission: "can_manage_payments" }))?.status).toBe(403));
   it("allows active office staff with collection permission", async () => expect(await check({}, { business_id: biz }, { permission: "can_manage_payments" })).toBeNull());

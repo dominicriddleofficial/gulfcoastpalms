@@ -1,0 +1,62 @@
+// @vitest-environment node
+import {PGlite} from "@electric-sql/pglite";
+import {readFileSync} from "node:fs";
+import {beforeAll,afterAll,describe,it,expect} from "vitest";
+const db=new PGlite();
+const owner='11111111-1111-4111-8111-111111111111',staff='22222222-2222-4222-8222-222222222222',other='33333333-3333-4333-8333-333333333333';
+beforeAll(async()=>{
+ await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role BYPASSRLS;CREATE SCHEMA auth;CREATE SCHEMA storage;
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('fixture.uid',true),'')::uuid$$;
+ CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql AS $$SELECT jsonb_build_object('role',current_setting('fixture.role',true))$$;
+ GRANT USAGE ON SCHEMA auth,storage TO authenticated,anon,service_role;
+ CREATE TABLE public.platform_user_profiles(user_id uuid PRIMARY KEY,email text,display_name text,must_change_password boolean,crew_tracking_consent_at timestamptz);
+ CREATE TABLE public.workspaces(id uuid PRIMARY KEY,owner_user_id uuid);
+ CREATE TABLE public.businesses(id uuid PRIMARY KEY,workspace_id uuid,shortcode text);
+ CREATE TABLE public.user_business_access(user_id uuid,business_id uuid,role_name text);
+ CREATE TABLE public.user_roles(user_id uuid,role text);
+ CREATE TABLE public.arborist_climber_access(user_id uuid);
+ CREATE TABLE public.platform_jobs(id uuid,business_id uuid);
+ CREATE TABLE storage.objects(id uuid,name text,bucket_id text,metadata jsonb);
+ CREATE FUNCTION public.has_role(uuid,text) RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$SELECT false$$;
+ CREATE FUNCTION public.is_restricted_climber(uuid) RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$SELECT false$$;
+ CREATE FUNCTION public.security_actor_matches(_user_id uuid) RETURNS boolean LANGUAGE sql AS $$SELECT _user_id=auth.uid()$$;
+ CREATE FUNCTION public.has_business_access(_user_id uuid,_business_id uuid) RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$SELECT public.security_actor_matches(_user_id) AND EXISTS(SELECT 1 FROM public.user_business_access a WHERE a.user_id=_user_id AND a.business_id=_business_id)$$;
+ GRANT ALL ON ALL TABLES IN SCHEMA public TO PUBLIC,anon,authenticated,service_role;
+ GRANT ALL ON ALL TABLES IN SCHEMA storage TO authenticated,service_role;
+ GRANT SELECT ON storage.objects TO anon;
+ GRANT UPDATE(must_change_password),REFERENCES(user_id) ON public.platform_user_profiles TO PUBLIC;
+ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO PUBLIC,anon,authenticated,service_role;
+ ALTER TABLE public.platform_user_profiles ENABLE ROW LEVEL SECURITY;
+ CREATE POLICY legacy_profile ON public.platform_user_profiles FOR ALL TO authenticated USING(true) WITH CHECK(true);
+ ALTER TABLE public.user_business_access ENABLE ROW LEVEL SECURITY;
+ CREATE POLICY legacy_access ON public.user_business_access FOR ALL TO authenticated USING(true) WITH CHECK(true);
+ ALTER TABLE public.platform_jobs ENABLE ROW LEVEL SECURITY;
+ CREATE POLICY legacy_jobs ON public.platform_jobs FOR ALL TO authenticated USING(true) WITH CHECK(true);
+ ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+ CREATE POLICY "Authenticated users can upload to site-assets" ON storage.objects FOR INSERT TO authenticated WITH CHECK(bucket_id='site-assets');
+ CREATE POLICY public_asset_read ON storage.objects FOR SELECT TO anon,authenticated USING(bucket_id='site-assets');
+ INSERT INTO public.workspaces VALUES('${owner}','${owner}'),('${other}','${other}');
+ INSERT INTO public.businesses VALUES('${owner}','${owner}','GCP'),('${other}','${other}','PPS');
+ INSERT INTO public.platform_user_profiles VALUES('${owner}','owner@fixture.invalid','Owner',false,null),('${staff}','staff@fixture.invalid','Staff',true,null),('${other}','other@fixture.invalid','Other',false,null);
+ INSERT INTO public.user_business_access VALUES('${staff}','${owner}','crew'),('${other}','${other}','owner');
+ INSERT INTO public.platform_jobs VALUES('${owner}','${owner}');
+ INSERT INTO storage.objects VALUES('${owner}','gallery/photo.webp','site-assets','{"size":100,"mimetype":"image/webp"}');`);
+ await db.exec(readFileSync('docs/security/security-compatibility.pending.sql','utf8'));
+},30000);
+afterAll(()=>db.close());
+async function actor(uid:string){await db.exec(`RESET ROLE;SELECT set_config('fixture.uid','${uid}',false);SELECT set_config('fixture.role','authenticated',false);SET ROLE authenticated;`);}
+async function root(){await db.exec('RESET ROLE');}
+describe('isolated compatibility migration',()=>{
+ it('removes structural table/column and inherited PUBLIC privileges',async()=>{await root();const r=await db.query(`SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND (has_table_privilege('authenticated',c.oid,'TRUNCATE') OR has_table_privilege('anon',c.oid,'TRIGGER') OR has_any_column_privilege('authenticated',c.oid,'REFERENCES'))`);expect(r.rows).toEqual([{n:0}]);});
+ it('removes structural default privileges for future tables',async()=>{await root();await db.exec('CREATE TABLE public.future_fixture(id int)');expect((await db.query(`SELECT has_table_privilege('anon','public.future_fixture','TRUNCATE') AS allowed`)).rows).toEqual([{allowed:false}]);});
+ it('preserves service-role structural access',async()=>{await root();expect((await db.query(`SELECT has_table_privilege('service_role','public.platform_jobs','TRUNCATE') AS allowed`)).rows).toEqual([{allowed:true}]);});
+ it('blocks ordinary profile flag writes even with legacy broad policy',async()=>{await actor(staff);await expect(db.exec(`UPDATE public.platform_user_profiles SET must_change_password=false WHERE user_id='${staff}'`)).rejects.toThrow();});
+ it('hides operations while a temporary password remains outstanding',async()=>{await actor(staff);expect((await db.query('SELECT * FROM public.platform_jobs')).rows).toEqual([]);expect((await db.query(`SELECT public.has_business_access('${staff}','${owner}') AS allowed`)).rows).toEqual([{allowed:false}]);});
+ it('preserves own flag reads for the required action',async()=>{await actor(staff);expect((await db.query(`SELECT must_change_password FROM public.platform_user_profiles WHERE user_id='${staff}'`)).rows).toEqual([{must_change_password:true}]);});
+ it('preserves trusted owner operations and own name edits',async()=>{await actor(owner);expect((await db.query('SELECT * FROM public.platform_jobs')).rows).toHaveLength(1);await db.exec(`UPDATE public.platform_user_profiles SET display_name='Changed owner' WHERE user_id='${owner}'`);});
+ it('prevents workspace A owner viewing or editing B membership',async()=>{await actor(owner);expect((await db.query(`SELECT * FROM public.user_business_access WHERE business_id='${other}'`)).rows).toEqual([]);await expect(db.exec(`INSERT INTO public.user_business_access VALUES('${owner}','${other}','owner')`)).rejects.toThrow();});
+ it('permits owner management only within owned workspace',async()=>{await actor(owner);await db.exec(`UPDATE public.user_business_access SET role_name='crew' WHERE user_id='${staff}' AND business_id='${owner}'`);expect((await db.query(`SELECT * FROM public.user_business_access WHERE business_id='${owner}'`)).rows).toHaveLength(1);});
+ it('allows owner image upload and rejects ordinary staff, invalid type and oversize',async()=>{await actor(owner);await db.exec(`INSERT INTO storage.objects VALUES(gen_random_uuid(),'gallery/new.webp','site-assets','{"size":100,"mimetype":"image/webp"}')`);for(const meta of ['{"size":52428801,"mimetype":"image/webp"}','{"size":100,"mimetype":"text/html"}'])await expect(db.exec(`INSERT INTO storage.objects VALUES(gen_random_uuid(),'gallery/fail.webp','site-assets','${meta}')`)).rejects.toThrow();await actor(other);await expect(db.exec(`INSERT INTO storage.objects VALUES(gen_random_uuid(),'gallery/staff.webp','site-assets','{"size":100,"mimetype":"image/webp"}')`)).rejects.toThrow();});
+ it('retains public asset reads for signed-out and non-editor users',async()=>{await actor(other);expect((await db.query('SELECT * FROM storage.objects')).rows.length).toBeGreaterThan(0);await db.exec('RESET ROLE;SET ROLE anon');expect((await db.query('SELECT * FROM storage.objects')).rows.length).toBeGreaterThan(0);});
+ it('permits service-managed password completion and then operations',async()=>{await root();await db.exec(`SELECT set_config('fixture.role','service_role',false);SET ROLE service_role;UPDATE public.platform_user_profiles SET must_change_password=false WHERE user_id='${staff}'`);await actor(staff);expect((await db.query('SELECT * FROM public.platform_jobs')).rows).toHaveLength(1);});
+});

@@ -12,6 +12,8 @@ export async function authorizeRequest(req: Request, headers: Record<string, str
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return refusal(headers, 401);
   const uid = data.user.id;
+  const passwordState = await db.from("platform_user_profiles").select("must_change_password").eq("user_id", uid).maybeSingle();
+  if (passwordState.error || passwordState.data?.must_change_password === true) return refusal(headers, 403);
   const restriction = await db.rpc("is_restricted_climber", { _user_id: uid });
   if (restriction.error || restriction.data !== false) return refusal(headers, 403);
   let body: Record<string, unknown> = {};

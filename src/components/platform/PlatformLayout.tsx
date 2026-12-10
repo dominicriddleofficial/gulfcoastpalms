@@ -201,6 +201,8 @@ export default function PlatformLayout({ children }: Props) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [passwordCheck, setPasswordCheck] = useState<{ userId: string; ready: boolean; failed: boolean } | null>(null);
+  const [passwordRetry, setPasswordRetry] = useState(0);
   const location = useLocation();
   const autoSyncTriggered = useRef(false);
 
@@ -328,23 +330,26 @@ export default function PlatformLayout({ children }: Props) {
     }
   };
 
-  // Force-password-change gate
+  // Fail closed before rendering privileged children; cached read-only outage mode remains available.
   useEffect(() => {
-    if (!auth.userId || location.pathname === "/platform/change-password") return;
+    if (!auth.userId || auth.offlineMode || location.pathname === "/platform/change-password") return;
     let cancelled = false;
+    setPasswordCheck(null);
+    const timer = window.setTimeout(() => { if (!cancelled) setPasswordCheck({ userId: auth.userId ?? "", ready: false, failed: true }); }, 8000);
     (async () => {
-      const { data } = await supabase
-        .from("platform_user_profiles")
-        .select("must_change_password")
-        .eq("user_id", auth.userId)
-        .maybeSingle();
-      if (cancelled) return;
-      if (data?.must_change_password) {
-        navigate("/platform/change-password", { replace: true });
-      }
+      try {
+        const { data, error } = await supabase.from("platform_user_profiles").select("must_change_password").eq("user_id", auth.userId).maybeSingle();
+        if (cancelled) return;
+        if (error) throw error;
+        if (data?.must_change_password) {
+          navigate("/platform/change-password", { replace: true });
+          setPasswordCheck({userId: auth.userId ?? "", ready: false, failed: false});
+        } else setPasswordCheck({userId: auth.userId ?? "", ready: true, failed: false});
+      } catch { if (!cancelled) setPasswordCheck({userId: auth.userId ?? "", ready:false, failed:true}); }
+      finally { window.clearTimeout(timer); }
     })();
-    return () => { cancelled = true; };
-  }, [auth.userId, location.pathname, navigate]);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [auth.userId, auth.offlineMode, location.pathname, navigate, passwordRetry]);
 
   const currentPage = flattenNavItems(navSections).find(i =>
     i.path === location.pathname ||
@@ -360,7 +365,7 @@ export default function PlatformLayout({ children }: Props) {
   }, [auth.selectedBusinessId]);
 
   useEffect(() => {
-    if (autoSyncTriggered.current || auth.loading || !auth.selectedBusinessId) return;
+    if (autoSyncTriggered.current || auth.loading || auth.offlineMode || !auth.selectedBusinessId || passwordCheck?.userId !== auth.userId || !passwordCheck.ready) return;
     autoSyncTriggered.current = true;
 
     (async () => {
@@ -388,7 +393,7 @@ export default function PlatformLayout({ children }: Props) {
         if (import.meta.env.DEV) console.error("[AutoSync] Check failed:", e);
       }
     })();
-  }, [auth.loading, auth.selectedBusinessId]);
+  }, [auth.loading, auth.offlineMode, auth.selectedBusinessId, auth.userId, passwordCheck]);
 
   // No screen-blocking auth gate: always render the real shell immediately.
   // Individual tiles / route content have their own React Query + Suspense
@@ -397,6 +402,13 @@ export default function PlatformLayout({ children }: Props) {
   // fallbacks below, so a brief empty-auth first paint renders safely.
 
   const workspaceTheme = getWorkspaceThemeFromBusiness(selectedBiz);
+  if (!auth.offlineMode && location.pathname !== "/platform/change-password" && (!auth.userId || passwordCheck?.userId !== auth.userId || !passwordCheck.ready)) {
+    return <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-6"><div className="space-y-4 max-w-sm">
+      <p role="status">{passwordCheck?.failed ? "We could not verify your account requirements. Retry the connection." : "Checking account requirements…"}</p>
+      {passwordCheck?.failed && <Button onClick={() => setPasswordRetry(value => value + 1)}>Retry connection</Button>}
+    </div></div>;
+  }
+
 
   return (
     <WorkspaceThemeProvider shortcode={workspaceTheme.shortcode}>

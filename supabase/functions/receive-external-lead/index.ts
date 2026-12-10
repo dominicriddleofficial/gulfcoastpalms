@@ -1,15 +1,18 @@
+import { relayShortcode, relayCredential, RELAY_BUSINESSES } from "../_shared/external-lead-contract.ts";
+import { PRIVATE_HEADERS } from "../_shared/security-policy.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+    "authorization, x-client-info, apikey, content-type, x-api-key",
+  ...PRIVATE_HEADERS,
 };
 
 const LeadSchema = z.object({
   business_shortcode: z.string().min(1).max(20),
-  api_key: z.string().min(1),
+  api_key: z.string().min(1).max(4096).optional(),
   inquiry_name: z.string().min(1).max(200),
   inquiry_phone: z.string().max(30).optional().default(""),
   inquiry_email: z.string().max(255).optional().default(""),
@@ -31,57 +34,40 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  if (req.method !== "POST") return new Response(JSON.stringify({error:"Method not allowed"}), {status:405,headers:{...corsHeaders,"Content-Type":"application/json"}});
   try {
-    const body = await req.json();
+    if (Number(req.headers.get("content-length") ?? 0) > 16384) return new Response(null,{status:413,headers:corsHeaders});
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).length > 16384) return new Response(null,{status:413,headers:corsHeaders});
+    const body = JSON.parse(raw);
     const parsed = LeadSchema.safeParse(body);
     if (!parsed.success) {
       return new Response(
-        JSON.stringify({ error: parsed.error.flatten().fieldErrors }),
+        JSON.stringify({ error: "Invalid request" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     const lead = parsed.data;
 
-    // Honeypot: silently succeed if filled (don't tip off the bot)
-    if (lead.website && lead.website.trim().length > 0) {
-      return new Response(
-        JSON.stringify({ success: true, id: "honeypot_blocked" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    const code = relayShortcode(lead.business_shortcode);
+    const expectedKey = Deno.env.get("EXTERNAL_LEAD_API_KEY") ?? "";
+    if (!await relayCredential(req.headers.get("x-api-key"), lead.api_key, expectedKey, code)) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {status:401,headers:{...corsHeaders,"Content-Type":"application/json"}});
     }
-
-    // Verify API key
-    const expectedKey = Deno.env.get("EXTERNAL_LEAD_API_KEY");
-    if (!expectedKey || lead.api_key !== expectedKey) {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    if (lead.website.trim()) return new Response(JSON.stringify({success:true}), {headers:{...corsHeaders,"Content-Type":"application/json"}});
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceRoleKey || !code) throw new Error("Unavailable");
     const supabase = createClient(supabaseUrl, serviceRoleKey);
-
-    // Look up business by shortcode (case-insensitive)
-    const { data: biz, error: bizErr } = await supabase
-      .from("businesses")
-      .select("id")
-      .ilike("shortcode", lead.business_shortcode)
-      .maybeSingle();
-
-    if (bizErr || !biz) {
-      return new Response(
-        JSON.stringify({ error: "Business not found" }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    const {data: biz, error: bizErr} = await supabase.from("businesses").select("id,shortcode")
+      .eq("id", RELAY_BUSINESSES[code]).eq("shortcode", code).maybeSingle();
+    if (bizErr || !biz) return new Response(JSON.stringify({error:"Unavailable"}), {status:503,headers:{...corsHeaders,"Content-Type":"application/json"}});
 
     // Check for duplicate by phone within last 10 minutes
     if (lead.inquiry_phone) {
       const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-      const { data: dupes } = await supabase
+      const { data: dupes, error: duplicateError } = await supabase
         .from("platform_leads")
         .select("id")
         .eq("business_id", biz.id)
@@ -89,6 +75,7 @@ Deno.serve(async (req) => {
         .gte("created_at", tenMinAgo)
         .limit(1);
 
+      if (duplicateError) throw new Error("Unavailable");
       if (dupes && dupes.length > 0) {
         return new Response(
           JSON.stringify({ success: true, id: dupes[0].id, duplicate: true }),
@@ -120,7 +107,7 @@ Deno.serve(async (req) => {
       .single();
 
     if (insertErr) {
-      console.error("Insert error:", insertErr);
+
       return new Response(
         JSON.stringify({ error: "Failed to save lead" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -131,8 +118,7 @@ Deno.serve(async (req) => {
       JSON.stringify({ success: true, id: newLead.id }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
-  } catch (e) {
-    console.error("Unhandled error:", e);
+  } catch {
     return new Response(
       JSON.stringify({ error: "Internal server error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

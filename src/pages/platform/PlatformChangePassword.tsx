@@ -1,3 +1,4 @@
+import { withTimeout } from "@/lib/platformRecovery";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +13,7 @@ export default function PlatformChangePassword() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -36,23 +38,19 @@ export default function PlatformChangePassword() {
       return;
     }
     setSaving(true);
-    const { error } = await supabase.auth.updateUser({ password });
-    if (error) {
-      toast({ title: "Could not update password", description: error.message, variant: "destructive" });
-      setSaving(false);
-      return;
-    }
-    const { error: profErr } = await supabase
-      .from("platform_user_profiles")
-      .update({ must_change_password: false })
-      .eq("user_id", userId);
-    if (profErr) {
-      toast({ title: "Password updated, but flag failed", description: profErr.message, variant: "destructive" });
-    } else {
+    setFailure(null);
+    try {
+      const { data, error } = await withTimeout(supabase.functions.invoke("change-staff-password", { body: { password } }));
+      if (error || data?.success !== true) {
+        setFailure(data?.error || "Your password change could not be confirmed. Retry, or sign in again.");
+        return;
+      }
       toast({ title: "Password updated" });
-    }
-    setSaving(false);
-    navigate("/platform", { replace: true });
+      navigate("/platform", { replace: true });
+    } catch {
+      setFailure("Connection interrupted. Retry to confirm your password change.");
+    } finally { setSaving(false); }
+
   }
 
   return (
@@ -78,6 +76,7 @@ export default function PlatformChangePassword() {
           <Label htmlFor="pw2">Confirm password</Label>
           <Input id="pw2" type="password" value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete="new-password" required />
         </div>
+        {failure && <p role="alert" className="text-destructive text-sm">{failure}</p>}
         <Button type="submit" disabled={saving} className="w-full">
           {saving && <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />}
           Update password

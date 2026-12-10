@@ -1,0 +1,33 @@
+# Final compatibility review — December 10, 2026
+
+## Delivered in source, not deployed
+- `receive-external-lead`: x-api-key first, SHA-256 fixed-length comparison, matching dual encoding accepted, conflicts/empty invalid header denied. Confirmed PPS partner alone retains transitional legacy body-only encoding. Fixed GCP/PPS business ids verified against live business shortcodes; exact normalized shortcode and saved id checked server-side. No credential changed/logged; no real lead/message sent.
+- `change-staff-password`: verified user token, provider user endpoint confirms password change, then service-only flag update; errors do not unlock UI. Existing owners/staff without a flag remain allowed. No auth setting changed or real password reset performed. Provider reauthentication policies remain authoritative.
+- Platform password page uses managed flow with bounded timeout and persistent retry error. Layout verifies requirement before mounting operational children, retries lookup failures, retains cached read-only offline mode and blocks automatic Jobber sync until verification. Shared staff authorization and invitation reject outstanding requirements.
+- Exact pending SQL: `docs/security/security-compatibility.pending.sql`, SHA-256 `e28ed39291814129bdcd05ffdcd8c2c6eedec0214ef16e8aa21511c8ef4811cb`. This is NOT an applied migration. It depends on both earlier pending security migrations. Owner must approve these exact bytes and earlier dependencies before application/dependent handler deployment.
+- Pending SQL removes public/browser TRUNCATE/TRIGGER/REFERENCES including column/default grants, preserving service grants and unrelated CRUD. Protects profile identity/password flag, restricts operational RLS plus business/finance helpers while temporary credentials remain, scopes membership/profile management to the actual workspace owner or preexisting global admin, and restricts site-asset writes to GCP workspace owners/global admins. No existing memberships promoted or changed.
+- Site asset policy allows existing image/video/font formats, bounded at 50 MiB; SVG/HTML are denied for new writes. Existing public reads remain. Live aggregate: one image/jpeg asset, 528018 bytes. Bucket currently has no type/size limit; API bucket limits and byte-level verification remain a separate operator rollout concern, not claimed done. No storage changes applied.
+- HTML CSP fallback permits current Stripe/Google/Meta public integrations, Cloud connections, media, workers and inline application code; object/base restrictions added. No Permissions-Policy restriction is sent that would disable crew GPS/camera or hiring audio. External integrations/device permissions not exercised live. Private direct loads and existing fresh-document transitions suppress trackers/referrers; reset-password now private too.
+
+## Effective live evidence (read-only)
+120 public tables. anon has TRUNCATE/TRIGGER/REFERENCES on 114; authenticated on 117. No inherited role memberships found for those roles; default public table grants exist for postgres/supabase_admin. Own profile UPDATE still allows must_change_password; membership UPDATE remains granted. Broad owner policies exist; pending scoped restrictions are not live. `security_password_ready()` absent on final readback. Nothing in this report describes a live remediation.
+
+Ordinary HTTPS homepage GET: HTTP 200, HSTS max-age=31536000/includeSubDomains, nosniff, strict-origin-when-cross-origin referrer policy. No CSP, X-Frame-Options or Permissions-Policy header. Platform docs confirm hosting ignores `_headers`. Document meta CSP cannot enforce frame-ancestors, response Cache-Control/no-store, X-Frame-Options or Permissions-Policy. Those require supported hosting/provider configuration and actual post-publication header evidence; no DNS/provider configuration changed. Current CSP intentionally retains unsafe-inline for compatibility and is not represented as a strict XSS policy.
+
+## Tests executed
+Final command:
+`bunx vitest run src/test/security/document-csp.test.ts src/test/security/external-relay.test.ts src/test/security/compatibility-handlers.test.ts src/test/security/compatibility-catalog.test.ts src/test/security/authorize.test.ts src/test/platform-password-change.test.tsx src/test/platform-auth-recovery.test.tsx src/test/platform-crew-intent.test.tsx src/test/platform-login-reauth.test.tsx src/test/security/catalog-and-payments.test.ts src/test/public-local-journey.test.tsx --maxWorkers=2`
+**11 files / 123 tests passed** at 03:55 UTC. Early fixture failures were corrected and rerun. Includes real handler source with mocked provider/database, both PPS contracts, conflict-before-query refusal; provider failure/flag failure; isolated database effective grants/defaults/profile/temp-password/member scopes/site assets; owner/manager/crew/climber recovery, old Safari history key, Retry clicks and reauth; public journey regression.
+
+`deno check --no-lock` for receiver, managed password handler, shared authorize and invite: all four passed. No deployment lock regeneration claimed.
+Automatic build latest observed OK at 03:54:45 UTC (later final log should be checked before commit). Manual production build not run; no production artifact evidence.
+
+Playwright mobile 390x844, all external requests blocked: fresh login visible, private no-referrer/tracker suppression true; signed-out password page returns login; public quote form visible/no horizontal overflow; no page errors/CSP violations. Settled login screenshot visually checked. Authenticated dashboard/first-password UI verified by synthetic tests, not live account/provider changes. Real GPS/camera/audio and provider authentication remain unverified.
+
+## Remaining approval/rollout
+1. Approve attached exact SQL plus both prerequisite SQL revisions, then apply through normal database tools and verify effective postconditions. A changed revision requires fresh approval.
+2. Deploy and verify dependent password/authorization/invitation handlers only after database approval; verify relay runtime separately. No functions deployed in this turn.
+3. Confirm PPS header-only partner rollout before removing legacy body key. Other body-only partners are unconfirmed and denied; review identities, not credentials.
+4. Configure real response CSP/frame/no-store/private-referrer/permission headers through a supported hosting option. `_headers` is documentation only. No framing/cache header protection claimed.
+5. Inspect existing assignment history independently if trust was previously compromised; no customer/auth-record enumeration conducted here.
+6. Existing scheduler/security deployment blockers from earlier reports remain untouched. No publication.
