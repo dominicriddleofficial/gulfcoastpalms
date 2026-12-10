@@ -1,3 +1,10 @@
+# Owner-approved v2 production rollout (December 10, 2026)
+- [x] Verify exact approved hashes; native 0018/0019 applied and registered byte-exact, through database id 20 / slot 0019.
+- [ ] Apply 0020/0021: 0020 rolls back with 42501 changing default privileges for managed superuser supabase_admin; requires provider-privileged native execution of unchanged approved SQL, no new SQL authorized.
+- [x] Managed cron_auth rebinding succeeded; all 14 original schedules/13 active retained, no forced callbacks. Customized worker authentication remains unverified; dependent worker deployments held.
+- [x] Deploy 28 independently compatible handlers and record submitted fingerprints; MCP explicitly withheld by provider until publication. Missing-0021 intake, customized workers and coordinated frontend publication held.
+- [x] 700 synthetic tests pass; c69b3f63 host preview build succeeds; quick scan 0 critical/1 warning/2 info, retained. Existing custom-domain pages/assets return 200; publication remains 06927b6. Full partial-state receipts/limitations in docs/security/V2_PRODUCTION_CUTOVER_2026-12-10.md; native metadata/helper preserved, approval packets untouched.
+
 # Source-only caller compatibility repairs (December 10, 2026)
 - [x] Repair MCP business name selection in source and generated handler while preserving caller-token RLS and legal-name sorting (`name:legal_name`).
 - [x] Align readiness checks with exact health writer names/current status timestamps; query failures/stale evidence stay unknown and configuration alone never proves delivery.

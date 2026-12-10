@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 const db = new PGlite();
 const business = "11111111-1111-4111-8111-111111111111", customer = "22222222-2222-4222-8222-222222222222", owner = "44444444-4444-4444-8444-444444444444", gcp = "b0000000-0000-0000-0000-000000000001";
 const packet = "docs/security/owner-review-v2/migrations/";
@@ -19,15 +20,27 @@ beforeAll(async () => {
 }, 30000);
 afterAll(() => db.close());
 describe("candidate packet narrow workflow regressions, not production catalog evidence", () => {
-  it("keeps the active journal unchanged and proposes contiguous ordered entries with a linked snapshot chain", () => {
+  it("retains the historical journal and tracks only an exact approved prefix with linked snapshots", () => {
     type Entry = { idx: number; when: number; tag: string };
     const active = JSON.parse(readFileSync("drizzle/migrations/meta/_journal.json", "utf8")) as { entries: Entry[] };
     const proposed = JSON.parse(readFileSync("docs/security/owner-review-v2/meta/_journal.json", "utf8")) as { entries: Entry[] };
-    expect(active.entries.at(-1)?.idx).toBe(17);
-    expect(proposed.entries.slice(0, active.entries.length)).toEqual(active.entries);
-    expect(proposed.entries.slice(active.entries.length).map(e => `${e.tag}.sql`)).toEqual(orderedFiles);
+    expect(active.entries.slice(0, 18)).toEqual(proposed.entries.slice(0, 18));
+    expect(active.entries.length).toBeGreaterThanOrEqual(18);
+    expect(active.entries.length).toBeLessThanOrEqual(22);
+    expect(active.entries.slice(18).map(e => `${e.tag}.sql`)).toEqual(orderedFiles.slice(0, active.entries.length - 18));
+    expect(proposed.entries.slice(18).map(e => `${e.tag}.sql`)).toEqual(orderedFiles);
+    let nativePrevious = JSON.parse(readFileSync("drizzle/migrations/meta/0017_snapshot.json", "utf8")) as { id: string };
+    for (const entry of active.entries.slice(18)) {
+      expect(entry.idx).toBe(active.entries.indexOf(entry));
+      expect(entry.when).toBeGreaterThan(active.entries[entry.idx - 1].when);
+      const file = `${entry.tag}.sql`;
+      const hash = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
+      expect(hash(`drizzle/migrations/${file}`)).toBe(hash(packet + file));
+      const next = JSON.parse(readFileSync(`drizzle/migrations/meta/${String(entry.idx).padStart(4,"0")}_snapshot.json`, "utf8")) as { id: string; prevId: string };
+      expect(next.prevId).toBe(nativePrevious.id); expect(next.id).not.toBe(nativePrevious.id); nativePrevious = next;
+    }
     let previous = JSON.parse(readFileSync("drizzle/migrations/meta/0017_snapshot.json", "utf8")) as { id: string };
-    for (const entry of proposed.entries.slice(active.entries.length)) {
+    for (const entry of proposed.entries.slice(18)) {
       expect(entry.when).toBeGreaterThan(proposed.entries[entry.idx - 1].when);
       const next = JSON.parse(readFileSync(`docs/security/owner-review-v2/meta/${String(entry.idx).padStart(4,"0")}_snapshot.json`, "utf8")) as { id: string; prevId: string };
       expect(next.prevId).toBe(previous.id); expect(next.id).not.toBe(previous.id); previous = next;
