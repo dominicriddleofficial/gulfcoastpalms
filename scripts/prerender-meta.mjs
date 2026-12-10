@@ -483,6 +483,14 @@ async function main() {
     if (m.path !== "/") rewritten = rewritten
       .replace(/<link[^>]+rel="preload"[^>]+as="image"[^>]*>/g, "")
       .replace(/<script data-gcp-home-hero-enable>[\s\S]*?<\/script>/g, "");
+    if (/^\/palm-tree-trimming-[a-z0-9-]+-fl$/.test(m.path)) {
+      // Share the exact URLs already rendered by this city's own hero picture.
+      const sources = markup.match(/<source\b[^>]*type="image\/avif"[^>]*srcset="([^"]+)"/i)?.[1];
+      if (!sources) throw new Error("Missing responsive city photograph: " + m.path);
+      const image = sources.split(",")[0].trim().split(/\s+/)[0];
+      const hint = `<link data-gcp-city-photo rel="preload" as="image" type="image/avif" href="${image}" imagesrcset="${sources}" imagesizes="100vw" fetchpriority="high">`;
+      rewritten = rewritten.replace(/<meta name="viewport"[^>]*>/i, tag => tag + hint);
+    }
     if (isCine) {
       // Preview pages are untracked: drop the no-JS Meta pixel from the compiled HTML.
       rewritten = rewritten.replace(/\s*<noscript><img[^>]*facebook\.com\/tr[^>]*><\/noscript>/g, "");

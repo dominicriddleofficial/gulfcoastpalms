@@ -1,19 +1,42 @@
 // Use the same responsive photograph for the city hero and its content images.
-import job1 from "@img/gallery/job-1.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
-import job2 from "@img/gallery/job-2.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
-import job3 from "@img/gallery/job-3.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
-import job4 from "@img/gallery/job-4.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
-import job5 from "@img/gallery/job-5.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
-import job6 from "@img/gallery/job-6.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
-import job7 from "@img/gallery/job-7.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
-import job8 from "@img/gallery/job-8.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
-import job9 from "@img/gallery/job-9.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
-import job10 from "@img/gallery/job-10.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
-import job11 from "@img/gallery/job-11.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
+import job1Webp from "@img/gallery/job-1.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
+import job1Avif from "@img/gallery/job-1.jpeg?format=avif&quality=38&w=480;768;1200&as=srcset";
+import job2Webp from "@img/gallery/job-2.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
+import job2Avif from "@img/gallery/job-2.jpeg?format=avif&quality=38&w=480;768;1200&as=srcset";
+import job3Webp from "@img/gallery/job-3.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
+import job3Avif from "@img/gallery/job-3.jpeg?format=avif&quality=38&w=480;768;1200&as=srcset";
+import job4Webp from "@img/gallery/job-4.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
+import job4Avif from "@img/gallery/job-4.jpeg?format=avif&quality=38&w=480;768;1200&as=srcset";
+import job5Webp from "@img/gallery/job-5.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
+import job5Avif from "@img/gallery/job-5.jpeg?format=avif&quality=38&w=480;768;1200&as=srcset";
+import job6Webp from "@img/gallery/job-6.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
+import job6Avif from "@img/gallery/job-6.jpeg?format=avif&quality=38&w=480;768;1200&as=srcset";
+import job7Webp from "@img/gallery/job-7.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
+import job7Avif from "@img/gallery/job-7.jpeg?format=avif&quality=38&w=480;768;1200&as=srcset";
+import job8Webp from "@img/gallery/job-8.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
+import job8Avif from "@img/gallery/job-8.jpeg?format=avif&quality=38&w=480;768;1200&as=srcset";
+import job9Webp from "@img/gallery/job-9.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
+import job9Avif from "@img/gallery/job-9.jpeg?format=avif&quality=38&w=480;768;1200&as=srcset";
+import job10Webp from "@img/gallery/job-10.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
+import job10Avif from "@img/gallery/job-10.jpeg?format=avif&quality=38&w=480;768;1200&as=srcset";
+import job11Webp from "@img/gallery/job-11.jpeg?format=webp&quality=57&w=480;768;1200&as=srcset";
+import job11Avif from "@img/gallery/job-11.jpeg?format=avif&quality=38&w=480;768;1200&as=srcset";
 
-function photo(srcSet: string) {
-  return { srcSet, src: srcSet.split(",").pop()?.trim().split(/\s+/)[0] ?? "" };
+function photo(srcSet: string, avifSrcSet: string) {
+  return { srcSet, avifSrcSet, src: srcSet.split(",").pop()?.trim().split(/\s+/)[0] ?? "" };
 }
+
+const job1 = photo(job1Webp, job1Avif);
+const job2 = photo(job2Webp, job2Avif);
+const job3 = photo(job3Webp, job3Avif);
+const job4 = photo(job4Webp, job4Avif);
+const job5 = photo(job5Webp, job5Avif);
+const job6 = photo(job6Webp, job6Avif);
+const job7 = photo(job7Webp, job7Avif);
+const job8 = photo(job8Webp, job8Avif);
+const job9 = photo(job9Webp, job9Avif);
+const job10 = photo(job10Webp, job10Avif);
+const job11 = photo(job11Webp, job11Avif);
 
 export interface LocationData {
   slug: string;
@@ -29,7 +52,7 @@ export interface LocationData {
   whyChooseClosing: string;
   ctaHeading: string;
   ctaText: string;
-  images: { src: string; srcSet: string; alt: string }[];
+  images: { src: string; srcSet: string; avifSrcSet: string; alt: string }[];
   metaTitle: string;
   metaDescription: string;
   nearbyLinks: string[]; // slugs of nearby cities
@@ -82,9 +105,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need professional palm tree trimming in Pensacola?",
     ctaText: "Call or text today for a free quote.",
     images: [
-      { ...photo(job1), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job5), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job8), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job1, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job5, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job8, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Pensacola FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Pensacola, FL. Diamond cutting, trunk skinning, installations & removals. 5.0★ · 100+ reviews · Free estimates. (850) 910-1290.",
@@ -196,9 +219,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Schedule your free Gulf Breeze palm evaluation today.",
     ctaText: "Call or text for a free quote.",
     images: [
-      { ...photo(job2), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job6), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job9), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job2, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job6, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job9, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Gulf Breeze FL | Gulf Coast Palms",
     metaDescription: "Expert palm tree trimming in Gulf Breeze, FL. Resort-quality diamond cutting, trunk skinning & coastal palm care. 5.0★ · 100+ reviews. Call (850) 910-1290.",
@@ -311,9 +334,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need professional palm trimming in Navarre?",
     ctaText: "Call or text today for a free quote.",
     images: [
-      { ...photo(job11), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job3), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job7), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job11, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job3, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job7, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Navarre FL | Gulf Coast Palms",
     metaDescription: "Leading palm tree trimming in Navarre, FL. Diamond cutting, trunk skinning & large-scale palm care. 5.0★ · 100+ reviews · Free estimates. (850) 910-1290.",
@@ -425,9 +448,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm tree trimming in Fort Walton Beach?",
     ctaText: "Call or text today for a free estimate.",
     images: [
-      { ...photo(job6), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job4), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job10), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job6, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job4, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job10, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Fort Walton Beach FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Fort Walton Beach, FL. Diamond cutting, trunk skinning & condo palm care. 5.0★ · 100+ reviews. Call (850) 910-1290.",
@@ -539,9 +562,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Request a free Destin palm care quote today.",
     ctaText: "Call or text for premium palm services.",
     images: [
-      { ...photo(job11), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job2), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job1), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job11, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job2, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job1, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Destin FL | Diamond Cutting | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Destin, FL. Diamond cutting specialists for luxury homes, HOAs & vacation rentals. 5.0★ · 100+ reviews · Free estimates. (850) 910-1290.",
@@ -660,9 +683,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm care along 30A?",
     ctaText: "Call or text for a free quote on any 30A property.",
     images: [
-      { ...photo(job3), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job9), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job5), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job3, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job9, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job5, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming 30A Florida | Gulf Coast Palms",
     metaDescription: "Premium palm tree trimming along 30A, FL. Serving Rosemary Beach, Alys Beach, WaterColor & Seaside. Diamond cutting & professional palm care. Call (850) 910-1290.",
@@ -774,9 +797,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm care on Perdido Key?",
     ctaText: "Call or text today for a free quote.",
     images: [
-      { ...photo(job8), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job7), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job4), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job8, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job7, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job4, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Perdido Key FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming on Perdido Key, FL. Diamond cutting & condo palm care for barrier island properties. 5.0★ · 100+ reviews. (850) 910-1290.",
@@ -888,9 +911,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm tree trimming in Niceville?",
     ctaText: "Call or text today for a free quote.",
     images: [
-      { ...photo(job4), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job8), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job11), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job4, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job8, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job11, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Niceville FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Niceville, FL. Bluewater Bay, Rocky Bayou & Twin Cities. 5.0★ · 100+ reviews · Free estimates. (850) 910-1290.",
@@ -1002,9 +1025,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm tree trimming in Mary Esther?",
     ctaText: "Call or text today for a free estimate.",
     images: [
-      { ...photo(job6), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job3), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job9), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job6, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job3, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job9, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Mary Esther FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Mary Esther, FL. Trusted by military families & property managers near Hurlburt Field. 5.0★ · 100+ reviews. (850) 910-1290.",
@@ -1116,9 +1139,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm care in Santa Rosa Beach?",
     ctaText: "Call or text for a free quote on any 30A property.",
     images: [
-      { ...photo(job11), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job5), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job2), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job11, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job5, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job2, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Santa Rosa Beach FL | 30A | Gulf Coast Palms",
     metaDescription: "Premium palm tree trimming in Santa Rosa Beach, FL. WaterColor, WaterSound & 30A luxury homes. 5.0★ · 100+ reviews · Free estimates. (850) 910-1290.",
@@ -1230,9 +1253,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm tree trimming in Pace?",
     ctaText: "Call or text today for a free estimate.",
     images: [
-      { ...photo(job7), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job1), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job10), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job7, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job1, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job10, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Pace FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Pace, FL. Serving Santa Rosa County's fastest-growing community. 5.0★ · 100+ reviews · Free estimates. (850) 910-1290.",
@@ -1344,9 +1367,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm tree trimming in Milton?",
     ctaText: "Call or text today for a free quote.",
     images: [
-      { ...photo(job5), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job9), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job3), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job5, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job9, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job3, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Milton FL | Gulf Coast Palms",
     metaDescription: "Professional palm tree trimming in Milton, FL. Serving Santa Rosa County's seat from Blackwater River to Highway 90. 5.0★ · 100+ reviews. (850) 910-1290.",
@@ -1459,9 +1482,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm tree trimming in Crestview?",
     ctaText: "Call or text today for a free quote — we serve Crestview, Baker, Laurel Hill, and North Okaloosa County.",
     images: [
-      { ...photo(job7), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job4), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job11), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job7, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job4, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job11, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Crestview FL | Gulf Coast Palms",
     metaDescription:
@@ -1580,9 +1603,9 @@ export const locations: LocationData[] = [
     ctaHeading: "Need palm care in Perdido?",
     ctaText: "Call or text today for a free quote.",
     images: [
-      { ...photo(job7), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job4), alt: "Palm property view from the Gulf Coast Palms work photo library" },
-      { ...photo(job8), alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job7, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job4, alt: "Palm property view from the Gulf Coast Palms work photo library" },
+      { ...job8, alt: "Palm property view from the Gulf Coast Palms work photo library" },
     ],
     metaTitle: "Palm Tree Trimming Perdido FL | Gulf Coast Palms",
     metaDescription:

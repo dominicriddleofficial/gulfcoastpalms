@@ -111,17 +111,20 @@ const LocationPage = ({ location }: Props) => {
       {/* Hero */}
       <section className="relative py-20 md:py-28 overflow-hidden bg-palm-dark">
         <div className="absolute inset-0">
-          <img
-            src={location.images[0].src}
-            srcSet={location.images[0].srcSet}
-            sizes="100vw"
-            width={1200}
-            height={900}
-            fetchPriority="high"
-            alt={location.images[0].alt}
-            className="w-full h-full object-cover opacity-30"
-            loading="eager"
-          />
+          <picture className="block h-full w-full">
+            <source type="image/avif" srcSet={location.images[0].avifSrcSet} sizes="100vw" />
+            <img
+              src={location.images[0].src}
+              srcSet={location.images[0].srcSet}
+              sizes="100vw"
+              width={1200}
+              height={900}
+              fetchPriority="high"
+              alt={location.images[0].alt}
+              className="w-full h-full object-cover opacity-30"
+              loading="eager"
+            />
+          </picture>
           <div className="absolute inset-0 bg-gradient-to-b from-palm-dark/70 via-palm-dark/75 to-palm-dark" />
         </div>
 
@@ -191,8 +194,12 @@ const LocationPage = ({ location }: Props) => {
             </div>
 
             <div className="space-y-4">
-              <img src={location.images[1].src} srcSet={location.images[1].srcSet} sizes="(min-width: 768px) 33vw, 100vw" alt={location.images[1].alt} className="w-full rounded-xl shadow-lg object-cover aspect-[4/3]" loading="lazy" width={400} height={300} />
-              <img src={location.images[2].src} srcSet={location.images[2].srcSet} sizes="(min-width: 768px) 33vw, 100vw" alt={location.images[2].alt} className="w-full rounded-xl shadow-lg object-cover aspect-[4/3]" loading="lazy" width={400} height={300} />
+              {location.images.slice(1, 3).map(image => (
+                <picture key={image.src}>
+                  <source type="image/avif" srcSet={image.avifSrcSet} sizes="(min-width: 768px) 33vw, 100vw" />
+                  <img src={image.src} srcSet={image.srcSet} sizes="(min-width: 768px) 33vw, 100vw" alt={image.alt} className="w-full rounded-xl shadow-lg object-cover aspect-[4/3]" loading="lazy" width={400} height={300} />
+                </picture>
+              ))}
             </div>
           </div>
         </div>

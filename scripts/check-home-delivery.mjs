@@ -29,6 +29,7 @@ for (const slug of ["palm-tree-trimming-navarre-fl", "services/tree-removal"]) {
   if (!initial.includes(`data-gcp-page="/${slug}"`) || !initial.includes('data-gcp-first-view')) throw new Error("Missing rendered first view: " + slug);
 }
 if (hint.includes("image/avif") && (!html.includes('type="image/avif"') || !/data-img-srcset="[^"]+\.webp \d+w/i.test(html))) throw new Error("The smaller hero must retain its WebP fallback");
+let cityPages = 0;
 let pages = 0;
 async function inspect(directory) {
   for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
@@ -38,9 +39,17 @@ async function inspect(directory) {
       const body = await fs.readFile(file, "utf8");
       if (body.includes('data-gcp-home-hero')) throw new Error(`Homepage image hint leaked into ${file}`);
       if (/<link[^>]*rel="modulepreload"[^>]*Platform(?:Dashboard|Layout)-/.test(body)) throw new Error(`Staff preload leaked into ${file}`);
+      if (/^palm-tree-trimming-[a-z0-9-]+-fl$/.test(path.basename(path.dirname(file)))) {
+        const candidateSet = body.match(/data-gcp-city-photo[^>]*imagesrcset="([^"]+)"/i)?.[1];
+        const pictureSet = body.match(/<source\b[^>]*type="image\/avif"[^>]*srcset="([^"]+)"/i)?.[1];
+        if (!candidateSet || candidateSet !== pictureSet) throw new Error("City preload does not match its hero: " + file);
+        for (const candidate of candidateSet.split(",")) await fs.access(path.join(root, candidate.trim().split(/\s+/)[0]));
+        cityPages++;
+      } else if (body.includes("data-gcp-city-photo")) throw new Error("City photo leaked into " + file);
       pages++;
     }
   }
 }
 await inspect(root);
+if (cityPages !== 14 || html.includes("data-gcp-city-photo")) throw new Error("Incorrect city hero coverage");
 console.log(`[home-delivery] PASS: one responsive hero hint (${urls.length} candidates), ${pages} other route documents without homepage/staff preload leakage; platform manifest retained`);
