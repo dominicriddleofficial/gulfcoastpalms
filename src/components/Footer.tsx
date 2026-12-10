@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Phone, MessageSquare, MapPin } from "lucide-react";
 import { locations } from "@/data/locations";
 import { serviceGroups } from "@/data/services";
+import { publicResourceLinks } from "@/data/publicNavigation";
 import { GOOGLE_REVIEW_URL, aggregateRating } from "@/data/reviews";
 import { trackEvent } from "@/lib/analytics";
 import { GCP_BUSINESS, TEL_HREF, SMS_HREF } from "@/lib/business-info";
@@ -46,6 +47,7 @@ const Footer = () => {
               <Link to="/palm-trees/types" className="font-body text-palm-sand/70 hover:text-palm-light transition-colors text-sm">Palm Tree Types</Link>
               <Link to="/palm-trees/buy" className="font-body text-palm-sand/70 hover:text-palm-light transition-colors text-sm">Buy Palm Trees</Link>
               <Link to="/palm-tree-cost" className="font-body text-palm-sand/70 hover:text-palm-light transition-colors text-sm">Palm Tree Cost</Link>
+              {publicResourceLinks.map(({ label, href }) => <Link key={href} to={href} className="font-body text-palm-sand/70 hover:text-palm-light transition-colors text-sm">{label}</Link>)}
               <Link to="/commercial" className="font-body text-palm-sand/70 hover:text-palm-light transition-colors text-sm">Commercial & Property Managers</Link>
               <Link to="/referral" className="font-body text-palm-sand/70 hover:text-palm-light transition-colors text-sm">Referral Program</Link>
               <Link to="/holiday-lighting" className="font-body text-palm-sand/70 hover:text-palm-light transition-colors text-sm">Holiday Lighting</Link>

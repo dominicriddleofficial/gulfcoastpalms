@@ -16,7 +16,7 @@ export const comparisonBlocks: JourneyBlock[] = [
 ];
 export const pricingContent = {
   h1: "Palm Tree Cost & Your Local Estimate",
-  subheading: "Plan your palm trimming, removal, trunk finishing or installation quote on Florida’s Emerald Coast. Compare the proposed work, not an unverified starting price.",
+  subheading: "Every property is quoted individually. Plan palm trimming, removal, trunk finishing or installation on Florida’s Emerald Coast by comparing the work in your written estimate.",
   blocks: [
     { heading: "What affects your palm care quote?", paragraphs: ["Palm species, height, crown condition, time since maintenance, number of palms and property access all affect the work. Dense old fronds, bulky seed pods and restricted access can change the scope even when two palms are the same height. Photos help us understand your request; an on-site assessment may still be needed."], list: ["Identify each palm and the work requested.", "Show access, nearby structures and any material you want left on-site.", "Compare the same scope when reviewing estimates."], links: [{label: "Read the educational Florida trimming cost guide", href: "/learn/palm-tree-trimming-cost-florida"}] },
     ...comparisonBlocks,

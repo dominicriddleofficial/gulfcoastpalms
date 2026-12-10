@@ -1,6 +1,7 @@
 import { pricingContent, galleryContent, journeyBlocks } from "@/data/marketingJourney";
 import { workPhotos } from "@/data/workGallery";
 import { cinematicCopy } from "@/data/cinematicHero";
+import { publicFooterLinks } from "@/data/publicNavigation";
 /**
  * Build-time static body copy for the public marketing routes.
  *
@@ -42,6 +43,7 @@ export interface StaticPageContent {
   h1: string;
   subheading?: string;
   blocks: StaticBlock[];
+  footerLinks?: { label: string; href: string }[];
 }
 
 function faqBlocks(faqs?: { q: string; a: string }[]): StaticBlock[] {
@@ -799,6 +801,7 @@ export function buildStaticContent(): Record<string, StaticPageContent> {
   for (const key of Object.keys(out)) {
     out[key] = {
       ...out[key],
+      footerLinks: publicFooterLinks,
       blocks: [...out[key].blocks, { heading: "Gulf Coast Palms", paragraphs: trust }],
     };
   }

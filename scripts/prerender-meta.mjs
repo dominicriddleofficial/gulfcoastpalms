@@ -152,6 +152,7 @@ function renderStaticContent(content) {
     }
   }
   out.push('<p><a href="/quote">Request a free quote</a> · <a href="tel:8509101290">Call (850) 910-1290</a></p>');
+  if (content.footerLinks?.length) out.push(`<footer><nav aria-label="Services and resources">${content.footerLinks.map(({label, href}) => `<a href="${escapeAttr(href)}">${escapeHtml(label)}</a>`).join(" · ")}</nav></footer>`);
   return `<div id="seo-static-content" style="max-width:760px;margin:0 auto;padding:24px 16px;line-height:1.6">${out.join(
     "",
   )}</div>`;

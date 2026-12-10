@@ -36,6 +36,7 @@
 - [x] Pinned direct floating runtime imports, 139 affected tests, 10 Deno handler checks and automatic build gate pass; deployment and full CI remain unverified
 
 # Public local SEO and lead journey (separate marketing change)
+- [x] Owner pricing privacy and HTML discovery: individual quote factors, 45 targeted tests, generated SEO gate PASS (55/55 established targets reachable, 66 public page privacy checks, 2249 HTML links); no publication, evidence in docs/qa/PUBLIC_PRICING_DISCOVERY.md
 - [x] Align cost guide, local quote scope and palm/city FAQs without unverified service rates
 - [x] Shared visible comparison and semantic service/area/quote links in runtime and initial HTML
 - [x] Individual existing-work photo gallery without invented job pairs or locations

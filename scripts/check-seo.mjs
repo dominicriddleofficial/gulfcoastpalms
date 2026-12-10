@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { JSDOM } from "jsdom";
 import { rawRoutes, buildRouteMeta, SITE_ORIGIN } from "../src/seo/routes.data.mjs";
+import { isDiscoveryTarget, reachablePages, publicPricingViolations } from "../src/seo/public-release-policy.mjs";
 
 const routes = buildRouteMeta();
 const knownPaths = new Set(routes.map((route) => route.path));
@@ -17,6 +18,9 @@ assert.ok(!/^Disallow:\s*\/\s*$/m.test(robots), "Public site blocked by robots")
 assert.ok(robots.includes(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`), "Missing production sitemap directive");
 let internalLinks = 0;
 let schemas = 0;
+const canonicalPaths = new Set(expected.map(url => new URL(url).pathname));
+const graph = new Map();
+let pricingPages = 0;
 
 for (const route of routes) {
   const filename = route.path === "/" ? "dist/index.html" : `dist${route.path}/index.html`;
@@ -36,6 +40,19 @@ for (const route of routes) {
   assert.ok(doc.querySelector("#seo-static-content")?.textContent.trim().length > 100, `${route.path}: empty initial body`);
   assert.ok(doc.querySelector('#seo-static-content a[href="/quote"]'), `${route.path}: missing crawlable quote link`);
   assert.ok(!doc.body.textContent.includes("[PRICE]"), `${route.path}: placeholder price`);
+  // Careers contain pay rates, not customer service pricing; don't alter that separate journey.
+  if (!route.path.startsWith("/careers/")) {
+    const publicText = [doc.querySelector("#seo-static-content")?.textContent ?? "", doc.title,
+      ...[...doc.querySelectorAll("meta[content]")].map(tag => tag.content),
+      ...[...doc.querySelectorAll('script[type="application/ld+json"]')].map(tag => tag.textContent)].join(" ");
+    assert.ok(!publicPricingViolations(publicText), `${route.path}: public pricing privacy violation`);
+    pricingPages++;
+  }
+  if (canonicalPaths.has(route.path)) graph.set(route.path, [...doc.querySelectorAll('a[href]')]
+    .filter(link => !link.rel.split(/\s+/).includes("nofollow"))
+    .map(link => new URL(link.getAttribute("href"), `${SITE_ORIGIN}${route.path}`))
+    .filter(url => url.origin === SITE_ORIGIN && canonicalPaths.has(url.pathname))
+    .map(url => url.pathname));
   if (route.noindex && route.keepCanonical) {
     assert.equal(one('link[rel="canonical"]').getAttribute("href"), route.canonical);
     assert.equal(doc.querySelectorAll('script[type="application/ld+json"]').length, 0);
@@ -75,6 +92,15 @@ for (const route of routes) {
   }
   dom.window.close();
 }
+
+const reachable = reachablePages(graph);
+const discoveryTargets = [...canonicalPaths].filter(isDiscoveryTarget);
+const orphans = discoveryTargets.filter(path => !reachable.has(path));
+assert.deepEqual(orphans, [], "Established public pages must be reachable from / through ordinary canonical HTML anchors");
+for (const filename of ["llms.txt", "llms-full.txt", "404.html"]) {
+  assert.ok(!publicPricingViolations(await fs.readFile(`dist/${filename}`, "utf8")), `${filename}: public pricing privacy violation`);
+}
+console.log(`[public-release] PASS: ${pricingPages} page bodies/heads/schema checked; ${discoveryTargets.length}/${discoveryTargets.length} established pages reachable from /; campaigns, careers, private/noindex and operational routes not forced into navigation`);
 
 // Exercise the shipped fallback script without loading analytics or making requests.
 const home = await fs.readFile("dist/index.html", "utf8");
