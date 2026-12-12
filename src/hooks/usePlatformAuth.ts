@@ -319,14 +319,13 @@ function usePlatformAuthState(): PlatformAuthState {
     setAccessDenied(false);
 
     try {
-      // Steps 1-3 are independent of each other — run them in parallel so
-      // the cold-start auth boot waits on one round-trip instead of three.
-      // Step 4 (businesses + business_settings) still runs after because it
-      // depends on the business ids returned by step 3.
+      // The restricted-climber check is independent of the membership queries.
+      // Wait for all four checks before resolving any permissions.
       const [
         { data: workspaces, error: workspacesError },
         { data: roles, error: rolesError },
         { data: access, error: accessError },
+        { data: climber, error: climberError },
       ] = await withTimeout(Promise.all([
         supabase
           .from("workspaces")
@@ -348,20 +347,18 @@ function usePlatformAuthState(): PlatformAuthState {
           `)
           .eq("user_id", user.id)
           .eq("active_status", "active"),
+        supabase.rpc("climber_session"),
       ]));
       if (isCancelled()) return "offline";
       // Never read a failed lookup as "no access" — that is an outage or an
       // expired session, handled below.
-      const lookupError = workspacesError || rolesError || accessError;
+      const lookupError = workspacesError || rolesError || accessError || climberError;
       if (lookupError) throw lookupError;
 
       const owner = !!(workspaces && workspaces.length > 0);
       const isAdmin = roles?.some(r => r.role === "admin") || false;
 
-      const { data: climber, error: climberError } = await withTimeout(supabase.rpc("climber_session"));
-      if (isCancelled()) return "offline";
-      if (climberError) throw climberError;
-      if (!climberError && climber && typeof climber === "object" && !Array.isArray(climber)) {
+      if (climber && typeof climber === "object" && !Array.isArray(climber)) {
         const c = climber as { business_id?: string; active?: boolean; name?: string; shortcode?: string };
         setUserId(user.id); setUserEmail(user.email ?? ""); setIsOwner(false); isAdminRef.current = false;
         clearAllSnapshots();

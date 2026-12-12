@@ -84,31 +84,20 @@ export async function fetchPlatformQuotes(
 ): Promise<PlatformQuote[]> {
   let query = supabase
     .from("platform_quotes")
-    .select("*")
+    .select("*, customer:platform_customers!platform_quotes_customer_id_fkey(display_name)")
     .order("created_at", { ascending: false })
     .limit(200);
 
   if (businessId) query = query.eq("business_id", businessId);
   if (statusFilter !== "all") query = query.eq("status", statusFilter);
 
-  const { data } = await query;
-  if (!data) return [];
-
-  // Enrich with customer names
-  const customerIds = [...new Set((data as any[]).map(q => q.customer_id).filter(Boolean))];
-  let customerMap = new Map<string, string>();
-  if (customerIds.length > 0) {
-    const { data: custs } = await supabase
-      .from("platform_customers")
-      .select("id, display_name")
-      .in("id", customerIds);
-    customerMap = new Map((custs || []).map(c => [c.id, c.display_name]));
-  }
-
-  return (data as any[]).map(q => ({
-    ...q,
-    customer_name: q.billing_name || customerMap.get(q.customer_id) || (q.customer_id ? "Unknown" : "No customer yet"),
-    customer_display_name: customerMap.get(q.customer_id) || "",
+  const { data, error } = await query;
+  if (error) throw error;
+  // Default left embed keeps unassigned drafts and billing-name overrides.
+  return (data ?? []).map(({ customer, ...quote }) => ({
+    ...quote,
+    customer_name: quote.billing_name || customer?.display_name || (quote.customer_id ? "Unknown" : "No customer yet"),
+    customer_display_name: customer?.display_name || "",
   })) as PlatformQuote[];
 }
 
@@ -120,6 +109,8 @@ export function usePlatformQuotes(businessId: string | null) {
   const query = useQuery({
     queryKey: platformQuotesKey(businessId, statusFilter),
     queryFn: () => fetchPlatformQuotes(businessId, statusFilter),
+    staleTime: 3_000,
+    placeholderData: undefined,
   });
 
   const quotes = query.data ?? [];

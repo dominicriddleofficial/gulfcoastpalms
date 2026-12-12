@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 /**
  * Proactive offline mirror prefetcher.
  *
@@ -20,7 +21,7 @@
  */
 
 import { fetchDashboardScheduledJobs } from "@/hooks/useDashboardScheduledJobs";
-import { fetchPlatformCustomersList } from "@/hooks/usePlatformCustomersList";
+import { fetchPlatformCustomersList, platformCustomersKey } from "@/hooks/usePlatformCustomersList";
 import { mirrorDataForce, getMirrorContext } from "./offlineMirror";
 
 const THROTTLE_MS = 15 * 60 * 1000;
@@ -47,6 +48,7 @@ function markRun(businessId: string): void {
 export interface OfflineMirrorPrefetchOptions {
   /** Ignore the 15-min throttle. Use only when the user explicitly forces a resync. */
   force?: boolean;
+  queryClient?: QueryClient;
 }
 
 /**
@@ -72,13 +74,16 @@ export async function runOfflineMirrorPrefetch(
 ): Promise<void> {
   if (!businessId) return;
   if (typeof window === "undefined") return;
-  if (!getMirrorContext()) return; // wait until auth is wired into the mirror
+  const userId = getMirrorContext()?.userId;
+  if (!userId) return;
+  const scope = userId + ":" + businessId;
+  const sameUser = () => getMirrorContext()?.userId === userId;
   if (!opts.force) {
-    const since = Date.now() - lastRunAt(businessId);
+    const since = Date.now() - lastRunAt(scope);
     if (since < THROTTLE_MS) return;
   }
-  if (inflight.has(businessId)) return;
-  inflight.add(businessId);
+  if (inflight.has(scope)) return;
+  inflight.add(scope);
 
   const now = new Date();
   const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30);
@@ -87,24 +92,30 @@ export async function runOfflineMirrorPrefetch(
   try {
     // Run in parallel; each is independently mirrored on success so a
     // partial outage still saves whatever succeeded.
-    await Promise.allSettled([
+    const results = await Promise.allSettled([
       (async () => {
         const jobs = await fetchDashboardScheduledJobs({ businessId, startDate, endDate });
-        if (Array.isArray(jobs)) {
+        if (sameUser() && Array.isArray(jobs)) {
           await mirrorDataForce("schedule", businessId, jobs);
         }
       })(),
       (async () => {
-        const customers = await fetchPlatformCustomersList(businessId);
-        if (Array.isArray(customers)) {
+        const customers = opts.queryClient && !opts.force
+          ? await opts.queryClient.fetchQuery({
+              queryKey: platformCustomersKey(businessId),
+              queryFn: () => fetchPlatformCustomersList(businessId),
+              staleTime: 30_000,
+            })
+          : await fetchPlatformCustomersList(businessId);
+        if (sameUser() && Array.isArray(customers)) {
           await mirrorDataForce("customers", businessId, customers);
         }
       })(),
     ]);
-    markRun(businessId);
+    if (sameUser() && results.every(r => r.status === "fulfilled")) markRun(scope);
   } catch {
     /* swallow — offline prefetch is best-effort */
   } finally {
-    inflight.delete(businessId);
+    inflight.delete(scope);
   }
 }

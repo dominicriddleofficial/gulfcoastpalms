@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import PlatformLayout from "@/components/platform/PlatformLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlatformAuth } from "@/hooks/usePlatformAuth";
@@ -13,7 +14,6 @@ import {
 } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
 import { UserPlus, Loader2, Users as UsersIcon } from "lucide-react";
-import { clearUserRoleCache } from "@/hooks/useUserRole";
 
 type TeamRow = {
   id: string;
@@ -39,8 +39,6 @@ function roleColor(role: string) {
 
 export default function PlatformTeam() {
   const auth = usePlatformAuth();
-  const [team, setTeam] = useState<TeamRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteFirst, setInviteFirst] = useState("");
@@ -49,46 +47,45 @@ export default function PlatformTeam() {
 
   const businessId = auth.selectedBusinessId;
 
-  async function loadTeam() {
-    if (!businessId) return;
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("user_business_access")
-      .select("id, user_id, role_name, active_status, created_at")
-      .eq("business_id", businessId);
+  const { data: team = [], isLoading: loading, refetch: loadTeam, isError } = useQuery({
+    queryKey: ["platform-team", businessId, auth.userId],
+    enabled: !!businessId,
+    placeholderData: undefined,
+    staleTime: 0,
+    retry: false,
+    queryFn: async (): Promise<TeamRow[]> => {
+      if (!businessId) return [];
+      const { data, error } = await supabase
+        .from("user_business_access")
+        .select("id, user_id, role_name, active_status, created_at")
+        .eq("business_id", businessId);
 
-    if (error) {
-      toast({ title: "Could not load team", description: error.message, variant: "destructive" });
-      setTeam([]);
-      setLoading(false);
-      return;
-    }
+      if (error) {
+        toast({ title: "Could not load team", description: error.message, variant: "destructive" });
+        throw error;
+      }
 
-    // Hydrate user emails from profiles if present
-    const userIds = (data || []).map(r => r.user_id);
-    let profiles: any[] = [];
-    if (userIds.length) {
-      const { data: p } = await supabase
-        .from("profiles" as any)
-        .select("id, email, first_name, full_name")
-        .in("id", userIds);
-      profiles = (p as any[]) || [];
-    }
-    const pMap = new Map(profiles.map(p => [p.id, p]));
+      // Match the existing team settings lookup. Only ask for profiles of
+      // members of this workspace and keep the server's visibility rules.
+      const userIds = [...new Set((data ?? []).map(r => r.user_id))];
+      const { data: profiles } = userIds.length
+        ? await supabase.from("platform_user_profiles")
+            .select("user_id, email, display_name")
+            .in("user_id", userIds)
+        : { data: [] };
+      const pMap = new Map((profiles ?? []).map(p => [p.user_id, p]));
 
-    setTeam((data || []).map(r => ({
-      id: r.id,
-      user_id: r.user_id,
-      role_name: r.role_name,
-      active_status: r.active_status,
-      created_at: r.created_at,
-      email: pMap.get(r.user_id)?.email ?? null,
-      first_name: pMap.get(r.user_id)?.first_name ?? pMap.get(r.user_id)?.full_name ?? null,
-    })));
-    setLoading(false);
-  }
-
-  useEffect(() => { loadTeam(); /* eslint-disable-next-line */ }, [businessId]);
+      return (data ?? []).map(r => ({
+        id: r.id,
+        user_id: r.user_id,
+        role_name: r.role_name,
+        active_status: r.active_status,
+        created_at: r.created_at,
+        email: pMap.get(r.user_id)?.email ?? null,
+        first_name: pMap.get(r.user_id)?.display_name ?? null,
+      }));
+    },
+  });
 
   async function sendInvite() {
     if (!businessId || !inviteEmail.trim()) return;
@@ -110,8 +107,8 @@ export default function PlatformTeam() {
       setInviteOpen(false);
       setInviteEmail("");
       setInviteFirst("");
-    } catch (e: any) {
-      toast({ title: "Could not send invite", description: e.message, variant: "destructive" });
+    } catch (e) {
+      toast({ title: "Could not send invite", description: e instanceof Error ? e.message : "Invitation failed.", variant: "destructive" });
     } finally {
       setInviting(false);
     }
@@ -127,7 +124,6 @@ export default function PlatformTeam() {
       return;
     }
     toast({ title: "Role updated" });
-    clearUserRoleCache();
     loadTeam();
   }
 
@@ -141,7 +137,6 @@ export default function PlatformTeam() {
       return;
     }
     toast({ title: active ? "User reactivated" : "User deactivated" });
-    clearUserRoleCache();
     loadTeam();
   }
 
@@ -203,6 +198,11 @@ export default function PlatformTeam() {
           {loading ? (
             <div className="flex justify-center py-10">
               <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+            </div>
+          ) : isError ? (
+            <div className="text-center py-8">
+              <p role="alert">Could not load team members.</p>
+              <Button variant="outline" onClick={() => void loadTeam()}>Retry</Button>
             </div>
           ) : team.length === 0 ? (
             <div className="text-center py-12">

@@ -20,12 +20,14 @@ export interface RecentActivityItem {
 interface Params {
   businessId: string | null;
   isOwner: boolean;
+  enabled?: boolean;
 }
 
-export function useRecentActivity({ businessId, isOwner }: Params) {
+export function useRecentActivity({ businessId, isOwner, enabled = true }: Params) {
   return useQuery({
     queryKey: ["recent-activity", businessId, isOwner],
-    enabled: !!businessId,
+    enabled: enabled && !!businessId,
+    placeholderData: undefined,
     staleTime: 60_000,
     queryFn: async (): Promise<RecentActivityItem[]> => {
       if (!businessId) return [];

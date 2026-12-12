@@ -159,8 +159,18 @@
   .command-chart-stats dd { font-size: 13px; }
   .command-chart-stats > div + div { padding-left: 10px; }
 }
+/* Keep the mobile glow static behind the translucent navigation during scrolling. */
+@media (max-width: 1023px) {
+  .platform-aurora-primary { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .platform-aurora, .command-skeleton { animation: none; }
   .platform-shell *, .platform-shell *::before, .platform-shell *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
   .command-kpi:hover { transform: none; }
+}
+
+/* Keep visited rows in the scroll history without laying out off-screen cards. */
+.platform-record-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 108px;
 }

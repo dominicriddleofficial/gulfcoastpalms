@@ -1,4 +1,5 @@
-import { useMemo, useState, useEffect, useCallback } from "react";
+import { scheduleWeek, scheduleWeekQuery, type JobberJob, type ServiceItem } from "@/hooks/scheduleWeek";
+import { useMemo, useState, useEffect, lazy, Suspense } from "react";
 import PlatformLayout from "@/components/platform/PlatformLayout";
 import { usePlatformAuth } from "@/hooks/usePlatformAuth";
 import { InlineBadge } from "@/components/platform/BusinessSwitcher";
@@ -7,9 +8,6 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { GoogleMap, MarkerF, useJsApiLoader } from "@react-google-maps/api";
-import { useGeocodedAddresses } from "@/hooks/useGeocodedJobs";
-import { lightMapStyle, buildNumberedMarkerIcon, NUMBERED_MARKER_LABEL_STYLE } from "@/lib/map-styles";
 import {
   ChevronLeft,
   ChevronRight,
@@ -49,7 +47,7 @@ import { OnMyWaySheet } from "@/components/platform/schedule/OnMyWaySheet";
 import { ReviewMessageSheet } from "@/components/platform/schedule/ReviewMessageSheet";
 import { ClockBar } from "@/components/platform/schedule/ClockBar";
 import { CrewTab } from "@/components/platform/schedule/CrewTab";
-import { MapTab, type MapTabJob } from "@/components/platform/schedule/MapTab";
+import type { MapTabJob } from "@/components/platform/schedule/MapTab";
 import { TimesheetsView } from "@/components/platform/schedule/TimesheetsView";
 import {
   DropdownMenu,
@@ -81,44 +79,8 @@ import { refreshMirrorAfterWrite } from "@/lib/offlineMirrorPrefetch";
 
 type ScheduleTab = "day" | "list" | "map" | "crew";
 
-type JobberJob = {
-  id: string;
-  source: "platform" | "jobber_import" | "jobber_synced";
-  jobber_id: string | null;
-  visit_id: string | null;
-  job_id: string | null;
-  customer_email: string | null;
-  address: string | null;
-  title: string | null;
-  customer_id: string | null;
-  client_name: string | null;
-  client_phone: string | null;
-  property_address: string | null;
-  status: string;
-  visit_status: string | null;
-  scheduled_start: string | null;
-  scheduled_end: string | null;
-  total_amount: number | null;
-  job_number: string | null;
-  internal_notes: string | null;
-  assigned_employee_names: string[] | null;
-  business_id: string | null;
-  property_id: string | null;
-  service_items: ServiceItem[] | null;
-};
-
-type ServiceItem = {
-  name?: string | null;
-  description?: string | null;
-  quantity?: number | null;
-  unit_price?: number | null;
-  total?: number | null;
-};
-
-type MappedJob = JobberJob & { position: google.maps.LatLngLiteral };
-
-const mapContainerStyle = { width: "100%", height: "100%" };
-const defaultMapCenter = { lat: 30.4016, lng: -86.8636 };
+const loadMap = () => import("@/components/platform/schedule/MapTab");
+const MapTab = lazy(loadMap);
 
 const STATUS_STYLES: Record<string, { bg: string; text: string; label: string }> = {
   late: { bg: "#ef444420", text: "#ef4444", label: "Late" },
@@ -169,13 +131,7 @@ export default function PlatformSchedule() {
   // Always fetch the full week containing selectedDate, so the week strip can show
   // per-day count dots without extra queries. Day/Map views then filter to the
   // selected day; List view uses the whole week.
-  const weekRange = useMemo(
-    () => ({
-      start: startOfWeek(selectedDate, { weekStartsOn: 0 }),
-      end: endOfWeek(selectedDate, { weekStartsOn: 0 }),
-    }),
-    [selectedDate],
-  );
+  const weekRange = useMemo(() => scheduleWeek(selectedDate), [selectedDate]);
   const weekDays = useMemo(
     () => Array.from({ length: 7 }, (_, i) => addDays(weekRange.start, i)),
     [weekRange.start],
@@ -192,33 +148,16 @@ export default function PlatformSchedule() {
       }
       return data.apiKey as string;
     },
-    // Prefetch immediately so switching to Map/Route is instant.
+    enabled: scheduleTab === "map",
     staleTime: Infinity,
     retry: 2,
   });
 
-  // Schedule rows come from a single server-side RPC that mirrors the dedupe
-  // rules used by useDashboardScheduledJobs (platform + jobber_import + jobber_synced).
-  const weekStartISO = weekRange.start.toISOString();
-  const weekEndISO = weekRange.end.toISOString();
   const {
     data: jobberJobsRaw,
     isPending: loading,
     refetch: refetchJobs,
-  } = useQuery({
-    queryKey: ["schedule-jobs", selectedBusinessId, weekStartISO, weekEndISO],
-    enabled: !!selectedBusinessId,
-    staleTime: 60_000,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_schedule_jobs", {
-        p_business_id: selectedBusinessId as string,
-        p_start: weekStartISO,
-        p_end: weekEndISO,
-      });
-      if (error) throw error;
-      return (data ?? []) as unknown as JobberJob[];
-    },
-  });
+  } = useQuery(scheduleWeekQuery(selectedBusinessId, weekRange));
   const jobberJobs: JobberJob[] = jobberJobsRaw ?? [];
 
   // Per-day counts for the week strip indicators.
@@ -430,6 +369,7 @@ export default function PlatformSchedule() {
           {(["day", "list", "map", "crew"] as const).map((tab) => (
             <button
               key={tab}
+              onPointerDown={() => { if (tab === "map") void loadMap().catch(() => {}); }}
               onClick={() => setScheduleTab(tab)}
               className={cn(
                 "px-3 py-2.5 rounded-lg text-sm font-body font-bold transition-all capitalize",
@@ -550,16 +490,18 @@ export default function PlatformSchedule() {
             </>
           )
         ) : scheduleTab === "map" ? (
-          <MapTab
-            jobs={scheduledJobs as unknown as MapTabJob[]}
-            mapsKey={mapsKey ?? null}
-            keyError={mapsKeyError instanceof Error ? mapsKeyError.message : mapsKeyError ? String(mapsKeyError) : null}
-            businessId={selectedBusinessId}
-            date={selectedDate}
-            focusedSessionId={focusedCrewSessionId}
-            onJobOpen={(j) => setSelectedJob(j as unknown as JobberJob)}
-            onContactCustomer={(j) => setContactJob(j as unknown as JobberJob)}
-          />
+          <Suspense fallback={<p role="status">Loading map…</p>}>
+            <MapTab
+              jobs={scheduledJobs as unknown as MapTabJob[]}
+              mapsKey={mapsKey ?? null}
+              keyError={mapsKeyError instanceof Error ? mapsKeyError.message : mapsKeyError ? String(mapsKeyError) : null}
+              businessId={selectedBusinessId}
+              date={selectedDate}
+              focusedSessionId={focusedCrewSessionId}
+              onJobOpen={(j) => setSelectedJob(j as unknown as JobberJob)}
+              onContactCustomer={(j) => setContactJob(j as unknown as JobberJob)}
+            />
+          </Suspense>
         ) : (
           <>
             {/* Date nav — Jobber-style */}
@@ -690,151 +632,6 @@ function DayHeader({ dateKey, jobs }: { dateKey: string; jobs: JobberJob[] }) {
         />
       </div>
     </div>
-  );
-}
-
-function PlatformScheduleMap({ jobs, mapsKey, onJobSelect }: { jobs: JobberJob[]; mapsKey: string | null; onJobSelect: (job: JobberJob) => void }) {
-  const sorted = [...jobs].sort((a, b) => {
-    if (!a.scheduled_start) return 1;
-    if (!b.scheduled_start) return -1;
-    return new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime();
-  });
-
-  const addresses = useMemo(
-    () => sorted.map((j) => j.property_address).filter((a): a is string => Boolean(a)),
-    [sorted]
-  );
-  const { coords, loading: geocoding } = useGeocodedAddresses(addresses);
-
-  const mappedJobs = useMemo<MappedJob[]>(() => {
-    return sorted
-      .map((job) => {
-        const position = job.property_address ? coords[job.property_address] : undefined;
-        return position ? { ...job, position } : null;
-      })
-      .filter((job): job is MappedJob => Boolean(job));
-  }, [sorted, coords]);
-
-  const ungeocodedCount = sorted.length - mappedJobs.length;
-
-  if (!mapsKey) {
-    // Fallback: list view
-    return (
-      <div className="space-y-3">
-        <div className="bg-card border border-border rounded-lg p-4 text-center">
-          <Map className="w-8 h-8 mx-auto text-muted-foreground/40 mb-2" />
-          <p className="font-body text-sm text-muted-foreground">Map unavailable — showing job list</p>
-        </div>
-        {sorted.length === 0 ? (
-          <p className="font-body text-sm text-muted-foreground text-center py-8">No jobs scheduled today</p>
-        ) : (
-          sorted.map((job, i) => (
-            <div key={job.id} className="flex items-start gap-3 bg-card border border-border rounded-lg p-3">
-              <span className="shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs font-body font-bold flex items-center justify-center">{i + 1}</span>
-              <div className="min-w-0 flex-1">
-                <p className="font-body text-sm font-medium text-foreground truncate">{job.client_name || job.title || "Job"}</p>
-                {job.property_address && <p className="font-body text-xs text-muted-foreground truncate">{job.property_address}</p>}
-                {job.scheduled_start && <p className="font-body text-[11px] text-muted-foreground">{format(new Date(job.scheduled_start), "h:mm a")}</p>}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-    );
-  }
-
-  const mapCenter = mappedJobs[0]?.position ?? defaultMapCenter;
-
-  return (
-    <div className="space-y-3">
-      {(geocoding || ungeocodedCount > 0) && (
-        <div className="font-body text-[11px] text-muted-foreground bg-card border border-border rounded-lg px-3 py-2">
-          {geocoding ? "Geocoding addresses…" : `${mappedJobs.length} of ${sorted.length} jobs mapped${ungeocodedCount > 0 ? ` · ${ungeocodedCount} missing coordinates` : ""}`}
-        </div>
-      )}
-      {/* Map */}
-      <div className="rounded-xl overflow-hidden border border-border" style={{ height: "45vh", minHeight: 280 }}>
-        <PlatformScheduleGoogleMap mapsKey={mapsKey} mappedJobs={mappedJobs} mapCenter={mapCenter} onJobSelect={onJobSelect} />
-      </div>
-
-      {sorted.length === 0 ? (
-        <p className="font-body text-sm text-muted-foreground text-center py-4">No jobs scheduled today</p>
-      ) : (
-        <div className="space-y-1.5">
-          {sorted.map((job, i) => {
-            const statusKey = getStatusKey(job);
-            const style = STATUS_STYLES[statusKey] ?? STATUS_STYLES.scheduled;
-            return (
-              <div key={job.id} className="flex items-center gap-3 bg-card border border-border rounded-lg p-3">
-                <span className="shrink-0 w-7 h-7 rounded-full bg-primary text-primary-foreground text-xs font-body font-bold flex items-center justify-center">{i + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-body text-sm font-medium text-foreground truncate">{job.client_name || job.title || "Job"}</p>
-                  {job.property_address && <p className="font-body text-xs text-muted-foreground truncate">{job.property_address}</p>}
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span
-                    className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-body font-medium"
-                    style={{ backgroundColor: style.bg, color: style.text }}
-                  >
-                    {style.label}
-                  </span>
-                  {job.scheduled_start && (
-                    <span className="font-body text-xs text-muted-foreground">{format(new Date(job.scheduled_start), "h:mm a")}</span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PlatformScheduleGoogleMap({ mapsKey, mappedJobs, mapCenter, onJobSelect }: { mapsKey: string; mappedJobs: MappedJob[]; mapCenter: google.maps.LatLngLiteral; onJobSelect: (job: JobberJob) => void }) {
-  // Share loader id with RouteView so the Google Maps script only loads once
-  // when the user switches between Map and Route tabs.
-  const { isLoaded, loadError } = useJsApiLoader({ googleMapsApiKey: mapsKey, id: "platform-schedule-map" });
-  const onMapLoad = useCallback((map: google.maps.Map) => {
-    if (mappedJobs.length === 0) return;
-    const bounds = new google.maps.LatLngBounds();
-    mappedJobs.forEach((job) => bounds.extend(job.position));
-    map.fitBounds(bounds, 56);
-  }, [mappedJobs]);
-
-  if (loadError) return <div className="h-full w-full bg-card flex items-center justify-center text-sm font-body text-muted-foreground">Map unavailable</div>;
-  if (!isLoaded) return <div className="h-full w-full bg-card flex items-center justify-center text-sm font-body text-muted-foreground">Loading map…</div>;
-
-  const markerIcon = buildNumberedMarkerIcon();
-
-  return (
-    <GoogleMap
-      mapContainerStyle={mapContainerStyle}
-      center={mapCenter}
-      zoom={11}
-      onLoad={onMapLoad}
-      options={{
-        disableDefaultUI: true,
-        zoomControl: true,
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: false,
-        styles: lightMapStyle,
-        clickableIcons: false,
-        backgroundColor: "#f5f5f5",
-        gestureHandling: "greedy",
-      }}
-    >
-      {mappedJobs.map((job, i) => (
-        <MarkerF
-          key={job.id}
-          position={job.position}
-          onClick={() => onJobSelect(job)}
-          icon={markerIcon}
-          label={{ ...NUMBERED_MARKER_LABEL_STYLE, text: String(i + 1) }}
-        />
-      ))}
-    </GoogleMap>
   );
 }
 

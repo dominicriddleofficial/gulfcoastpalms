@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
 import { UserPlus, Loader2, Users as UsersIcon, Eye, EyeOff } from "lucide-react";
-import { clearUserRoleCache } from "@/hooks/useUserRole";
 
 interface BusinessOption {
   id: string;
@@ -152,7 +151,6 @@ export default function TeamMembersSection() {
       title: "Team member added",
       description: `${email} can sign in with the temp password and will be prompted to change it.`,
     });
-    clearUserRoleCache();
     setOpen(false);
     resetForm();
     loadMembers();

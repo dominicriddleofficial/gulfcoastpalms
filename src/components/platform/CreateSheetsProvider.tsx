@@ -76,6 +76,12 @@ export function CreateSheetsProvider({ children }: { children: ReactNode }) {
     setCreatedTick((t) => t + 1);
     // Mark dashboard tiles + schedule cache stale so headline KPIs refresh
     // after a new/edit/complete. Fire-and-forget — do NOT await refetches.
+    // Invalidate at save time, including while the list is unmounted. A tab
+    // opening should not discard the request started by that very same tap.
+    void qc.invalidateQueries({ queryKey: ["platform-jobs-list"] });
+    void qc.invalidateQueries({ queryKey: ["platform-quotes"] });
+    void qc.invalidateQueries({ queryKey: ["schedule-jobs"] });
+    void qc.invalidateQueries({ queryKey: ["dash-today-scheduled"] });
     void qc.invalidateQueries({ queryKey: ["dashboard-kpis"] });
     void qc.invalidateQueries({ queryKey: ["dashboard-scheduled-jobs"] });
   }, [qc]);

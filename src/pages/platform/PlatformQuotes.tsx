@@ -130,9 +130,6 @@ export default function PlatformQuotes() {
     onClear: () => setSelectedQuote(null),
   });
   useClearOnClose(selectedQuote, deepLink);
-  const { createdTick } = useCreateSheets();
-  useEffect(() => { refetch(); }, [createdTick, refetch]);
-
   const getBiz = (bizId: string) => businesses.find(b => b.id === bizId);
 
   // KPI calculations

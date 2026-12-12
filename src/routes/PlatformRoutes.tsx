@@ -1,5 +1,6 @@
 import { lazy, type ReactNode } from "react";
 import { Route } from "react-router-dom";
+import PlatformAccountCheck from "@/components/platform/PlatformAccountCheck";
 import RoleRoute from "@/components/platform/RoleRoute";
 import { PlatformAuthProvider } from "@/hooks/usePlatformAuth";
 
@@ -46,7 +47,7 @@ const PlatformApplicants = lazy(() => import("@/pages/platform/PlatformApplicant
 const JobberOAuthCallback = lazy(() => import("@/pages/platform/JobberOAuthCallback"));
 
 const withPlatformAuth = (element: ReactNode) => (
-  <PlatformAuthProvider>{element}</PlatformAuthProvider>
+  <PlatformAuthProvider><PlatformAccountCheck>{element}</PlatformAccountCheck></PlatformAuthProvider>
 );
 
 export const PlatformRoutes = () => (

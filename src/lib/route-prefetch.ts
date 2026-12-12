@@ -48,26 +48,6 @@ const ROUTE_IMPORTS: Record<string, () => Promise<unknown>> = {
   "/palm-tree-maintenance-plans": () => import("../pages/PalmTreeMaintenancePlans"),
 };
 
-// Routes prioritized for background prefetch right after the platform shell mounts.
-// Order = perceived priority. Heavy/rare pages (analytics, settings, more) load last.
-const PRIORITY_PLATFORM_ROUTES = [
-  "/platform",
-  "/platform/schedule",
-  "/platform/jobs",
-  "/platform/leads",
-  "/platform/customers",
-  "/platform/quotes",
-  "/platform/invoices",
-  "/platform/payments",
-  "/platform/communications",
-  "/platform/tasks",
-  "/platform/settings",
-  "/platform/analytics",
-  "/platform/team",
-  "/platform/job-checklists",
-  "/platform/job-pricing",
-];
-
 const prefetched = new Set<string>();
 
 export function prefetchRoute(path: string) {
@@ -96,26 +76,4 @@ export function prefetchOnHover(path: string) {
   if (!isHoverCapable()) return {};
   const handler = () => prefetchRoute(path);
   return { onMouseEnter: handler, onFocus: handler };
-}
-
-type IdleCallback = (cb: () => void) => void;
-const scheduleIdle: IdleCallback =
-  typeof window !== "undefined" && "requestIdleCallback" in window
-    ? (cb) => (window as unknown as { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback(cb, { timeout: 2000 })
-    : (cb) => setTimeout(cb, 200);
-
-let allPlatformPrefetched = false;
-
-/**
- * Idle-prefetch every platform route chunk after the shell loads. Spaces them
- * out so we don't compete with the current page's data fetches.
- */
-export function prefetchAllPlatformRoutes() {
-  if (allPlatformPrefetched) return;
-  allPlatformPrefetched = true;
-  PRIORITY_PLATFORM_ROUTES.forEach((path, idx) => {
-    scheduleIdle(() => {
-      setTimeout(() => prefetchRoute(path), idx * 60);
-    });
-  });
 }

@@ -1,3 +1,4 @@
+import { CheckedStaffId } from "@/contexts/CheckedStaffId";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -111,7 +112,9 @@ function SignedIn({ session, children, issuer, home, setup, offlinePath, offline
     {notice && <p role="alert">{notice}</p>}
   </Panel>;
   if (check?.token !== token) return <Panel title="Checking sign-in"><p role="status">Verifying account security…</p></Panel>;
-  if (!setup && (check.elevated || !check.verified)) return <>{children}</>;
+  if (!setup && (check.elevated || !check.verified)) {
+    return <CheckedStaffId.Provider value={session.user.id}>{children}</CheckedStaffId.Provider>;
+  }
   if (setup && check.verified && check.elevated) return <Panel title="Authenticator verified">
     <p>Your authenticator is verified for {issuer}.</p><a className={button} href={home}>Open dashboard</a>
   </Panel>;

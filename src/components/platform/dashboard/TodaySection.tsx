@@ -10,32 +10,20 @@ export default function TodaySection() {
 
   const today = todayLocalKey();
 
-  const jobsScheduled = useQuery({
-    queryKey: ["dash-today-jobs-scheduled", selectedBusinessId, today],
+  // A left embed keeps visits with no visible parent in the exact count.
+  const scheduled = useQuery({
+    queryKey: ["dash-today-scheduled", selectedBusinessId, today],
     enabled: ready,
+    placeholderData: undefined,
     queryFn: async () => {
-      const { count } = await supabase
+      const { data, count, error } = await supabase
         .from("platform_job_visits")
-        .select("id", { count: "exact", head: true })
+        .select("job:platform_jobs(total)", { count: "exact" })
         .eq("business_id", selectedBusinessId!)
         .eq("scheduled_date", today);
-      return count ?? 0;
-    },
-  });
-
-  const revenueScheduled = useQuery({
-    queryKey: ["dash-today-rev-sched", selectedBusinessId, today],
-    enabled: ready,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("platform_job_visits")
-        .select("job:platform_jobs!inner(total)")
-        .eq("business_id", selectedBusinessId!)
-        .eq("scheduled_date", today);
-      return (data ?? []).reduce((s, r: { job: { total: number | string | null } | null }) => {
-        const t = r.job?.total;
-        return s + (Number(t) || 0);
-      }, 0);
+      if (error) throw error;
+      const total = (data ?? []).reduce((sum, row) => sum + (Number(row.job?.total) || 0), 0);
+      return { count: count ?? 0, total };
     },
   });
 
@@ -57,14 +45,14 @@ export default function TodaySection() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
         <MetricTile
           label="Jobs scheduled"
-          value={jobsScheduled.data ?? 0}
-          loading={jobsScheduled.isPending}
+          value={scheduled.data?.count ?? 0}
+          loading={scheduled.isPending}
           to="/platform/schedule"
         />
         <MetricTile
           label="Revenue scheduled"
-          value={fmtMoney(revenueScheduled.data ?? 0)}
-          loading={revenueScheduled.isPending}
+          value={fmtMoney(scheduled.data?.total ?? 0)}
+          loading={scheduled.isPending}
           to="/platform/schedule"
         />
         <MetricTile

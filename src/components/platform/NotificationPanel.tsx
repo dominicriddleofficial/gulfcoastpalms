@@ -244,11 +244,12 @@ function PanelContent({
   );
 }
 
-export default function NotificationPanel() {
+export default function NotificationPanel({ userId }: { userId: string | null }) {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
-  const { notifications, unreadCount, loading, markAsRead, markAllAsRead, archive } = useNotifications();
+  const { notifications, unreadCount, loading, markAsRead, markAllAsRead, archive } =
+    useNotifications(userId);
 
   // Subtle ring pulse when a new notification arrives while the bell is idle.
   const prevUnread = useRef(unreadCount);

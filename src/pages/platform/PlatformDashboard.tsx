@@ -3,6 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { startOfWeek, endOfWeek, format } from "date-fns";
 import PlatformLayout from "@/components/platform/PlatformLayout";
 import { usePlatformAuth } from "@/hooks/usePlatformAuth";
+import { prefetchRoute } from "@/lib/route-prefetch";
+import { scheduleWeek, scheduleWeekQuery } from "@/hooks/scheduleWeek";
 import { clearCrewIntent } from "@/lib/platformRecovery";
 import { prefetchDashboardScheduledJobs } from "@/hooks/useDashboardScheduledJobs";
 import { CalendarDays } from "lucide-react";
@@ -30,7 +32,7 @@ function ScheduledValueChartSkeleton() {
 export default function PlatformDashboard() {
   // Reaching the dashboard ends any earlier deliberate crew choice.
   useEffect(() => { clearCrewIntent(); }, []);
-  const { selectedBusinessId, businesses } = usePlatformAuth();
+  const { selectedBusinessId, businesses, offlineMode } = usePlatformAuth();
   const qc = useQueryClient();
 
   const selectedBiz = businesses.find((b) => b.id === selectedBusinessId);
@@ -47,6 +49,21 @@ export default function PlatformDashboard() {
       endDate: endOfWeek(now, { weekStartsOn: 1 }),
     });
   }, [qc, selectedBusinessId]);
+
+  // Prepare the two primary tabs only once the current screen has settled.
+  // Do not compete with active queries, constrained connections or offline work.
+  useEffect(() => {
+    if (!selectedBusinessId || offlineMode) return;
+    const timer = window.setTimeout(() => {
+      const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+      if (document.hidden || !navigator.onLine || connection?.saveData ||
+          /2g|3g/.test(connection?.effectiveType ?? "") || qc.isFetching()) return;
+      prefetchRoute("/platform/schedule");
+      prefetchRoute("/platform/invoices");
+      void qc.prefetchQuery(scheduleWeekQuery(selectedBusinessId, scheduleWeek(new Date())));
+    }, 1700);
+    return () => window.clearTimeout(timer);
+  }, [qc, selectedBusinessId, offlineMode]);
 
   return (
     <PlatformLayout>

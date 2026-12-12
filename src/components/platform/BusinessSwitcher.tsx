@@ -5,7 +5,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { getBusinessLogo, getFallbackBusinessLogo } from "@/lib/business-logos";
+import { BUSINESS_ICONS } from "@/lib/business-logos";
 import { getWorkspaceThemeFromBusiness } from "@/contexts/WorkspaceThemeContext";
 
 interface Business {
@@ -86,8 +86,8 @@ export function BusinessBadge({ biz, size = "sm" }: { biz: Business; size?: "xs"
   const iconSize = size === "xs" ? "w-5 h-5" : "w-7 h-7";
   const textSize = size === "xs" ? "text-[11px]" : "text-[12px]";
   const codeSize = size === "xs" ? "text-[8px]" : "text-[9px]";
-  const initialLogoSrc = getBusinessLogo(biz.shortcode, biz.logo_url);
-  const fallbackLogoSrc = getFallbackBusinessLogo(biz.shortcode);
+  const fallbackLogoSrc = BUSINESS_ICONS[biz.shortcode.trim().toUpperCase()] ?? null;
+  const initialLogoSrc = biz.logo_url?.trim() || fallbackLogoSrc;
   const [logoSrc, setLogoSrc] = useState<string | null>(initialLogoSrc);
 
   useEffect(() => {

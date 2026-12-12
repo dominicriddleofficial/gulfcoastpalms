@@ -38,7 +38,7 @@ function platformPreloadAndManifestPlugin() {
   ];
   // Lazy chunks on the /platform critical path. Names come from the
   // default Vite chunk-naming (`<ComponentName>-<hash>.js`).
-  const CRITICAL_PLATFORM_CHUNKS = ["PlatformDashboard", "PlatformLayout"];
+  const CRITICAL_PLATFORM_CHUNKS = ["App", "vendor-supabase", "vendor-ui", "vendor-icons", "PlatformDashboard", "PlatformLayout"];
 
   type ChunkLike = {
     type: "chunk" | "asset";
@@ -120,7 +120,7 @@ function platformPreloadAndManifestPlugin() {
         css: entryCss ? `/${entryCss}` : null,
         vendors: vendors.map((f) => `/${f}`),
         platform: platformChunks.map((f) => `/${f}`),
-        precache,
+        precache: [...new Set(precache)],
       };
 
       // emitFile writes into Vite's outDir alongside the rest of the

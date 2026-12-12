@@ -1,7 +1,7 @@
 import "@/styles/platform.css";
-import { useState, useEffect, useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useLocation } from "react-router-dom";
 import { usePlatformAuth } from "@/hooks/usePlatformAuth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSessionTimeout } from "@/hooks/useSessionTimeout";
@@ -16,12 +16,12 @@ import OfflineModeBanner from "./OfflineModeBanner";
 import { setMirrorContext } from "@/lib/offlineMirror";
 import { runOfflineMirrorPrefetch } from "@/lib/offlineMirrorPrefetch";
 import { Button } from "@/components/ui/button";
-import { prefetchRoute, prefetchAllPlatformRoutes } from "@/lib/route-prefetch";
+import { prefetchRoute } from "@/lib/route-prefetch";
 import { platformCustomersKey, fetchPlatformCustomersList } from "@/hooks/usePlatformCustomersList";
 import { platformInvoicesKey, fetchPlatformInvoices } from "@/hooks/usePlatformInvoices";
 import { platformJobsListKey, fetchPlatformJobsList } from "@/hooks/usePlatformJobsList";
 import { platformQuotesKey, fetchPlatformQuotes } from "@/hooks/usePlatformQuotes";
-import { dashboardScheduledJobsKey, fetchDashboardScheduledJobs } from "@/hooks/useDashboardScheduledJobs";
+import { scheduleWeek, scheduleWeekQuery } from "@/hooks/scheduleWeek";
 import {
   LayoutDashboard, Users, FileText, Briefcase, CalendarDays, Receipt,
   CreditCard, MessageSquare, ClipboardList, Settings, LogOut, Menu, X,
@@ -147,36 +147,28 @@ interface Props {
 }
 
 function SidebarBizLogo({ business }: { business: { id: string; shortcode: string; public_brand_name: string; logo_url: string | null; default_business_color?: string } | undefined }) {
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!business) return;
-    // Try logo_url from businesses table first
-    if (business.logo_url) {
-      setLogoUrl(business.logo_url);
-      return;
-    }
-    // Fallback: query business_brand_assets
-    supabase
-      .from("business_brand_assets")
-      .select("file_url")
-      .eq("business_id", business.id)
-      .eq("asset_type", "logo")
-      .limit(1)
-      .then(({ data }) => {
-        if (data && data.length > 0) setLogoUrl(data[0].file_url);
-      });
-  }, [business?.id, business?.logo_url]);
-
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
+  const { data: fallback } = useQuery({
+    queryKey: ["sidebar-logo", business?.id],
+    enabled: !!business && !business.logo_url,
+    placeholderData: undefined,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("business_brand_assets").select("file_url")
+        .eq("business_id", business!.id).eq("asset_type", "logo").limit(1);
+      if (error) throw error;
+      return data?.[0]?.file_url ?? null;
+    },
+  });
   if (!business) return null;
+  const logoUrl = business.logo_url || fallback;
 
-  if (logoUrl) {
+  if (logoUrl && logoUrl !== failedLogo) {
     return (
       <img
         src={logoUrl}
         alt={business.public_brand_name}
         className="w-7 h-7 rounded-md object-contain"
-        onError={() => setLogoUrl(null)}
+        onError={() => setFailedLogo(logoUrl)}
       />
     );
   }
@@ -198,26 +190,15 @@ export default function PlatformLayout({ children }: Props) {
   const auth = usePlatformAuth();
   const { isOwner: roleIsOwner, role } = useUserRole();
   useSessionTimeout();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [passwordCheck, setPasswordCheck] = useState<{ userId: string; ready: boolean; failed: boolean } | null>(null);
-  const [passwordRetry, setPasswordRetry] = useState(0);
   const location = useLocation();
-  const autoSyncTriggered = useRef(false);
 
   const selectedBiz = auth.businesses.find(b => b.id === auth.selectedBusinessId);
   const contextLabel = selectedBiz ? selectedBiz.public_brand_name : "All Businesses";
   const hideAnalytics = !!role && role !== "owner";
   const hideTeamMembers = !roleIsOwner;
   const navSections = buildNavSections(selectedBiz?.shortcode, hideAnalytics, hideTeamMembers, roleIsOwner);
-
-  // Once the platform shell is up, idle-prefetch every other platform route
-  // chunk so subsequent tab taps are instant.
-  useEffect(() => {
-    if (auth.loading) return;
-    prefetchAllPlatformRoutes();
-  }, [auth.loading]);
 
   // Keep the offline mirror in sync with the currently signed-in user so
   // the passive queryCache subscriber knows whose data it is writing.
@@ -230,79 +211,32 @@ export default function PlatformLayout({ children }: Props) {
     }
   }, [auth.userId, auth.isOwner]);
 
-  // Proactively refresh the offline mirror (jobs -30d..+90d + customers)
-  // whenever the app opens or the tab regains focus. Throttled to 15 min
-  // inside runOfflineMirrorPrefetch, so this is cheap to call.
+  // Let the active screen start its requests first. Reuse the customer query
+  // for offline access and the next Customers visit, including an in-flight read.
   useEffect(() => {
-    if (auth.loading || !auth.userId || !auth.selectedBusinessId) return;
+    if (auth.loading || auth.offlineMode || !auth.userId || !auth.selectedBusinessId) return;
     const bizId = auth.selectedBusinessId;
-    void runOfflineMirrorPrefetch(bizId);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") {
-        void runOfflineMirrorPrefetch(bizId);
-      }
-    };
+    const refresh = () => { void runOfflineMirrorPrefetch(bizId, { queryClient }); };
+    const timer = window.setTimeout(refresh, 850);
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
     document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [auth.loading, auth.userId, auth.selectedBusinessId]);
-
-  // First-mount data prefetch (after auth + business selected) — warms the
-  // three highest-value lists in parallel so the next tab visit is instant.
-  const dataPrefetchTriggered = useRef<string | null>(null);
-  useEffect(() => {
-    if (auth.loading) return;
-    const bizId = auth.selectedBusinessId;
-    if (!bizId) return;
-    if (dataPrefetchTriggered.current === bizId) return;
-    dataPrefetchTriggered.current = bizId;
-    // Defer the prefetch until the browser is idle (or 1.5s after auth
-    // resolves, whichever comes first) so it doesn't contend with the
-    // current page's own queries during first paint on slow networks.
-    const runPrefetch = () => {
-      // Fire-and-forget; failures are silent so the shell never blocks.
-      void Promise.all([
-        queryClient.prefetchQuery({
-          queryKey: dashboardScheduledJobsKey(bizId),
-          queryFn: () => fetchDashboardScheduledJobs({ businessId: bizId }),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: platformInvoicesKey(bizId),
-          queryFn: () => fetchPlatformInvoices(bizId),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: platformCustomersKey(bizId),
-          queryFn: () => fetchPlatformCustomersList(bizId),
-        }),
-      ]);
-    };
-
-    const ric = (window as unknown as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    }).requestIdleCallback;
-    const cic = (window as unknown as {
-      cancelIdleCallback?: (handle: number) => void;
-    }).cancelIdleCallback;
-
-    let idleHandle: number | null = null;
-    let timeoutHandle: number | null = null;
-    if (typeof ric === "function") {
-      idleHandle = ric(runPrefetch, { timeout: 1500 });
-    } else {
-      timeoutHandle = window.setTimeout(runPrefetch, 1500);
-    }
-
     return () => {
-      if (idleHandle !== null && typeof cic === "function") cic(idleHandle);
-      if (timeoutHandle !== null) window.clearTimeout(timeoutHandle);
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [auth.loading, auth.selectedBusinessId, queryClient]);
+  }, [auth.loading, auth.offlineMode, auth.userId, auth.selectedBusinessId, queryClient]);
 
   // Hover/focus prefetch for the heavy tabs so a hover-then-click is warm.
-  const prefetchNavData = (path: string) => {
+  const warmRoute = (path: string) => {
+    if (location.pathname === path) return;
+    prefetchRoute(path);
+    if (auth.offlineMode || !role || role === "crew" || role === "arborist_only") return;
     const bizId = auth.selectedBusinessId;
     if (!bizId) return;
     switch (path) {
+      case "/platform/schedule":
+        void queryClient.prefetchQuery(scheduleWeekQuery(bizId, scheduleWeek(new Date())));
+        break;
       case "/platform/customers":
         void queryClient.prefetchQuery({
           queryKey: platformCustomersKey(bizId),
@@ -312,10 +246,12 @@ export default function PlatformLayout({ children }: Props) {
       case "/platform/jobs":
         void queryClient.prefetchQuery({
           queryKey: platformJobsListKey(bizId),
+          staleTime: 3_000,
           queryFn: () => fetchPlatformJobsList(bizId),
         });
         break;
       case "/platform/invoices":
+        if (role === "manager") return;
         void queryClient.prefetchQuery({
           queryKey: platformInvoicesKey(bizId),
           queryFn: () => fetchPlatformInvoices(bizId),
@@ -324,32 +260,12 @@ export default function PlatformLayout({ children }: Props) {
       case "/platform/quotes":
         void queryClient.prefetchQuery({
           queryKey: platformQuotesKey(bizId, "all"),
+          staleTime: 3_000,
           queryFn: () => fetchPlatformQuotes(bizId, "all"),
         });
         break;
     }
   };
-
-  // Fail closed before rendering privileged children; cached read-only outage mode remains available.
-  useEffect(() => {
-    if (!auth.userId || auth.offlineMode || location.pathname === "/platform/change-password") return;
-    let cancelled = false;
-    setPasswordCheck(null);
-    const timer = window.setTimeout(() => { if (!cancelled) setPasswordCheck({ userId: auth.userId ?? "", ready: false, failed: true }); }, 8000);
-    (async () => {
-      try {
-        const { data, error } = await supabase.from("platform_user_profiles").select("must_change_password").eq("user_id", auth.userId).maybeSingle();
-        if (cancelled) return;
-        if (error) throw error;
-        if (data?.must_change_password) {
-          navigate("/platform/change-password", { replace: true });
-          setPasswordCheck({userId: auth.userId ?? "", ready: false, failed: false});
-        } else setPasswordCheck({userId: auth.userId ?? "", ready: true, failed: false});
-      } catch { if (!cancelled) setPasswordCheck({userId: auth.userId ?? "", ready:false, failed:true}); }
-      finally { window.clearTimeout(timer); }
-    })();
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [auth.userId, auth.offlineMode, location.pathname, navigate, passwordRetry]);
 
   const currentPage = flattenNavItems(navSections).find(i =>
     i.path === location.pathname ||
@@ -357,58 +273,40 @@ export default function PlatformLayout({ children }: Props) {
   );
   const pageTitle = location.pathname === "/platform/arborist-quotes" ? "Arborist Quotes" : currentPage?.label || "Platform";
 
-  // Auto-sync Jobber if last sync > 30 minutes ago
-  // Reset auto-sync flag when workspace changes — otherwise PPS gets stale Jobber data
-  // after switching from GCP (the sync only fires once per session without this).
+  // Check once per user and workspace during rapid tab changes. A failed
+  // check is never cached. The actual sync still uses the 30-minute threshold.
   useEffect(() => {
-    autoSyncTriggered.current = false;
-  }, [auth.selectedBusinessId]);
-
-  useEffect(() => {
-    if (autoSyncTriggered.current || auth.loading || auth.offlineMode || !auth.selectedBusinessId || passwordCheck?.userId !== auth.userId || !passwordCheck.ready) return;
-    autoSyncTriggered.current = true;
-
-    (async () => {
-      try {
-        const { data: connection } = await supabase.functions.invoke(`jobber-oauth?action=status&business_id=${encodeURIComponent(auth.selectedBusinessId ?? "")}`);
-        if (!connection?.connected) return; // No Jobber connection
-
-        const { data: lastSync } = await supabase.from("sync_logs")
+    const businessId = auth.selectedBusinessId;
+    if (auth.loading || auth.offlineMode || !auth.userId || !businessId) return;
+    void queryClient.fetchQuery({
+      queryKey: ["jobber-auto-sync-check", auth.userId, businessId],
+      staleTime: 60_000,
+      retry: false,
+      queryFn: async ({ signal }) => {
+        const { data: connection, error } = await supabase.functions.invoke(
+          `jobber-oauth?action=status&business_id=${encodeURIComponent(businessId)}`,
+        );
+        if (error) throw error;
+        if (!connection?.connected || signal.aborted) return false;
+        const { data: lastSync, error: syncError } = await supabase.from("sync_logs")
           .select("completed_at")
           .eq("status", "success")
           .order("started_at", { ascending: false })
           .limit(1);
-
-        const lastSyncTime = lastSync?.[0]?.completed_at ? new Date(lastSync[0].completed_at) : null;
-        const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
-
-        if (!lastSyncTime || lastSyncTime < thirtyMinutesAgo) {
-          supabase.functions.invoke("jobber-sync", {
-            body: { businessId: auth.selectedBusinessId },
-          }).catch((err) => {
-            if (import.meta.env.DEV) console.error("[AutoSync] failed:", err);
-          });
+        if (syncError) throw syncError;
+        const completedAt = lastSync?.[0]?.completed_at;
+        if (!signal.aborted && (!completedAt || Date.parse(completedAt) < Date.now() - 30 * 60_000)) {
+          const { error } = await supabase.functions.invoke("jobber-sync", { body: { businessId } });
+          if (error) throw error;
         }
-      } catch (e) {
-        if (import.meta.env.DEV) console.error("[AutoSync] Check failed:", e);
-      }
-    })();
-  }, [auth.loading, auth.offlineMode, auth.selectedBusinessId, auth.userId, passwordCheck]);
-
-  // No screen-blocking auth gate: always render the real shell immediately.
-  // Individual tiles / route content have their own React Query + Suspense
-  // skeletons; auth resolves in the background. `selectedBiz` and
-  // `auth.businesses` are already guarded with optional chaining / empty
-  // fallbacks below, so a brief empty-auth first paint renders safely.
+        return true;
+      },
+    }).catch(err => {
+      if (import.meta.env.DEV) console.error("[AutoSync] Check failed:", err);
+    });
+  }, [auth.loading, auth.offlineMode, auth.selectedBusinessId, auth.userId, queryClient]);
 
   const workspaceTheme = getWorkspaceThemeFromBusiness(selectedBiz);
-  if (!auth.offlineMode && location.pathname !== "/platform/change-password" && (!auth.userId || passwordCheck?.userId !== auth.userId || !passwordCheck.ready)) {
-    return <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-6"><div className="space-y-4 max-w-sm">
-      <p role="status">{passwordCheck?.failed ? "We could not verify your account requirements. Retry the connection." : "Checking account requirements…"}</p>
-      {passwordCheck?.failed && <Button onClick={() => setPasswordRetry(value => value + 1)}>Retry connection</Button>}
-    </div></div>;
-  }
-
 
   return (
     <WorkspaceThemeProvider shortcode={workspaceTheme.shortcode}>
@@ -490,8 +388,8 @@ export default function PlatformLayout({ children }: Props) {
                   to={item.path}
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setSidebarOpen(false)}
-                  onMouseEnter={() => { prefetchRoute(item.path); prefetchNavData(item.path); }}
-                  onFocus={() => { prefetchRoute(item.path); prefetchNavData(item.path); }}
+                  onMouseEnter={() => warmRoute(item.path)}
+                  onFocus={() => warmRoute(item.path)}
                   className={className}
                 >
                   {inner}
@@ -570,7 +468,7 @@ export default function PlatformLayout({ children }: Props) {
           <div className="ml-auto flex shrink-0 justify-end md:flex-1 md:justify-center">
             <UniversalSearch businessId={auth.selectedBusinessId} />
           </div>
-          <NotificationPanel />
+          <NotificationPanel key={auth.userId} userId={auth.offlineMode ? null : auth.userId} />
         </header>
         <OutageBanner />
         <OfflineModeBanner />
@@ -578,7 +476,7 @@ export default function PlatformLayout({ children }: Props) {
         <main className="platform-main flex-1 p-4 md:p-7 max-w-7xl mx-auto w-full">{children}</main>
 
         {/* Mobile bottom navigation */}
-        <PlatformBottomNav businessId={auth.selectedBusinessId} onSignOut={auth.signOut} workspaceShortcode={selectedBiz?.shortcode} />
+        <PlatformBottomNav warmRoute={warmRoute} businessId={auth.selectedBusinessId} onSignOut={auth.signOut} workspaceShortcode={selectedBiz?.shortcode} />
       </div>
 
       {/* Quick Action FAB */}

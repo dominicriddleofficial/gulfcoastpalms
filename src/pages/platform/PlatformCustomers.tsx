@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import RecordList from "@/components/platform/RecordList";
+import { memo, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import PlatformLayout from "@/components/platform/PlatformLayout";
 import { usePlatformAuth } from "@/hooks/usePlatformAuth";
@@ -67,6 +68,41 @@ type JobberProperty = {
   country: string | null;
   address_verified?: boolean | null;
 };
+
+const CustomerRow = memo(function CustomerRow({ customer, onOpen }: {
+  customer: UnifiedCustomer;
+  onOpen: (value: UnifiedCustomer) => void;
+}) {
+  return (
+    <button
+      onClick={() => onOpen(customer)}
+      className="platform-record-row w-full bg-card border border-border rounded-xl p-4 hover:border-primary/30 transition-all text-left"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <User className="w-4 h-4 text-muted-foreground/60 shrink-0" />
+            <span className="font-display font-medium text-foreground truncate">{customer.display_name}</span>
+            {customer.source === "jobber" ? (
+              <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-accent/40 text-accent-foreground border border-accent">
+                Jobber
+              </span>
+            ) : (
+              <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
+                Manual
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground flex-wrap">
+            {customer.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{customer.phone}</span>}
+            {customer.email && <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{customer.email}</span>}
+            {customer.company_name && <span className="flex items-center gap-1"><Home className="w-3 h-3" />{customer.company_name}</span>}
+          </div>
+        </div>
+      </div>
+    </button>
+  );
+});
 
 export default function PlatformCustomers() {
   const { selectedBusinessId, businesses } = usePlatformAuth();
@@ -153,44 +189,22 @@ export default function PlatformCustomers() {
           <div className="flex justify-center py-12">
             <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           </div>
+        ) : customersQuery.isError && !customersQuery.data ? (
+          <div className="text-center py-12">
+            <p role="alert" className="text-sm">Could not load the full customer list.</p>
+            <Button variant="outline" className="mt-3" onClick={() => void customersQuery.refetch()}>Retry</Button>
+          </div>
         ) : filteredCustomers.length === 0 ? (
           <div className="text-center py-12 bg-card/40 border border-border rounded-xl">
             <User className="w-10 h-10 mx-auto mb-3 text-muted-foreground/40" />
             <p className="text-sm text-muted-foreground">No customers found</p>
           </div>
         ) : (
-          <div className="space-y-2">
-            {filteredCustomers.map((customer) => (
-              <button
-                key={`${customer.source}-${customer.id}`}
-                onClick={() => setSelectedCustomer(customer)}
-                className="w-full bg-card border border-border rounded-xl p-4 hover:border-primary/30 transition-all text-left"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <User className="w-4 h-4 text-muted-foreground/60 shrink-0" />
-                      <span className="font-display font-medium text-foreground truncate">{customer.display_name}</span>
-                      {customer.source === "jobber" ? (
-                        <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-accent/40 text-accent-foreground border border-accent">
-                          Jobber
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
-                          Manual
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground flex-wrap">
-                      {customer.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{customer.phone}</span>}
-                      {customer.email && <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{customer.email}</span>}
-                      {customer.company_name && <span className="flex items-center gap-1"><Home className="w-3 h-3" />{customer.company_name}</span>}
-                    </div>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
+          <RecordList rows={filteredCustomers} key={JSON.stringify([selectedBusinessId, searchQuery])}>
+            {(customer) => (
+              <CustomerRow key={`${customer.source}-${customer.id}`} customer={customer} onOpen={setSelectedCustomer} />
+            )}
+          </RecordList>
         )}
       </div>
 
@@ -216,7 +230,7 @@ export default function PlatformCustomers() {
 }
 
 function CreateCustomerForm({ businesses, selectedBusinessId, onCreated }: {
-  businesses: any[];
+  businesses: Array<{ id: string; public_brand_name: string }>;
   selectedBusinessId: string | null;
   onCreated: () => void;
 }) {

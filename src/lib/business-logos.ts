@@ -1,5 +1,10 @@
 import gcpLogo from "@/assets/logo.png";
 import ppsLogo from "@/assets/logo-pps.png";
+import gcpIcon from "@img/logo.png?w=168&format=webp&quality=88";
+import ppsIcon from "@img/logo-pps.png?w=168&format=webp&quality=88";
+
+// Compact app icons only. Document previews continue to use full-size art.
+export const BUSINESS_ICONS: Record<string, string> = { GCP: gcpIcon, PPS: ppsIcon };
 
 /**
  * Local fallback logos by business shortcode.

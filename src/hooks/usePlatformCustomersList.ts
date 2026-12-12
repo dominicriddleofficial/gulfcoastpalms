@@ -39,6 +39,8 @@ export async function fetchPlatformCustomersList(
       .eq("business_id", businessId)
       .order("display_name", { ascending: true }),
   ]);
+  // A partial response must not overwrite the last complete offline copy.
+  if (jobberRes.error || platformRes.error) throw jobberRes.error || platformRes.error;
   const jobberCustomers: UnifiedCustomerRow[] = (jobberRes.data || []).map(
     (c: Record<string, unknown>) => ({
       first_name: null,

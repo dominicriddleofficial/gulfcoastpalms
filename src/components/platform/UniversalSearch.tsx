@@ -179,7 +179,7 @@ export default function UniversalSearch({ businessId, autoOpen = false, embedded
   // Only offer record types whose page this role can open (mirrors PlatformRoutes).
   const allowedKey = [...allowedSearchTypes(role)].sort().join(",");
   const allowedTypes = useMemo(() => new Set(allowedKey ? allowedKey.split(",") : []) as Set<SearchResult["type"]>, [allowedKey]);
-  const { data: rawActivity = [], isLoading: activityLoading } = useRecentActivity({ businessId, isOwner });
+  const { data: rawActivity = [], isLoading: activityLoading } = useRecentActivity({ businessId, isOwner, enabled: embedded || open });
   const recentActivity = useMemo(() => rawActivity.filter((i) => allowedTypes.has(i.kind)), [rawActivity, allowedTypes]);
 
   const isDesktop = () => typeof window === "undefined" || !window.matchMedia || window.matchMedia("(min-width: 768px)").matches;

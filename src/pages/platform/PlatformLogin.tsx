@@ -6,8 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, WifiOff } from "lucide-react";
-import gcpLogo from "@/assets/logo.png";
-import ppsLogo from "@/assets/logo-pps.png";
+import { BUSINESS_ICONS } from "@/lib/business-logos";
 import { isOutageError } from "@/lib/outageDetect";
 import { listMirroredBusinesses } from "@/lib/offlineMirror";
 
@@ -230,7 +229,7 @@ export default function PlatformLogin() {
                   boxShadow: "inset 0 0 18px -4px rgba(var(--biz-accent-rgb), 0.35), 0 6px 20px -8px rgba(0,0,0,0.9)",
                 }}
               >
-                <img src={gcpLogo} alt="Gulf Coast Palms logo" className="w-full h-full object-contain p-2" width={56} height={56} fetchPriority="high" decoding="async" />
+                <img src={BUSINESS_ICONS.GCP} alt="Gulf Coast Palms logo" className="w-full h-full object-contain p-2" width={56} height={56} fetchPriority="high" decoding="async" />
               </div>
               <div
                 className="h-8 w-px"
@@ -245,7 +244,7 @@ export default function PlatformLogin() {
                   boxShadow: "inset 0 0 18px -4px rgba(var(--biz-accent-rgb), 0.35), 0 6px 20px -8px rgba(0,0,0,0.9)",
                 }}
               >
-                <img src={ppsLogo} alt="Prestige Property Services logo" className="w-full h-full object-contain p-2" width={56} height={56} fetchPriority="high" decoding="async" />
+                <img src={BUSINESS_ICONS.PPS} alt="Prestige Property Services logo" className="w-full h-full object-contain p-2" width={56} height={56} fetchPriority="high" decoding="async" />
               </div>
             </div>
 

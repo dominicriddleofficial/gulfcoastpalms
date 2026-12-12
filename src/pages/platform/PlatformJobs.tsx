@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import RecordList from "@/components/platform/RecordList";
+import { memo, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import PlatformLayout from "@/components/platform/PlatformLayout";
 import { usePlatformAuth } from "@/hooks/usePlatformAuth";
 import { buildReviewMessage } from "@/lib/review-sms";
@@ -124,11 +125,67 @@ async function fetchJobRecord(t: DeepLinkTarget, businessId: string): Promise<Jo
   };
 }
 
+const JobRow = memo(function JobRow({ job, onOpen }: {
+  job: JobberJob;
+  onOpen: (value: JobberJob) => void;
+}) {
+  return (
+    <button
+      onClick={() => onOpen(job)}
+      className="platform-record-row w-full text-left bg-card border border-border rounded-lg p-3 hover:border-primary/30 transition-all"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <Hash className="w-3 h-3 text-primary" />
+            <span className="font-body text-[11px] text-muted-foreground font-mono">{job.job_number || "No #"}</span>
+            <JobStatusBadge job={job} />
+            <span className={cn(
+              "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-body font-medium",
+              job.source === "platform"
+                ? "bg-primary/15 text-primary border border-primary/20"
+                : "bg-muted text-muted-foreground border border-border"
+            )}>
+              {job.source === "platform" ? "Native" : "Jobber"}
+            </span>
+            {job.missing_address && (
+              <span
+                title="This job has no service address — it won't appear in service-area analytics."
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-body font-medium bg-amber-500/10 text-amber-500 border border-amber-500/30"
+              >
+                <MapPin className="w-2.5 h-2.5" /> No address
+              </span>
+            )}
+          </div>
+          <p className="font-body text-sm font-medium text-foreground truncate">
+            {job.title || job.client_name || "Untitled Job"}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-muted-foreground font-body">
+            {job.client_name && (
+              <span className="flex items-center gap-1"><User className="w-3 h-3" />{job.client_name}</span>
+            )}
+            {job.scheduled_start && (
+              <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{format(new Date(job.scheduled_start), "MMM d, h:mm a")}</span>
+            )}
+            {job.property_address && (
+              <span className="flex items-center gap-1 truncate"><MapPin className="w-3 h-3 shrink-0" />{job.property_address}</span>
+            )}
+          </div>
+        </div>
+        <div className="text-right shrink-0">
+          {job.total_amount != null && (
+            <p className="font-body text-sm font-semibold text-foreground">${Number(job.total_amount).toLocaleString()}</p>
+          )}
+        </div>
+      </div>
+    </button>
+  );
+});
+
 export default function PlatformJobs() {
   const { selectedBusinessId, businesses } = usePlatformAuth();
-  const { open: openSheet, createdTick } = useCreateSheets();
+  const { open: openSheet } = useCreateSheets();
   const { isOwner } = useUserRole();
-  const qc = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sourceFilter, setSourceFilter] = useState<"all" | "platform" | "jobber">("all");
@@ -138,6 +195,8 @@ export default function PlatformJobs() {
   const jobsQuery = useQuery({
     queryKey: platformJobsListKey(selectedBusinessId),
     queryFn: () => fetchPlatformJobsList(selectedBusinessId),
+    staleTime: 3_000,
+    placeholderData: undefined,
   });
   const jobs: JobberJob[] = (jobsQuery.data ?? []) as JobberJob[];
   const loading = jobsQuery.isLoading;
@@ -152,11 +211,6 @@ export default function PlatformJobs() {
     onClear: () => setSelectedJob(null),
   });
   useClearOnClose(selectedJob, deepLink);
-
-  // Invalidate on cross-component creation/mutation broadcast.
-  useEffect(() => {
-    qc.invalidateQueries({ queryKey: platformJobsListKey(selectedBusinessId) });
-  }, [createdTick, qc, selectedBusinessId]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: jobs.length };
@@ -174,11 +228,12 @@ export default function PlatformJobs() {
   }, [statusCounts]);
 
   const filteredJobs = useMemo(() => {
+    const search = searchQuery.trim().toLowerCase();
+    if (!search && statusFilter === "all" && sourceFilter === "all" && !missingAddressOnly) return jobs;
     return jobs.filter((job) => {
       const matchesStatus = statusFilter === "all" || getStatusKey(job) === statusFilter;
       const matchesSource = sourceFilter === "all" || job.source === sourceFilter;
       const matchesMissing = !missingAddressOnly || job.missing_address;
-      const search = searchQuery.trim().toLowerCase();
       const matchesSearch = !search || [job.job_number, job.title, job.client_name, job.property_address]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(search));
@@ -290,60 +345,11 @@ export default function PlatformJobs() {
             <p className="font-body text-sm text-muted-foreground">No synced Jobber jobs found</p>
           </div>
         ) : (
-          <div className="space-y-2">
-            {filteredJobs.map((job) => (
-              <button
-                key={job.id}
-                onClick={() => setSelectedJob(job)}
-                className="w-full text-left bg-card border border-border rounded-lg p-3 hover:border-primary/30 transition-all"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <Hash className="w-3 h-3 text-primary" />
-                      <span className="font-body text-[11px] text-muted-foreground font-mono">{job.job_number || "No #"}</span>
-                      <JobStatusBadge job={job} />
-                      <span className={cn(
-                        "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-body font-medium",
-                        job.source === "platform"
-                          ? "bg-primary/15 text-primary border border-primary/20"
-                          : "bg-muted text-muted-foreground border border-border"
-                      )}>
-                        {job.source === "platform" ? "Native" : "Jobber"}
-                      </span>
-                      {job.missing_address && (
-                        <span
-                          title="This job has no service address — it won't appear in service-area analytics."
-                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-body font-medium bg-amber-500/10 text-amber-500 border border-amber-500/30"
-                        >
-                          <MapPin className="w-2.5 h-2.5" /> No address
-                        </span>
-                      )}
-                    </div>
-                    <p className="font-body text-sm font-medium text-foreground truncate">
-                      {job.title || job.client_name || "Untitled Job"}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-muted-foreground font-body">
-                      {job.client_name && (
-                        <span className="flex items-center gap-1"><User className="w-3 h-3" />{job.client_name}</span>
-                      )}
-                      {job.scheduled_start && (
-                        <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{format(new Date(job.scheduled_start), "MMM d, h:mm a")}</span>
-                      )}
-                      {job.property_address && (
-                        <span className="flex items-center gap-1 truncate"><MapPin className="w-3 h-3 shrink-0" />{job.property_address}</span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    {job.total_amount != null && (
-                      <p className="font-body text-sm font-semibold text-foreground">${Number(job.total_amount).toLocaleString()}</p>
-                    )}
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
+          <RecordList rows={filteredJobs} key={JSON.stringify([selectedBusinessId, searchQuery, statusFilter, sourceFilter, missingAddressOnly])}>
+            {(job) => (
+              <JobRow key={`${job.source}-${job.id}`} job={job} onOpen={setSelectedJob} />
+            )}
+          </RecordList>
         )}
       </div>
 
@@ -353,11 +359,7 @@ export default function PlatformJobs() {
             <JobDetailPanel
               job={selectedJob}
               onClose={() => setSelectedJob(null)}
-              onChanged={() => {
-                setSelectedJob(null);
-                // bump createdTick equivalent — refetch by toggling a state via createdTick from provider
-                // We refetch by re-running the effect: easiest is to re-trigger via a local refresh key.
-              }}
+              onChanged={() => setSelectedJob(null)}
             />
           )}
         </SheetContent>
@@ -393,7 +395,7 @@ function JobDetailPanel({ job, onClose, onChanged }: { job: JobberJob; onClose: 
           .select("property_id, customer_id, platform_properties(id, address_1, city, state, zip, address_verified)")
           .eq("id", job.id)
           .maybeSingle();
-        const prop = (row as any)?.platform_properties;
+        const prop = row?.platform_properties;
         if (!prop?.id) {
           toast.error("This job has no linked property to edit.");
           return;
@@ -401,7 +403,7 @@ function JobDetailPanel({ job, onClose, onChanged }: { job: JobberJob; onClose: 
         setEditingAddress({
           target: "platform_property",
           propertyId: prop.id,
-          customerId: (row as any)?.customer_id ?? null,
+          customerId: row?.customer_id ?? null,
           initial: { address_1: prop.address_1, city: prop.city, state: prop.state, zip: prop.zip, verified: !!prop.address_verified },
         });
       } else {
@@ -410,7 +412,7 @@ function JobDetailPanel({ job, onClose, onChanged }: { job: JobberJob; onClose: 
           .select("property_id, jobber_properties(id, street1, city, state, zip, address_verified)")
           .eq("id", job.id)
           .maybeSingle();
-        const prop = (row as any)?.jobber_properties;
+        const prop = row?.jobber_properties;
         if (!prop?.id) {
           toast.error("Imported job needs local address mirror first.");
           return;
@@ -531,7 +533,7 @@ function JobDetailPanel({ job, onClose, onChanged }: { job: JobberJob; onClose: 
         .eq("id", job.id)
         .maybeSingle();
       const c = jobRow?.platform_customers as { display_name: string; phone: string | null; email: string | null } | null;
-      const p = (jobRow as any)?.platform_properties as
+      const p = jobRow?.platform_properties as
         | { id: string; address_1: string; address_2: string | null; city: string; state: string; zip: string; formatted_address: string | null; latitude: number | null; longitude: number | null; map_place_id: string | null }
         | null;
       if (jobRow?.customer_id) {
@@ -581,7 +583,7 @@ function JobDetailPanel({ job, onClose, onChanged }: { job: JobberJob; onClose: 
         .select("property_id, jobber_properties(street1, street2, city, state, zip, formatted_address, lat, lng, place_id)")
         .eq("id", job.id)
         .maybeSingle();
-      const jp = (jjRow as any)?.jobber_properties as
+      const jp = jjRow?.jobber_properties as
         | { street1: string | null; street2: string | null; city: string | null; state: string | null; zip: string | null; formatted_address: string | null; lat: number | null; lng: number | null; place_id: string | null }
         | null;
       if (jp && (jp.street1 || jp.city)) {
@@ -830,7 +832,7 @@ function JobDetailPanel({ job, onClose, onChanged }: { job: JobberJob; onClose: 
   );
 }
 
-function InfoBlock({ icon: Icon, label, value }: { icon: any; label: string; value: string }) {
+function InfoBlock({ icon: Icon, label, value }: { icon: typeof User; label: string; value: string }) {
   return (
     <div className="bg-card border border-border rounded-lg p-2.5">
       <div className="flex items-center gap-1.5 mb-0.5">

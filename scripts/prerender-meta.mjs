@@ -182,6 +182,13 @@ function unknownRouteScript(knownPaths) {
     var p = location.pathname.replace(/\\/+$/, "") || "/";
     if (${JSON.stringify(knownPaths)}.indexOf(p) !== -1) return;
     var privatePage = isPrivateRoute(p);
+    // The fallback can be painted before DOMContentLoaded on a slow phone.
+    // Skip layout and font requests for the public homepage in the CRM.
+    if (p === "/platform" || p.indexOf("/platform/") === 0) {
+      var shellStyle = document.createElement("style");
+      shellStyle.textContent = "#seo-static-content{display:none!important}";
+      document.head.appendChild(shellStyle);
+    }
     var title = privatePage ? "Account | Gulf Coast Palms" : ${JSON.stringify(NOT_FOUND_TITLE)};
     document.title = title;
     var robots = document.querySelector('meta[name="robots"]');
