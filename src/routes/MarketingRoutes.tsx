@@ -1,9 +1,7 @@
 import { preloadPage as lazy } from "./preloadPage";
 import { Route } from "react-router-dom";
 
-// Lazy so the homepage subtree (HeroSection, GoogleReviews, VideoTestimonials,
-// FAQ, framer-motion, etc.) is code-split out of the entry chunk that every
-// /platform cold start has to parse.
+// Keep the marketing pages and their animation code off the staff entry path.
 const Index = lazy(() => import("@/pages/Index"));
 const CinematicHomePreview = lazy(() => import("@/pages/preview/CinematicHome"));
 

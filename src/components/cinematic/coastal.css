@@ -105,3 +105,4 @@
   @keyframes coast-lift {from {translate:0 28px} to {translate:0}}
  }
 }
+.cine-page .cine-chat[data-in-film=true] > button {display:none}

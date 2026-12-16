@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
@@ -161,7 +161,7 @@ export default defineConfig(({ mode }) => ({
     mcpPlugin(),
     platformPreloadAndManifestPlugin(),
     publicRenderAssets(),
-    homeImagePreloadPlugin(loadEnv(mode, process.cwd(), "VITE_").VITE_HERO_IMAGE_URL),
+    homeImagePreloadPlugin(),
     // Bundle analyzer — outputs dist/stats.html when ANALYZE=1 is set.
     // Run with: ANALYZE=1 bun run build
     process.env.ANALYZE === "1" &&

@@ -1,5 +1,6 @@
 /**
- * Build-time first view for /preview/cinematic-home only.
+ * The homepage hydrates the full React tree. Its static HTML inlines the same
+ * opening styles as this standalone shell for /preview/cinematic-home.
  *
  * Rendered into the prerendered HTML (and reused verbatim as that route's Suspense
  * fallback) so visitors get the real poster, H1, quote action, both service paths and
@@ -13,6 +14,7 @@ import {
 } from "@/data/cinematicHero";
 import { GCP_BUSINESS, GOOGLE_BUSINESS_URL, SMS_HREF, TEL_HREF } from "@/lib/business-info";
 
+export const cinematicFirstViewCss = cineCss;
 export const CINEMATIC_SHELL_ID = "seo-static-content";
 const MOBILE = "(max-width: 767px)";
 

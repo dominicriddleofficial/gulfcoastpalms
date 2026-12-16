@@ -6,16 +6,18 @@ import { FAQPageJsonLd } from "@/components/JsonLd";
 import { reviews, aggregateRating, GOOGLE_BUSINESS_URL } from "@/data/reviews";
 import { SMS_HREF } from "@/lib/business-info";
 import QuoteRequestButton from "@/components/cta/QuoteRequestButton";
+import SeasonalBanner from "@/components/home/SeasonalBanner";
 import VideoTestimonials from "@/components/home/VideoTestimonials";
 import ServiceAreaMap from "@/components/home/ServiceAreaMap";
 import CoastalWork from "./CoastalWork";
 import CanopyStudy from "./CanopyStudy";
 import "./coastal.css";
 
-export default function CoastalHome() {
+export default function CoastalHome({ publicHome = false }: { publicHome?: boolean }) {
   return (
     <>
       <CanopyStudy />
+      {publicHome && <SeasonalBanner />}
       <section className="coastal-menu" aria-label="Tree and palm services">
         <div>
           <p className="cine-eyebrow">What we do</p>

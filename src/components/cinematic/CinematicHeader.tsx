@@ -29,7 +29,7 @@ const menuMore = [
   { label: "Referral Program", to: "/referral" },
 ];
 
-/** Compact header scoped to the cinematic preview; the shared Navbar is untouched. */
+/** Compact header scoped to the cinematic homepage; the shared Navbar is untouched. */
 const CinematicHeader = () => {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);

@@ -63,7 +63,7 @@ async function loadStaticContent(entry = path.join("src", "seo", "staticContent.
       {
         name: "stub-assets",
         setup(b) {
-          // `?raw` CSS (the cinematic preview's first view) is inlined as text.
+          // `?raw` CSS (the cinematic first view) is inlined as text.
           b.onResolve({ filter: /\.css\?raw$/ }, (args) => ({
             path: path.resolve(args.resolveDir, args.path.replace(/\?raw$/, "")),
             namespace: "raw-css",
@@ -470,7 +470,11 @@ async function main() {
     if (!markup) throw new Error(`Missing static content for ${m.path}`);
     withContent += 1;
     rewritten = injectBody(rewritten, markup);
-    if (interactive) rewritten = addFirstViewStyles(rewritten, markup, m.path);
+    if (interactive) {
+      // The cinematic page has a lazy CSS chunk. Paint its opening frame
+      // immediately while retaining the full server-rendered links and FAQ.
+      rewritten = addFirstViewStyles(rewritten, markup, m.path, m.path === "/" ? cineShell.cinematicFirstViewCss : "");
+    }
     // Only the root document doubles as the host's SPA fallback for unknown
     // URLs, so the unknown-route head correction goes there.
     if (m.path === "/") {

@@ -19,7 +19,7 @@ export async function firstViewStyles(template, dist) {
     })).processSync(rule.selector);
     selectors.set(rule.selector, alternatives);
   });
-  return (html, markup, route) => {
+  return (html, markup, route, routeCss = "") => {
     const firstSection = markup.indexOf("</section>");
     if (firstSection === -1) return html;
     const sticky = markup.lastIndexOf('class="fixed bottom-0');
@@ -39,6 +39,6 @@ export async function firstViewStyles(template, dist) {
     const fontHint = bodyFont ? `<link data-gcp-body-font rel="preload" as="font" type="font/woff2" crossorigin href="${bodyFont}">` : "";
     const sheet = link[0].replace('rel="stylesheet"', 'rel="stylesheet" data-gcp-full-css media="print" onload="this.media=\'all\'"');
     const fallback = route === "/" ? '<script>if(location.pathname.replace(/\\/+$/,"")!=="")document.querySelector("[data-gcp-full-css]").media="all";</script>' : "";
-    return html.replace(link[0], () => fontHint + '<style data-gcp-first-view>' + critical.toString() + '</style>' + sheet + fallback + '<noscript>' + link[0] + '</noscript>');
+    return html.replace(link[0], () => fontHint + '<style data-gcp-first-view>' + critical.toString() + routeCss + '</style>' + sheet + fallback + '<noscript>' + link[0] + '</noscript>');
   };
 }

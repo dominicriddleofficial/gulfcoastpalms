@@ -21,13 +21,9 @@ type Network = EventTarget & { saveData?: boolean; effectiveType?: string };
 /** After a drag or playback, the next scroll picks up from the selected frame. */
 export function useScrollStudy(illustration: boolean) {
   const section = useRef<HTMLElement>(null);
-  const [lite, setLite] = useState(
-    () =>
-      typeof window === "undefined" ||
-      !window.matchMedia ||
-      !window.IntersectionObserver ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
+  // The static HTML and first client render must match even with motion
+  // enabled. Resolve browser preferences in the effect after hydration.
+  const [lite, setLite] = useState(true);
   const [progress, setProgress] = useState(0);
   const [active, setActive] = useState(false);
   const [near, setNear] = useState(false);
