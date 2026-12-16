@@ -162,21 +162,31 @@ export function useCinematicPlayer({ mobile, desktop, chapters }: Options) {
   useEffect(() => {
     const v = videoRef.current;
     if (!v || !mounted) return;
-    const update = (t: number) => {
-      if (t > 0) setFrameShown(true);
+    // Only update React when the first frame or a new chapter is presented.
+    // The progress bar is composited directly on each video frame.
+    let presented = false;
+    let lastChapter = "";
+    const update = (t: number, decoded = false) => {
+      if (!presented && (decoded || t > 0)) {
+        presented = true;
+        setFrameShown(true);
+      }
       const d = v.duration;
       if (progressRef.current && Number.isFinite(d) && d > 0) {
         progressRef.current.style.transform = `scaleX(${Math.min(1, Math.max(0, t / d))})`;
       }
-      setChapter((c) => { const n = chapterAt(t, chapters); return n === c ? c : n; });
+      const nextChapter = chapterAt(t, chapters);
+      if (nextChapter !== lastChapter) {
+        lastChapter = nextChapter;
+        setChapter(nextChapter);
+      }
     };
     const rvfc = v.requestVideoFrameCallback?.bind(v);
     if (rvfc) {
       let id = 0;
       let active = true;
       const tick = (_n: number, meta: { mediaTime: number }) => {
-        setFrameShown(true);
-        update(meta.mediaTime);
+        update(meta.mediaTime, true);
         if (active) id = rvfc(tick);
       };
       id = rvfc(tick);
