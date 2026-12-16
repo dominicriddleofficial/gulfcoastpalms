@@ -34,7 +34,7 @@ const CinematicHero = ({ media = cinematicMedia }: Props) => {
   const track = useFilmScroll(
     p.containerRef,
     p.videoRef,
-    p.videoMounted ? p.source?.mp4 : undefined,
+    p.src,
     enhanced,
     p.manualPause,
   );
@@ -103,16 +103,16 @@ const CinematicHero = ({ media = cinematicMedia }: Props) => {
             className="cine-frame"
             style={{ visibility: p.swapping ? "visible" : "hidden" }}
           />
-          {p.videoMounted && p.source && (
+          {p.videoMounted && p.src && (
             <video
-              key={p.source.mp4}
+              key={p.src}
               ref={(el) => {
                 p.videoRef.current = el;
               }}
               data-testid="cinematic-video"
               data-frame-shown={p.showVideo ? "true" : "false"}
               className={`cine-frame absolute inset-0 transition-opacity duration-150 ${p.showVideo ? "opacity-100" : "opacity-0"}`}
-              src={p.source.mp4}
+              src={p.src}
               muted
               playsInline
               preload="auto"

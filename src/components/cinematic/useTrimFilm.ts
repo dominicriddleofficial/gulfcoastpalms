@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useSeekableFilm } from "./useSeekableFilm";
 
 const source = "/trim/trim.mp4";
 type Options = {
@@ -14,9 +14,11 @@ export function useTrimFilm({ progress, active, loadFilm, choose }: Options) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [requested, setRequested] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [decodeFailed, setDecodeFailed] = useState(false);
   const [ready, setReady] = useState(false);
-  const src = !failed && (loadFilm || requested) ? source : undefined;
+  const { src, failed: downloadFailed } = useSeekableFilm(!decodeFailed && (loadFilm || requested) ? source : undefined);
+  const failed = decodeFailed || downloadFailed;
+  const pendingStart = useRef<number | null>(null);
 
   // Keep at most one seek in flight. A completed seek gets the newest scroll
   // position, skipping intermediate frames after a fast flick.
@@ -29,36 +31,47 @@ export function useTrimFilm({ progress, active, loadFilm, choose }: Options) {
   useEffect(sync, [sync]);
 
   const pause = useCallback(() => {
+    pendingStart.current = null;
     const video = ref.current;
     if (video && !video.paused) video.pause();
     setPlaying(false);
   }, []);
 
   useEffect(() => {
-    if (!active || !src) pause();
+    if (!active || failed) pause();
+  }, [active, failed, pause]);
+
+  useEffect(() => {
     if (!src) setReady(false);
-  }, [active, pause, src]);
+  }, [src]);
+
+  // Play immediately on a tap when the film is available. If the tap also
+  // starts the download, retain it until React has attached the seekable URL.
+  const startPlayback = useCallback(() => {
+    const video = ref.current;
+    if (!video || !src || pendingStart.current === null) return;
+    video.currentTime = pendingStart.current * (video.duration || 10.35);
+    pendingStart.current = null;
+    video.play().catch(() => setPlaying(false));
+  }, [src]);
+  useEffect(startPlayback, [startPlayback]);
 
   const toggle = () => {
     const video = ref.current;
     if (!video || failed) return;
     if (playing) return pause();
     // Save-Data and reduced-motion visitors opt in on this exact gesture.
-    if (!src) {
-      // Assign src only once through React. Reassigning the same src after play()
-      // would restart the load and cancel the user's first tap on a phone.
-      flushSync(() => setRequested(true));
-    }
+    setRequested(true);
     const start = progress >= 0.995 ? 0 : progress;
     choose(start, true);
-    video.currentTime = start * (video.duration || 10.35);
+    pendingStart.current = start;
     setPlaying(true);
-    video.play().catch(() => setPlaying(false));
+    startPlayback();
   };
 
   useEffect(() => {
     const video = ref.current;
-    if (!video || !playing) return;
+    if (!video || !playing || !src) return;
     let id: number;
     const tick = () => {
       if (!video.paused && video.duration && !video.seeking) {
@@ -68,7 +81,7 @@ export function useTrimFilm({ progress, active, loadFilm, choose }: Options) {
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [choose, playing]);
+  }, [choose, playing, src]);
 
   return {
     pause,
@@ -88,7 +101,7 @@ export function useTrimFilm({ progress, active, loadFilm, choose }: Options) {
       },
       onPause: () => setPlaying(false),
       onError: () => {
-        setFailed(true);
+        setDecodeFailed(true);
         setPlaying(false);
       },
     },

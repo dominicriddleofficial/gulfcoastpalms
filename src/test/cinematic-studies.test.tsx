@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import CanopyStudy from "@/components/cinematic/CanopyStudy";
@@ -25,14 +25,19 @@ it("compares the two palm illustrations and retains service attribution without 
   expect(container.querySelector("canvas")).toBeNull();
 });
 
-it("waits for a gesture on the static view, then falls back to real stills on a media error", () => {
+it("waits for a gesture on the static view, then falls back to real stills on a media error", async () => {
+  const fetchFilm = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("film"));
+  const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:trim");
+  const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
   const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   try {
     const { container } = render(<MemoryRouter><CanopyStudy /></MemoryRouter>);
     const media = container.querySelector("video")!;
     expect(media).not.toHaveAttribute("src");
-    fireEvent.click(screen.getByRole("button", { name: "Play time-lapse" }));
-    expect(media).toHaveAttribute("src", "/trim/trim.mp4");
+    expect(fetchFilm).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Play time-lapse" })); });
+    expect(fetchFilm).toHaveBeenCalledWith("/trim/trim.mp4", expect.anything());
+    expect(media).toHaveAttribute("src", "blob:trim");
     expect(play).toHaveBeenCalledTimes(1);
     fireEvent.error(media);
     expect(screen.getByRole("img")).toHaveAttribute("src", "/trim/before.webp");
@@ -41,6 +46,9 @@ it("waits for a gesture on the static view, then falls back to real stills on a 
     expect(screen.getByRole("img")).toHaveAttribute("src", "/trim/after.webp");
   } finally {
     play.mockRestore();
+    fetchFilm.mockRestore();
+    create.mockRestore();
+    revoke.mockRestore();
   }
 });
 

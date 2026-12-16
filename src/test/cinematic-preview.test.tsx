@@ -79,15 +79,23 @@ describe("cinematic homepage preview", () => {
     const decode = vi.fn(() => new Promise<void>((r) => { release = r; }));
     const orig = HTMLImageElement.prototype.decode;
     HTMLImageElement.prototype.decode = decode;
+    const fetchFilm = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("film"));
+    const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:hero");
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     try {
       const { container } = render(<MemoryRouter><CinematicHero media={{ mobile: { mp4: "/m.mp4" }, desktop: { mp4: "/d.mp4" } }} /></MemoryRouter>);
       const img = container.querySelector("img.cine-frame") as HTMLImageElement;
       fireEvent.load(img);
       expect(decode).toHaveBeenCalled();
       expect(screen.queryByTestId("cinematic-video")).toBeNull();
+      expect(fetchFilm).not.toHaveBeenCalled();
       await act(async () => { release(); await Promise.resolve(); await Promise.resolve(); });
-      expect(screen.getByTestId("cinematic-video")).toBeTruthy();
+      expect(fetchFilm).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId("cinematic-video")).toHaveAttribute("src", "blob:hero");
     } finally {
+      play.mockRestore();
+      create.mockRestore();
+      fetchFilm.mockRestore();
       HTMLImageElement.prototype.decode = orig;
     }
   });

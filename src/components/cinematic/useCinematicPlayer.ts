@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chapterAt, type CinematicSource } from "@/data/cinematicHero";
+import { useSeekableFilm } from "./useSeekableFilm";
 
 export type PlayerState = "poster" | "loading" | "playing" | "paused" | "ended" | "error";
 
@@ -156,7 +157,11 @@ export function useCinematicPlayer({ mobile, desktop, chapters }: Options) {
   // Keep the element once mounted so a paused frame is never thrown away.
   const [mountedOnce, setMountedOnce] = useState(false);
   useEffect(() => { if (videoMounted) setMountedOnce(true); }, [videoMounted]);
-  const mounted = mountedOnce || videoMounted;
+  const { src, failed } = useSeekableFilm((mountedOnce || videoMounted) && state !== "error" ? source?.mp4 : undefined);
+  const mounted = Boolean(src);
+  useEffect(() => {
+    if (failed) setState("error");
+  }, [failed]);
 
   // Frame presentation + chapter cueing from the media's own time.
   useEffect(() => {
@@ -199,7 +204,7 @@ export function useCinematicPlayer({ mobile, desktop, chapters }: Options) {
 
   // First autoplay attempt once the video element exists.
   useEffect(() => {
-    if (mounted && !userStarted) attemptPlay(false);
+    if (mounted && !userStarted && !pendingSwap.current) attemptPlay(false);
   }, [mounted, userStarted, attemptPlay]);
 
   const handlers = {
@@ -238,7 +243,9 @@ export function useCinematicPlayer({ mobile, desktop, chapters }: Options) {
     attemptPlay(true);
   }, [attemptPlay]);
   // When the visitor asked for playback before the element existed, start it on mount.
-  useEffect(() => { if (userStarted && mounted) attemptPlay(true); }, [userStarted, mounted, attemptPlay]);
+  useEffect(() => {
+    if (userStarted && mounted && !pendingSwap.current && !manualPause.current) attemptPlay(true);
+  }, [userStarted, mounted, attemptPlay]);
 
   const pause = useCallback(() => {
     manualPause.current = true;
@@ -263,7 +270,7 @@ export function useCinematicPlayer({ mobile, desktop, chapters }: Options) {
   const onPosterSettled = useCallback(() => setPosterSettled(true), []);
 
   return {
-    manualPause, videoRef, containerRef, progressRef, snapshotRef, swapping, source, state, chapter, handlers, play, pause, replay, onPosterSettled,
+    manualPause, videoRef, containerRef, progressRef, snapshotRef, swapping, source, src, state, chapter, handlers, play, pause, replay, onPosterSettled,
     /** Real media exists and has not failed (never render a fake play button otherwise). */
     hasMedia: Boolean(source) && state !== "error",
     videoMounted: mounted && state !== "error",
