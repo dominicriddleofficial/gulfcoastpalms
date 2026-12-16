@@ -1,21 +1,3 @@
-import d960a from "@/assets/cinematic/canopy-first-frame-960.avif.asset.json";
-import d960w from "@/assets/cinematic/canopy-first-frame-960.webp.asset.json";
-import d960j from "@/assets/cinematic/canopy-first-frame-960.jpg.asset.json";
-import d1280a from "@/assets/cinematic/canopy-first-frame-1280.avif.asset.json";
-import d1280w from "@/assets/cinematic/canopy-first-frame-1280.webp.asset.json";
-import d1280j from "@/assets/cinematic/canopy-first-frame-1280.jpg.asset.json";
-import d1600a from "@/assets/cinematic/canopy-first-frame-1600.avif.asset.json";
-import d1600w from "@/assets/cinematic/canopy-first-frame-1600.webp.asset.json";
-import d1600j from "@/assets/cinematic/canopy-first-frame-1600.jpg.asset.json";
-import m480a from "@/assets/cinematic/canopy-first-frame-portrait-480.avif.asset.json";
-import m480w from "@/assets/cinematic/canopy-first-frame-portrait-480.webp.asset.json";
-import m480j from "@/assets/cinematic/canopy-first-frame-portrait-480.jpg.asset.json";
-import m720a from "@/assets/cinematic/canopy-first-frame-portrait-720.avif.asset.json";
-import m720w from "@/assets/cinematic/canopy-first-frame-portrait-720.webp.asset.json";
-import m720j from "@/assets/cinematic/canopy-first-frame-portrait-720.jpg.asset.json";
-import filmDesktop from "@/assets/cinematic/canopy-film-desktop-1600.mp4.asset.json";
-import filmPortrait from "@/assets/cinematic/canopy-film-portrait-720.mp4.asset.json";
-
 /** Hero copy shared by the React hero, the prerendered first view and SEO static content. */
 export const heroServices = ["Tree Removal", "Palm Tree Trimming"] as const;
 export const cinematicCopy = {
@@ -23,7 +5,7 @@ export const cinematicCopy = {
   title: heroServices.join(" & "),
   subheading: "Licensed and insured tree crews serving homes and businesses from Perdido Key to 30A.",
   quoteLabel: "Get a Free Quote",
-  label: "Service visualization",
+  label: "Coastal flyover",
 };
 
 /** Preview header links (existing routes only). */
@@ -38,28 +20,22 @@ export const cinematicHeaderLinks = [
 /** Route of the hidden, noindex cinematic homepage preview. */
 export const CINEMATIC_PREVIEW_PATH = "/preview/cinematic-home";
 
-const set = (a: string, b: string, c: string) => `${a} 960w, ${b} 1280w, ${c} 1600w`;
+const frames = (widths: number[], format: string) =>
+  widths.map(w => `/coastal/coast-${w}.${format} ${w}w`).join(", ");
+const posters = (sizes: number[]) => ({
+  avif: frames(sizes, "avif"),
+  webp: frames(sizes, "webp"),
+  jpg: frames(sizes, "jpg"),
+});
 
-/** Exact first frame of the desktop film (1600x904), so poster and film never differ. */
 export const cinematicPoster = {
-  width: 1600,
-  height: 904,
-  avif: set(d960a.url, d1280a.url, d1600a.url),
-  webp: set(d960w.url, d1280w.url, d1600w.url),
-  jpg: set(d960j.url, d1280j.url, d1600j.url),
-  fallback: d1280j.url,
-  alt: "Service visualization: a Florida property with a tall palm and a large live oak",
+  width: 1440, height: 810,
+  ...posters([960, 1280, 1440]),
+  fallback: "/coastal/coast-1280.jpg",
+  alt: "Service visualization: golden sunlight on waterfront palms along the Florida coast",
 };
-
-const pset = (a: string, b: string) => `${a} 480w, ${b} 720w`;
-
-/** Exact first frame of the portrait film (720x1276); never upscaled past the film. */
 export const cinematicPortraitPoster = {
-  width: 720,
-  height: 1276,
-  avif: pset(m480a.url, m720a.url),
-  webp: pset(m480w.url, m720w.url),
-  jpg: pset(m480j.url, m720j.url),
+  width: 720, height: 1280, ...posters([480, 720]),
 };
 
 export interface CinematicSource {
@@ -69,21 +45,15 @@ export interface CinematicSource {
   poster?: string;
 }
 
-/** One reviewed film per device (silent H.264, 24fps, 15.5s, faststart, played once at 1x). */
+/** Single silent 30 fps edit per device, on a shared timeline. */
 export const cinematicMedia: { mobile?: CinematicSource; desktop?: CinematicSource } = {
-  mobile: { mp4: filmPortrait.url },
-  desktop: { mp4: filmDesktop.url },
+  mobile: { mp4: "/coastal/coast-portrait.mp4" },
+  desktop: { mp4: "/coastal/coast.mp4" },
 };
-
-/** Total film length in seconds (both edits share one timeline). */
-export const CINEMATIC_FILM_SECONDS = 15.5;
-
-/** Story chapters cued from the film's own media time (seconds). */
+export const CINEMATIC_FILM_SECONDS = 7;
 export const cinematicChapters = [
-  { id: "property", start: 0, label: "The property" },
-  { id: "palm", start: 2.5, label: "Palm trimming" },
-  { id: "removal", start: 8.5, label: "Tree removal" },
-  { id: "reveal", start: 14.0, label: "Room for what's next" },
+  { id: "canopy", start: 0, label: "Through the canopy" },
+  { id: "shore", start: 3.5, label: "Along the water" },
 ] as const;
 
 export type CinematicChapterId = (typeof cinematicChapters)[number]["id"];
@@ -101,7 +71,6 @@ const quoteHref = (service: string, source: string) => `/quote?${new URLSearchPa
 export const cinematicServices = [
   {
     id: "tree",
-    chapter: "removal",
     title: "Tree Removal",
     shortTitle: "Tree removal",
     detail: "Tree removal planned around your property.",
@@ -112,7 +81,6 @@ export const cinematicServices = [
   },
   {
     id: "palm",
-    chapter: "palm",
     title: "Palm Tree Trimming",
     /** Compact label for short phones only; quote value is unchanged. */
     shortTitle: "Palm trimming",

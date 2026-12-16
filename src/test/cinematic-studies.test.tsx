@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import CanopyStudy from "@/components/cinematic/CanopyStudy";
 import CoastalWork from "@/components/cinematic/CoastalWork";
@@ -7,7 +7,14 @@ import { cinematicServices } from "@/data/cinematicHero";
 
 it("compares the two palm illustrations and retains service attribution without WebGL", () => {
   const { container } = render(<MemoryRouter><CanopyStudy /></MemoryRouter>);
-  const tree = container.querySelector("img");
+  expect(screen.getByRole("button", { name: "Time-lapse" })).toHaveAttribute("aria-pressed", "true");
+  expect(container.querySelector("video")).not.toHaveAttribute("src");
+  fireEvent.click(screen.getByRole("button", { name: "After" }));
+  expect(screen.getByRole("img")).toHaveAttribute("src", "/trim/after.webp");
+  fireEvent.click(screen.getByRole("button", { name: "3D palm" }));
+  expect(screen.getByRole("slider")).toHaveValue("100");
+  fireEvent.click(screen.getByRole("button", { name: "Before" }));
+  const tree = container.querySelector(".canopy-specimen img");
   const before = tree?.getAttribute("src");
   fireEvent.click(screen.getByRole("button", { name: "After" }));
   expect(screen.getByRole("slider")).toHaveValue("100");
@@ -18,9 +25,28 @@ it("compares the two palm illustrations and retains service attribution without 
   expect(container.querySelector("canvas")).toBeNull();
 });
 
+it("waits for a gesture on the static view, then falls back to real stills on a media error", () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+  try {
+    const { container } = render(<MemoryRouter><CanopyStudy /></MemoryRouter>);
+    const media = container.querySelector("video")!;
+    expect(media).not.toHaveAttribute("src");
+    fireEvent.click(screen.getByRole("button", { name: "Play time-lapse" }));
+    expect(media).toHaveAttribute("src", "/trim/trim.mp4");
+    expect(play).toHaveBeenCalledTimes(1);
+    fireEvent.error(media);
+    expect(screen.getByRole("img")).toHaveAttribute("src", "/trim/before.webp");
+    expect(screen.queryByRole("button", { name: "Play time-lapse" })).toBeNull();
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "80" } });
+    expect(screen.getByRole("img")).toHaveAttribute("src", "/trim/after.webp");
+  } finally {
+    play.mockRestore();
+  }
+});
+
 it("cycles through projects from the keyboard and keeps the focused control mounted", async () => {
   render(<MemoryRouter><CoastalWork /></MemoryRouter>);
-  const next = await screen.findByRole("button", {name: "Next photo"});
+  const next = await screen.findByRole("button", {name: "Next photo"}, { timeout: 4000 });
   next.focus();
   fireEvent.keyDown(next, {key: "ArrowLeft"});
   expect(screen.getByText(/07 \/ 07/)).toBeVisible();

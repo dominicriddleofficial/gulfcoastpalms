@@ -205,7 +205,10 @@ export function useCinematicPlayer({ mobile, desktop, chapters }: Options) {
     /** A paused/ended swap presents its frame on seek; only then reveal the new layer. */
     onSeeked: () => {
       const v = videoRef.current;
-      if (v && v.readyState >= 2) setFrameShown(true);
+      if (v && v.readyState >= 2) {
+        setFrameShown(true);
+        if (ended.current && !v.ended) { ended.current = false; setState("paused"); }
+      }
     },
     onPlaying: () => setState("playing"),
     onPause: () => { if (!ended.current) setState((s) => (s === "error" ? s : "paused")); },
@@ -250,7 +253,7 @@ export function useCinematicPlayer({ mobile, desktop, chapters }: Options) {
   const onPosterSettled = useCallback(() => setPosterSettled(true), []);
 
   return {
-    videoRef, containerRef, progressRef, snapshotRef, swapping, source, state, chapter, handlers, play, pause, replay, onPosterSettled,
+    manualPause, videoRef, containerRef, progressRef, snapshotRef, swapping, source, state, chapter, handlers, play, pause, replay, onPosterSettled,
     /** Real media exists and has not failed (never render a fake play button otherwise). */
     hasMedia: Boolean(source) && state !== "error",
     videoMounted: mounted && state !== "error",

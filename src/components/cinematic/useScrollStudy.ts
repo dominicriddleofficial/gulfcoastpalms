@@ -18,16 +18,14 @@ export function hasWebGL2(): boolean {
 
 type Network = EventTarget & { saveData?: boolean; effectiveType?: string };
 
-/** A native sticky section provides the scroll distance. An explicit choice
- * takes precedence until the visitor scrolls back out of this section. */
-export function useScrollStudy() {
+/** After a drag or playback, the next scroll picks up from the selected frame. */
+export function useScrollStudy(illustration: boolean) {
   const section = useRef<HTMLElement>(null);
   const [lite, setLite] = useState(
     () =>
       typeof window === "undefined" ||
       !window.matchMedia ||
       !window.IntersectionObserver ||
-      !window.WebGL2RenderingContext ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [progress, setProgress] = useState(0);
@@ -35,30 +33,40 @@ export function useScrollStudy() {
   const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
-  const override = useRef(false);
+  const [gpu, setGpu] = useState(false);
+  // Visiting the time-lapse never initializes a WebGL context or downloads Three.js.
+  useEffect(() => {
+    if (near && illustration && !lite && !failed) setGpu(hasWebGL2());
+    else setReady(false);
+  }, [near, illustration, lite, failed]);
+  const scroll = useRef(0);
+  const anchor = useRef<{ at: number; value: number } | null>(null);
   const controller = useRef<((target: number, immediate: boolean) => void) | null>(null);
   const pose = useRef({ value: progress });
   const onReady = useCallback(() => setReady(true), []);
   const onError = useCallback(() => setFailed(true), []);
   const choose = useCallback((value: number, immediate = false) => {
-    override.current = true;
+    anchor.current = { at: scroll.current, value };
     if (controller.current) controller.current(value, immediate);
     else setProgress((pose.current.value = value));
   }, []);
 
   useEffect(() => {
     const node = section.current;
-    if (!node || !window.IntersectionObserver || !window.matchMedia) return;
+    if (!node) return;
+    if (!window.IntersectionObserver || !window.matchMedia) {
+      const visible = () => setActive(!document.hidden);
+      visible();
+      document.addEventListener("visibilitychange", visible);
+      return () => document.removeEventListener("visibilitychange", visible);
+    }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection = (navigator as Navigator & { connection?: Network }).connection;
-    let warmed = false;
     const preferences = () => {
       const minimal =
-        !window.WebGL2RenderingContext ||
         reduce.matches ||
         !!connection?.saveData ||
-        /2g/.test(connection?.effectiveType ?? "") ||
-        (warmed && !hasWebGL2());
+        /2g/.test(connection?.effectiveType ?? "");
       setLite(minimal);
       if (minimal) setReady(false);
     };
@@ -71,17 +79,16 @@ export function useScrollStudy() {
     const warm = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          warmed = true;
           preferences();
           setNear(true);
           warm.disconnect();
         }
       },
-      { rootMargin: "0px 0px -12% 0px" },
+      { rootMargin: "0px 0px 200px 0px" },
     );
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (!visible) override.current = false;
+      if (!visible) anchor.current = null;
       update();
     });
     warm.observe(node);
@@ -124,24 +131,35 @@ export function useScrollStudy() {
           manual = gsap.to(current, { value, duration: 0.68, ease: "power2.inOut", onUpdate: render });
         };
         controller.current = move;
+        const stage = node.querySelector<HTMLElement>(".canopy-stage")!;
+        // Match the native pin precisely, including the mobile toolbar and header.
+        const pinned = () => getComputedStyle(stage).position === "sticky";
+        const scrub = ({ progress: t }: { progress: number }) => {
+          scroll.current = t;
+          const from = anchor.current;
+          if (from && t === from.at) return;
+          let target = t;
+          if (from) {
+            target = t < from.at
+              ? from.value * (t / from.at)
+              : from.value + (1 - from.value) * ((t - from.at) / (1 - from.at));
+          }
+          manual?.kill();
+          follow(target, current.value);
+        };
         const trigger = ScrollTrigger.create({
           trigger: node,
-          start: "top 28%",
-          end: "bottom 105%",
-          onUpdate: ({ progress: t }) => {
-            if (!override.current) {
-              manual?.kill();
-              follow(t, current.value);
-            }
-          },
-          onRefresh: ({ progress: t }) => {
-            if (!override.current) {
-              manual?.kill();
-              follow(t, current.value);
-            }
-          },
+          start: () => pinned() ? "top " + getComputedStyle(stage).top : "top 42%",
+          end: () => pinned() ? "+=" + (node.offsetHeight - stage.offsetHeight) : "bottom 70%",
+          onUpdate: scrub,
+          onRefresh: scrub,
         });
+        // A poster-only fallback can shorten the preceding hero without resizing
+        // the viewport. Keep the trim aligned even if the hero MP4 fails late.
+        const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => trigger.refresh());
+        if (node.previousElementSibling) resize?.observe(node.previousElementSibling);
         cleanup = () => {
+          resize?.disconnect();
           trigger.kill();
           gsap.killTweensOf(current);
           controller.current = null;
@@ -162,7 +180,8 @@ export function useScrollStudy() {
     progress,
     choose,
     ready: ready && !failed && !lite,
-    loadScene: near && !lite && !failed,
+    loadScene: near && illustration && gpu && !lite && !failed,
+    loadFilm: near && !lite,
     onReady,
     onError,
     lite,

@@ -45,23 +45,21 @@ describe("cinematic homepage preview", () => {
     render(<MemoryRouter><CinematicHero media={{}} /></MemoryRouter>);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Tree Removal & Palm Tree Trimming");
     expect(screen.queryByRole("button", { name: /play film/i })).toBeNull();
-    expect(screen.getByText(/service visualization/i)).toBeTruthy();
+    expect(screen.getByText(/coastal flyover/i)).toBeTruthy();
   });
 
   it("uses the reviewed chapter starts on one shared timeline", () => {
     expect(cinematicChapters.map((c) => [c.id, c.start])).toEqual([
-      ["property", 0], ["palm", 2.5], ["removal", 8.5], ["reveal", 14],
+      ["canopy", 0], ["shore", 3.5],
     ]);
-    expect(chapterAt(2.4)).toBe("property");
-    expect(chapterAt(2.5)).toBe("palm");
-    expect(chapterAt(8.49)).toBe("palm");
-    expect(chapterAt(8.5)).toBe("removal");
-    expect(chapterAt(14)).toBe("reveal");
+    expect(chapterAt(3.49)).toBe("canopy");
+    expect(chapterAt(3.5)).toBe("shore");
+    expect(chapterAt(7)).toBe("shore");
   });
 
   it("has exactly one film per device and the corrected service wording", () => {
-    expect(cinematicMedia.mobile?.mp4).toMatch(/canopy-film-portrait-720\.mp4$/);
-    expect(cinematicMedia.desktop?.mp4).toMatch(/canopy-film-desktop-1600\.mp4$/);
+    expect(cinematicMedia.mobile?.mp4).toMatch(/coast-portrait\.mp4$/);
+    expect(cinematicMedia.desktop?.mp4).toMatch(/coast\.mp4$/);
     const copy = cinematicServices.map((s) => s.detail).join(" ");
     expect(copy).not.toMatch(/storm/i);
     expect(cinematicServices.map((s) => s.detail)).toEqual([

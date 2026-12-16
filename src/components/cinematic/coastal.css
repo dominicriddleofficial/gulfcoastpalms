@@ -96,3 +96,12 @@
 
 /* Swap the still and the first complete 3D frame together. */
 .canopy-specimen[data-ready=false] canvas {opacity:0}
+
+@media (prefers-reduced-motion:no-preference) {
+ @supports (animation-timeline:view()) {
+  .coastal-menu .canopy-type,.coastal-directory details,.coastal-work .canopy-row,.coastal-reviews .canopy-type,.coastal-reviews blockquote,.coastal-faq details {
+    animation:coast-lift linear both;animation-timeline:view();animation-range:entry 0% entry 95%;
+  }
+  @keyframes coast-lift {from {translate:0 28px;opacity:.62} to {translate:0;opacity:1}}
+ }
+}
