@@ -183,6 +183,8 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks: {
+          "three-core": [path.resolve(__dirname, "node_modules/three/build/three.core.js")],
+          "three-renderer": ["three"],
           "vendor-react": ["react", "react/jsx-runtime", "react-dom", "react-router-dom"],
           "vendor-query": ["@tanstack/react-query"],
           "vendor-motion": ["framer-motion"],

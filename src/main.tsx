@@ -112,7 +112,10 @@ async function start() {
   // The blocking frame guard supplies a safe link instead of an interactive public app.
   if (window.self !== window.top && ["gulfcoastpalmservices.com", "www.gulfcoastpalmservices.com"].includes(location.hostname)) return;
   const path = location.pathname.replace(/\/+$/, "") || "/";
-  if (isPrivateRoute(path) || path.startsWith("/preview/")) {
+  // This public, untracked preview has a preloadable MarketingRoutes entry.
+  // Leave its first view in place until ready, without booting Field Ops or auth.
+  const appPreview = path.startsWith("/preview/") && path !== "/preview/cinematic-home";
+  if (isPrivateRoute(path) || appPreview) {
     void import("@/integrations/supabase/client").then(({ supabase }) => supabase.auth.getSession()).catch(() => {});
     const { default: App } = await import("./App");
     createRoot(root).render(<HelmetProvider><App /></HelmetProvider>);

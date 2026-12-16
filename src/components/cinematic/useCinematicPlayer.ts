@@ -19,8 +19,8 @@ const REDUCE = "(prefers-reduced-motion: reduce)";
 const DESKTOP = "(min-width: 768px)";
 
 function saveData() {
-  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return conn?.saveData === true;
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return conn?.saveData === true || /2g/.test(conn?.effectiveType ?? "");
 }
 
 /**

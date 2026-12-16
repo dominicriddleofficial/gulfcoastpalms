@@ -1,12 +1,12 @@
 import { useCallback } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Pause, Play, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Pause, Play, RotateCcw, Star } from "lucide-react";
 import QuoteRequestButton from "@/components/cta/QuoteRequestButton";
-import HeroReviewBadge from "@/components/home/HeroReviewBadge";
-import { GCP_BUSINESS, TEL_HREF } from "@/lib/business-info";
+import { aggregateRating, GOOGLE_BUSINESS_URL } from "@/data/reviews";
+
 import {
   cinematicChapters, cinematicCopy, cinematicMedia, cinematicPortraitPoster, cinematicPoster, cinematicServices,
-  type CinematicSource,
+  type CinematicSource, heroServices,
 } from "@/data/cinematicHero";
 import { useCinematicPlayer } from "./useCinematicPlayer";
 
@@ -89,51 +89,40 @@ const CinematicHero = ({ media = cinematicMedia }: Props) => {
         <div className="cine-scrim" aria-hidden="true" />
       </div>
 
-      <div className="cine-content container mx-auto px-5 md:px-10">
-        <div className="cine-copy max-w-2xl">
-          <p className="cine-eyebrow font-body uppercase text-palm-gold">{cinematicCopy.eyebrow}</p>
-          <h1 id="cinematic-hero-title" className="cine-title font-display font-bold text-primary-foreground">
-            {cinematicCopy.title}
+      <div className="cine-content">
+        <div className="cine-copy">
+          <p className="cine-eyebrow">{cinematicCopy.eyebrow}</p>
+          <h1 id="cinematic-hero-title" className="cine-title">
+            {heroServices[0]} &amp; <em>{heroServices[1]}</em>
           </h1>
-          <p className="cine-sub font-body text-palm-sand/85">
+          <p className="cine-sub">
             {cinematicCopy.subheading}
           </p>
           <div className="cine-actions">
             <QuoteRequestButton source="hero_cinematic_main" className="cine-quote">
-              {ended ? "Get your free quote" : cinematicCopy.quoteLabel}
+              {cinematicCopy.quoteLabel}
             </QuoteRequestButton>
-            <a href={TEL_HREF} data-track-placement="hero_cinematic" className="cine-call font-body text-palm-sand/85 hover:text-primary-foreground underline-offset-4 hover:underline">
-              or call <span className="font-semibold text-primary-foreground">{GCP_BUSINESS.phoneDisplay}</span>
-            </a>
-            <span className="cine-badge"><HeroReviewBadge compact /></span>
+            <span className="cine-badge">
+              <a href={GOOGLE_BUSINESS_URL} target="_blank" rel="noopener noreferrer">
+                <Star size={16} aria-hidden fill="currentColor" />
+                <span>{aggregateRating.score.toFixed(1)}</span>
+                <small>{aggregateRating.count} Google Reviews</small>
+              </a>
+            </span>
           </div>
         </div>
 
         <nav aria-label="Choose a service" className="cine-journey">
-          <ul className="grid grid-cols-2 gap-2 md:gap-3">
-            {cinematicServices.map((s) => (
-              <li key={s.id} className="cine-card" data-active={active === s.chapter ? "true" : undefined} data-settled={ended ? "true" : undefined}>
-                <Link
-                  to={s.quoteHref}
-                  data-track-cta="quote_request"
-                  data-track-placement={s.placement}
-                  className="group block rounded-xl px-3 py-2.5 md:px-4 md:pt-4 md:pb-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-palm-gold"
-                >
-                  <span className="flex items-center justify-between gap-2 font-display text-[15px] leading-tight md:text-xl font-semibold text-primary-foreground">
-                    <span className="cine-card-full">{s.title}</span>
-                    <span className="cine-card-short">{s.shortTitle}</span>
-                    <ArrowRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                  </span>
-                  <span className="hidden md:block font-body text-sm text-palm-sand/80 mt-1">{s.detail}</span>
-                  <span className="block font-body text-xs text-palm-gold mt-0.5">Free quote</span>
-                </Link>
-                <Link to={s.pageHref} className="hidden md:block px-4 pb-3 font-body text-xs text-palm-sand/75 underline-offset-4 hover:underline hover:text-primary-foreground">
-                  About {s.title.toLowerCase()}
-                </Link>
-              </li>
-            ))}
-          </ul>
-
+          {cinematicServices.map((service, i) => (
+            <Link key={service.id} to={service.quoteHref} data-track-cta="quote_request"
+              data-track-placement={service.placement} data-active={active === service.chapter}
+              className="cs-card">
+              <small aria-hidden>0{i+1}</small><span className="cine-card-full">{service.title}</span>
+              <span className="cine-card-short">{service.shortTitle}</span>
+              <span className="sr-only"> free quote</span>
+              <ArrowUpRight size={17} aria-hidden />
+            </Link>
+          ))}
         </nav>
       </div>
       <div className="cine-player">
@@ -144,15 +133,15 @@ const CinematicHero = ({ media = cinematicMedia }: Props) => {
           </p>
           {p.hasMedia && (ended ? (
             <button type="button" onClick={p.replay} className="cine-ctrl" aria-label="Replay film">
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /><span className="cine-ctrl-text">Replay</span>
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">Replay</span>
             </button>
           ) : p.state === "playing" || p.state === "loading" ? (
             <button type="button" onClick={p.pause} className="cine-ctrl" aria-label="Pause film">
-              <Pause className="w-3.5 h-3.5" aria-hidden="true" /><span className="cine-ctrl-text">Pause</span>
+              <Pause className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">Pause</span>
             </button>
           ) : (
             <button type="button" onClick={p.play} className="cine-ctrl" aria-label="Play film">
-              <Play className="w-3.5 h-3.5" aria-hidden="true" /><span className="cine-ctrl-text">Play</span>
+              <Play className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">Play</span>
             </button>
           ))}
         </div>

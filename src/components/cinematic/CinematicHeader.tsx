@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Menu, Phone } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -32,23 +32,30 @@ const menuMore = [
 /** Compact header scoped to the cinematic preview; the shared Navbar is untouched. */
 const CinematicHeader = () => {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 36);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
   return (
-    <header className="sticky top-0 z-40 bg-palm-dark/95 backdrop-blur border-b border-palm-sand/10">
-      <div className="container mx-auto px-5 md:px-10 h-16 md:h-20 flex items-center justify-between gap-4">
-        <Link to="/" className="font-display text-lg md:text-xl font-bold text-palm-sand">
-          Gulf Coast <span className="text-palm-light">Palms</span>
+    <header className="cs-head" data-scrolled={scrolled}>
+      <div className="cs-bar">
+        <Link to="/" className="cs-brand">
+          <img src="/canopy-mark.svg" width="47" height="47" alt="" />Gulf Coast Palms
         </Link>
-        <nav aria-label="Main" className="hidden lg:flex items-center gap-7">
+        <nav aria-label="Main" className="cs-nav">
           {primary.map((l) => (
             <Link key={l.to} to={l.to} className="font-body text-sm text-palm-sand/80 hover:text-primary-foreground">{l.label}</Link>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="cs-right">
           <a href={TEL_HREF} data-track-placement="header" aria-label={`Call ${GCP_BUSINESS.phoneDisplay}`}
-            className="inline-flex items-center gap-2 h-10 px-3 rounded-lg border border-palm-sand/25 text-palm-sand font-body text-sm font-semibold hover:border-palm-light">
+            className="cs-phone">
             <Phone className="w-4 h-4" aria-hidden="true" /><span className="hidden sm:inline">{GCP_BUSINESS.phoneDisplay}</span>
           </a>
-          <QuoteRequestButton source="header" className="hidden md:inline-flex !py-2.5 !text-sm">Free Quote</QuoteRequestButton>
+          <QuoteRequestButton source="header" className="cs-hquote">Free Quote</QuoteRequestButton>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger className="lg:hidden inline-flex items-center justify-center h-10 w-10 rounded-lg text-palm-sand" aria-label="Open menu">
               <Menu className="w-5 h-5" />

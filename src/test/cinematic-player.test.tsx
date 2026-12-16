@@ -133,3 +133,18 @@ describe("cinematic player", () => {
     });
   });
 });
+
+it("waits for an explicit play request on slow cellular connections", () => {
+  const connection = Object.getOwnPropertyDescriptor(navigator, "connection");
+  Object.defineProperty(navigator, "connection", { configurable: true, value: { effectiveType: "slow-2g" } });
+  try {
+    setup();
+    loadPoster();
+    expect(screen.queryByTestId("cinematic-video")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Play film" }));
+    expect(screen.getByTestId("cinematic-video")).toBeTruthy();
+  } finally {
+    if (connection) Object.defineProperty(navigator, "connection", connection);
+    else Reflect.deleteProperty(navigator, "connection");
+  }
+});

@@ -1,0 +1,98 @@
+.cine-page .canopy-type, .cine-page .coastal-areas h2 {
+  font:400 clamp(54px,5.8vw,108px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.055em;
+}
+.cine-page .canopy-link {display:inline-flex;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid currentColor;font-weight:500;font-size:16px}
+.canopy-link svg,.coastal-directory svg {transition:transform .3s;flex:none}
+.canopy-link:hover svg,.coastal-directory a:hover svg {transform:translate(3px,-3px)}
+.canopy-study {position:relative;background:#f1f1e5;color:var(--pine);height:178svh}
+.canopy-stage {height:calc(100svh - 90px);min-height:540px;position:sticky;top:90px;isolation:isolate;overflow:clip;background:radial-gradient(ellipse 50% 86% at 70% 56%,#fffef4 25%,transparent 95%),linear-gradient(120deg,#f3f3eb,#e5ebd4);display:flex;flex-direction:column;justify-content:center;padding:0 var(--side)}
+.canopy-notes {width:42%;z-index:1}
+.canopy-stage .cine-eyebrow,.coastal-menu .cine-eyebrow {color:#406241}
+.canopy-stage .canopy-type {font-size:clamp(60px,min(8vw,12svh),150px)}
+.canopy-stage .canopy-type em,.coastal-menu .canopy-type em {color:#427257}
+.canopy-notes>p:not(.cine-eyebrow),.coastal-menu>div>p:not(.cine-eyebrow),.coastal-close p {margin:24px 0;max-width:385px;font-size:clamp(17px,1.32vw,22px);line-height:1.56;text-wrap:pretty}
+.canopy-specimen {position:absolute;bottom:0;width:min(60vw,88svh);height:min(60vw,88svh);right:max(0px,calc(27vw - 44svh));pointer-events:none}
+.canopy-specimen img {position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
+.canopy-compare {margin-top:clamp(22px,5svh,66px);width:min(350px,37vw);z-index:1}
+.canopy-range{display:flex;align-items:center;gap:16px}
+.canopy-range button {height:44px;color:#426554;font-size:15px}
+.canopy-range button[aria-pressed=true] {font-weight:600;color:var(--pine)}
+.canopy-range input {appearance:none;min-width:0;flex:1;cursor:pointer;height:40px;background:linear-gradient(var(--pine),var(--pine)),linear-gradient(#acbda7,#acbda7);background-position:left center;background-repeat:no-repeat;accent-color:var(--pine)}
+.canopy-range input::-webkit-slider-thumb {appearance:none;width:22px;height:22px;border-radius:50%;background:var(--pine);border:4px solid #f1f1e5;box-shadow:0 0 0 1px var(--pine)}
+.canopy-compare>span {display:block;text-align:center;font-size:12px;color:#466457}
+.canopy-breeze,.coastal-controls button {width:44px;height:44px;border-radius:50%;border:1px solid;display:grid;place-items:center;flex:none}
+.canopy-breeze {position:absolute;right:var(--side);bottom:5%;background:#f3f3ebbd}
+.coastal-work,.coastal-menu,.coastal-reviews,.coastal-close {padding:clamp(64px,8vw,150px) var(--side)}
+.coastal-menu {background:var(--cream);color:var(--pine);display:grid;grid-template-columns: .94fr 1fr;gap:5vw;border-top:1px solid #d5ddcf}
+.coastal-menu .canopy-type {font-size:clamp(48px,5.3vw,96px)}
+.coastal-directory details {border-top:1px solid #c1cabd}
+.coastal-directory {border-bottom:1px solid #c1cabd;align-self:start}
+.coastal-directory summary {cursor:pointer;display:flex;align-items:center;gap:18px;padding:23px 0;list-style:none;font:400 clamp(24px,2.4vw,48px)/1.18 Fraunces,Georgia,serif;letter-spacing:-.035em}
+.coastal-directory summary::-webkit-details-marker {display:none}
+.coastal-directory summary svg {margin-left:auto}
+.coastal-directory details[open]>summary svg {transform:rotate(45deg)}
+.coastal-directory summary small {font:500 12px Outfit,sans-serif;color:#406241}
+.coastal-directory nav {padding:0 0 17px 32px}
+.coastal-directory nav a {padding:9px 0;display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:17px;color:#37604b}
+.coastal-work,.coastal-close {background:var(--pine);color:var(--cream)}
+.canopy-row,.coastal-controls {display:flex;align-items:center;justify-content:space-between}
+.canopy-row .canopy-type em,.coastal-close .canopy-type em {display:inline}
+.coastal-track {width:100%;position:relative;display:grid;place-items:center;perspective:1500px;height:clamp(350px,37vw,740px);margin:5vw 0 34px;touch-action:pan-y}
+.coastal-slide {position:absolute;width:clamp(270px,30vw,590px);height:100%;overflow:hidden;background:#153c33;touch-action:pan-y}
+.coastal-slide img {width:100%;height:100%;object-fit:cover;transition:scale .75s}
+.coastal-slide:hover img {scale:1.04}
+.coastal-controls {gap:22px;justify-content:center;text-align:center}
+.coastal-controls span {min-width:350px;color:var(--cream);font-size:15px}
+.coastal-controls button {border-color:#ffffff60}
+.coastal-controls button:hover {color:var(--sun)}
+.coastal-reviews {background:var(--fern);color:var(--cream)}
+.coastal-reviews>div {display:grid;grid-template-columns:repeat(3,1fr);gap:4vw;padding:26px 0 40px}
+.coastal-reviews figure {display:flex;flex-direction:column;justify-content:space-between;gap:26px}
+.coastal-reviews blockquote {font:400 clamp(22px,2.2vw,40px)/1.25 Fraunces,Georgia,serif;letter-spacing:-.03em}
+.coastal-reviews figcaption {color:#d5e2d9}
+.coastal-reviews .canopy-link {color:var(--sun)}
+.coastal-areas section {background:#eef0e3;padding:7vw var(--side);--foreground:159 55% 12%;--muted-foreground:152 22% 27%;--palm-gold:150 31% 25%;--secondary:98 15% 86%;--secondary-foreground:150 44% 13%}
+.coastal-areas h2 {font-size:clamp(38px,4vw,80px)!important}
+.coastal-areas .scam-visible {border-radius:0;box-shadow:none}
+.coastal-areas a.text-primary {color:var(--pine)}
+.coastal-areas .rounded-full>span[aria-hidden] {display:none}
+.coastal-faq .canopy-link {margin-top:25px}
+.coastal-faq summary {font:500 clamp(17px,1.35vw,23px)/1.28 Outfit,sans-serif;letter-spacing:-.01em;padding:19px 0}
+.coastal-faq details p {font-size:16px;line-height:1.55;padding:0 20px 22px 0;color:#365849}
+.coastal-close {display:flex;flex-direction:column;align-items:center;text-align:center;background:radial-gradient(ellipse at top,#214e40,#0d2a22 92%)}
+.coastal-close img {margin-bottom:28px}
+.coastal-close p {max-width:510px;text-wrap:balance;color:#d8e4da}
+.coastal-close .canopy-link {font-size:15px}
+.canopy-study[data-lite=true] {height:auto}
+.canopy-study[data-lite=true] .canopy-stage {position:relative;top:auto;max-height:900px}
+@media(max-width:900px),(orientation:portrait) {
+ .canopy-stage {height:calc(100svh - 72px - var(--cine-bar));min-height:590px;top:72px;text-align:center;display:grid;grid-template-rows:auto minmax(230px,1fr) auto;padding:34px var(--side) 20px;justify-items:center;justify-content:stretch}
+ .canopy-notes {width:100%}
+ .canopy-notes .cine-eyebrow {display:none}
+ .canopy-stage .canopy-type {font-size:clamp(40px,9vw,75px)}
+ .canopy-stage .canopy-type em {display:inline}
+ .canopy-notes>p:not(.cine-eyebrow) {margin:12px auto 0;max-width:390px;font-size:16px;line-height:1.35}
+ .canopy-stage .canopy-link {font-size:14px;min-height:36px}
+ .canopy-specimen {position:relative;bottom:auto;right:auto;align-self:end;height:100%;width:auto;aspect-ratio:1;max-width:100vw;margin-top:8px}
+ .canopy-compare {margin:0 auto;width:min(88vw,390px);border-top:1px solid #6378625c}
+ .canopy-breeze {display:none}
+ .coastal-menu {grid-template-columns:1fr;gap:40px}
+ .coastal-reviews>div {grid-template-columns:1fr;gap:27px;padding:12px 0 22px}
+ .coastal-reviews figure {gap:10px}
+ .coastal-reviews figcaption {font-size:14px}
+ .coastal-controls {gap:14px}
+ .coastal-controls span {font-size:13px;min-width:0}
+ .canopy-row {flex-direction:column;gap:12px}
+ .coastal-track {margin:32px 0 20px;height:clamp(300px,82vw,540px)}
+ .coastal-slide {width:clamp(225px,64vw,420px)}
+ .coastal-areas section {padding-block:60px}
+}
+@media(max-width:480px) {.coastal-close .cine-actions {flex-direction:column}}
+@media(max-height:680px),(prefers-reduced-motion:reduce) {.canopy-study {height:auto}.canopy-stage {position:relative;top:auto}}
+@media(max-width:900px),(orientation:portrait) {
+  .canopy-stage {grid-template-columns:minmax(0,1fr)}
+  .canopy-specimen {height:min(100%,100vw);max-width:none}
+}
+
+/* Swap the still and the first complete 3D frame together. */
+.canopy-specimen[data-ready=false] canvas {opacity:0}

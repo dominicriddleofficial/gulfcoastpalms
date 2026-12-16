@@ -4,16 +4,7 @@ import StickyContactBar from "@/components/StickyContactBar";
 import CinematicHeader from "@/components/cinematic/CinematicHeader";
 import CinematicHero from "@/components/cinematic/CinematicHero";
 import "@/components/cinematic/cinematic.css";
-import TrustBadges from "@/components/home/TrustBadges";
-import WhyChooseUs from "@/components/home/WhyChooseUs";
-import ServicesPreview from "@/components/home/ServicesPreview";
-import ServiceAreasSection from "@/components/home/ServiceAreasSection";
-import GalleryPreview from "@/components/home/GalleryPreview";
-import ServiceAreaMap from "@/components/home/ServiceAreaMap";
-import GoogleReviews from "@/components/home/GoogleReviews";
-import VideoTestimonials from "@/components/home/VideoTestimonials";
-import FAQ from "@/components/home/FAQ";
-import CTASection from "@/components/home/CTASection";
+import CoastalHome from "@/components/cinematic/CoastalHome";
 import { CINEMATIC_PREVIEW_PATH } from "@/data/cinematicHero";
 
 /** Hidden, noindex preview of a cinematic homepage. The live "/" is unchanged. */
@@ -23,16 +14,7 @@ const CinematicHome = () => (
     <CinematicHeader />
     <main className="cine-main flex-1 overflow-x-clip">
       <CinematicHero />
-      <ServicesPreview />
-      <TrustBadges />
-      <WhyChooseUs />
-      <ServiceAreasSection />
-      <GalleryPreview />
-      <ServiceAreaMap />
-      <GoogleReviews />
-      <VideoTestimonials />
-      <FAQ />
-      <CTASection />
+      <CoastalHome />
     </main>
     <Footer />
     {/* Scoped wrapper adds safe-area padding for this preview only; the shared bar is unchanged. */}

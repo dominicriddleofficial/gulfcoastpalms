@@ -67,7 +67,7 @@ const ROUTE_D = buildRoutePath();
 // Total route length for stroke-dashoffset math (approx, tuned for our path).
 const ROUTE_LEN = 1550;
 
-const ServiceAreaMap = () => {
+const ServiceAreaMap = ({ deferMap = false }: { deferMap?: boolean }) => {
   const [visible, setVisible] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const sectionRef = useRef<HTMLDivElement | null>(null);
@@ -84,11 +84,11 @@ const ServiceAreaMap = () => {
           }
         });
       },
-      { threshold: 0.2 },
+      deferMap ? { rootMargin: "600px" } : { threshold: 0.2 },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [deferMap]);
 
   return (
     <section className="section-padding bg-background" ref={sectionRef}>
@@ -326,10 +326,10 @@ const ServiceAreaMap = () => {
           {/* Final sheen sweep */}
           <div aria-hidden="true" className="scam-sheen" />
 
-          <svg
+          {deferMap && !visible ? <div aria-hidden className="aspect-[2/1]" /> : <svg
             viewBox="0 0 1000 500"
             className="w-full h-auto block relative"
-            role="img"
+            role={deferMap ? "group" : "img"}
             aria-label="Map of Gulf Coast Palms service areas across Northwest Florida"
             preserveAspectRatio="xMidYMid meet"
           >
@@ -642,7 +642,7 @@ const ServiceAreaMap = () => {
               <path d="M0,-14 L4,0 L0,14 L-4,0 Z" fill={BRAND_AMBER} fillOpacity="0.6" />
               <text y="-22" textAnchor="middle" fontSize="9" fill={BRAND_AMBER} fillOpacity="0.7">N</text>
             </g>
-          </svg>
+          </svg>}
         </div>
 
         {/* Chips grid */}
