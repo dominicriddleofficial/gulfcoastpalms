@@ -58,6 +58,8 @@ function metersBetween(a: { lat: number; lng: number }, b: { lat: number; lng: n
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+const EMPTY_CREW: CrewMember[] = [];
+
 export function MapTab({
   jobs,
   mapsKey,
@@ -85,9 +87,10 @@ export function MapTab({
   const { coords, loading: geocoding } = useGeocodedAddresses(addresses);
 
   // ---------- Live crew + routes ----------
+  const [showTrails, setShowTrails] = useState(true);
   const { data: crewData } = useCrewToday(businessId, date);
-  const members: CrewMember[] = crewData?.members ?? [];
-  const { data: routes = [] } = useCrewRoutes(businessId, date);
+  const members = crewData?.members ?? EMPTY_CREW;
+  const { data: routes = [] } = useCrewRoutes(businessId, date, showTrails && !keyError);
 
   const colorBySession = useMemo(() => {
     const m = new Map<string, string>();
@@ -98,7 +101,6 @@ export function MapTab({
   // ---------- Filters ----------
   const [crewFilter, setCrewFilter] = useState<CrewFilter>("all");
   const [jobFilter, setJobFilter] = useState<JobFilter>("all");
-  const [showTrails, setShowTrails] = useState(true);
   const [selectedCrewId, setSelectedCrewId] = useState<string | null>(null); // employee_user_id
   const [openJobId, setOpenJobId] = useState<string | null>(null);
   const [openSessionId, setOpenSessionId] = useState<string | null>(null);

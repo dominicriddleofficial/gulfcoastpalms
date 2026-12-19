@@ -176,6 +176,9 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      // Use the same PDF worker/plugins without the prebundled compatibility
+      // layer. The export path stays lazy, including its rendering engines.
+      "html2pdf.js": path.resolve(__dirname, "node_modules/html2pdf.js/src/index.js"),
       "@img": path.resolve(__dirname, "./src/assets"),
     },
   },
@@ -183,6 +186,7 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks: {
+          "pdf-canvas": ["html2canvas"],
           "three-core": [path.resolve(__dirname, "node_modules/three/build/three.core.js")],
           "three-renderer": ["three"],
           "vendor-react": ["react", "react/jsx-runtime", "react-dom", "react-router-dom"],

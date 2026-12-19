@@ -45,7 +45,6 @@ const TEMPLATE: Array<{ section: string; key: string; label: string; critical: b
   { section: "Backend", key: "secrets_present", label: "Secrets present", critical: true },
   { section: "Backend", key: "stripe_webhook_verified", label: "Stripe webhook verified", critical: true, link: "/platform/backend-health" },
   { section: "Backend", key: "simpletexting_verified", label: "SimpleTexting verified", critical: true, link: "/platform/backend-health" },
-  { section: "Backend", key: "jobber_sync_verified", label: "Jobber sync verified", critical: false, link: "/platform/backend-health" },
   { section: "Backend", key: "resend_verified", label: "Resend verified", critical: true, link: "/platform/backend-health" },
   { section: "Backend", key: "cron_jobs_verified", label: "Cron jobs verified", critical: true, link: "/platform/backend-health" },
   { section: "Backend", key: "backup_verification_passed", label: "Backup verification passed", critical: true },

@@ -94,7 +94,7 @@ function readiness(rows: Health[], error: Error | null = null, denied = false) {
   const from = vi.fn((table: string) => {
     const chain = {
       select: (selection: string) => { if (table === "system_health_checks") healthSelect(selection); return chain; },
-      order: () => chain, gte: () => chain, limit: () => chain,
+      is: () => chain, order: () => chain, gte: () => chain, limit: () => chain,
       then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: table === "system_health_checks" ? rows : [], error: table === "system_health_checks" ? error : null, count: 0 }).then(resolve),
     };
     return chain;
@@ -120,41 +120,43 @@ async function probes(f: ReturnType<typeof readiness>) {
   expect(response.status).toBe(200);
   return (await response.json() as { probes: Probe[] }).probes;
 }
-const services = ["stripe_webhook_verified", "simpletexting_verified", "jobber_sync_verified", "resend_verified"];
+const services = ["stripe_webhook_verified", "simpletexting_verified", "resend_verified"];
 describe("readiness health caller", () => {
-  it("maps exact writer check names and reports a recent recorded Jobber sync", async () => {
-    const f = readiness([health("jobber_sync"), health("jobber_unrelated", "fail")]);
-    expect((await probes(f)).find(p => p.item_key === "jobber_sync_verified")?.status).toBe("pass");
+  it("excludes legacy Jobber warnings and reads native jobs for readiness", async () => {
+    const f = readiness([health("jobber_sync", "fail")]);
+    expect((await probes(f)).map(p => p.item_key)).not.toContain("jobber_sync_verified");
+    expect(f.from).toHaveBeenCalledWith("platform_jobs");
+    expect(f.from).not.toHaveBeenCalledWith("jobber_jobs");
     expect(f.healthSelect).toHaveBeenCalledWith("check_name,status,last_ok_at,last_failure_at,updated_at");
   });
   it("does not treat configured credentials as live delivery verification", async () => {
     const results = await probes(readiness([health("stripe_webhook"), health("simpletexting"), health("resend_email")]));
     expect(results.find(p => p.item_key === "secrets_present")?.status).toBe("pass");
-    for (const key of services.filter(key => key !== "jobber_sync_verified")) {
+    for (const key of services) {
       expect(results.find(p => p.item_key === key)).toMatchObject({ status: "unknown" });
       expect(results.find(p => p.item_key === key)?.detail).toContain("not verified");
     }
   });
   it("makes all provider checks unknown on query failure even if partial rows exist", async () => {
-    const results = await probes(readiness([health("jobber_sync")], new Error("private database diagnostic")));
+    const results = await probes(readiness([health("stripe_webhook")], new Error("private database diagnostic")));
     for (const key of services) expect(results.find(p => p.item_key === key)?.status).toBe("unknown");
     expect(JSON.stringify(results)).not.toContain("private database diagnostic");
   });
   it.each(["warn", "fail"])("preserves the current %s event rather than an earlier success", async status => {
-    const results = await probes(readiness([{ ...health("jobber_sync", status), last_ok_at: new Date(Date.now() - 48 * 3600_000).toISOString() }]));
-    expect(results.find(p => p.item_key === "jobber_sync_verified")?.status).toBe(status);
+    const results = await probes(readiness([{ ...health("stripe_webhook", status), last_ok_at: new Date(Date.now() - 48 * 3600_000).toISOString() }]));
+    expect(results.find(p => p.item_key === "stripe_webhook_verified")?.status).toBe(status);
   });
   it.each(["stale", "future", "invalid"])("does not pass %s event timestamps", async kind => {
     const timestamp = kind === "invalid" ? "not-a-date" : new Date(Date.now() + (kind === "future" ? 48 : -48) * 3600_000).toISOString();
-    const results = await probes(readiness([{ ...health("jobber_sync"), last_ok_at: timestamp }]));
-    expect(results.find(p => p.item_key === "jobber_sync_verified")?.status).toBe("unknown");
+    const results = await probes(readiness([{ ...health("stripe_webhook"), last_ok_at: timestamp }]));
+    expect(results.find(p => p.item_key === "stripe_webhook_verified")?.status).toBe("unknown");
   });
   it("uses updated_at only when the matching event timestamp is absent", async () => {
-    const results = await probes(readiness([{ ...health("jobber_sync"), last_ok_at: null }]));
-    expect(results.find(p => p.item_key === "jobber_sync_verified")?.status).toBe("pass");
+    const results = await probes(readiness([{ ...health("stripe_webhook", "warn"), last_failure_at: null }]));
+    expect(results.find(p => p.item_key === "stripe_webhook_verified")?.status).toBe("warn");
   });
   it("preserves authorization refusal before any health query", async () => {
-    const f = readiness([health("jobber_sync")], null, true);
+    const f = readiness([health("stripe_webhook")], null, true);
     expect((await f.run()).status).toBe(403);
     expect(f.from).not.toHaveBeenCalled();
   });

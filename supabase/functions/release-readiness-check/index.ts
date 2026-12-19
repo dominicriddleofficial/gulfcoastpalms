@@ -9,8 +9,6 @@ const REQUIRED_SECRETS = [
   "STRIPE_SECRET_KEY",
   "STRIPE_WEBHOOK_SECRET",
   "SIMPLETEXTING_API_KEY",
-  "JOBBER_CLIENT_ID",
-  "JOBBER_CLIENT_SECRET",
   "LOVABLE_API_KEY",
   "GOOGLE_MAPS_API_KEY",
   "SUPABASE_SERVICE_ROLE_KEY",
@@ -79,13 +77,12 @@ Deno.serve(async (req) => {
       updated_at: string | null;
     };
     const checks: HealthCheck[] = health ?? [];
-    const serviceMap: Array<[string, string, boolean]> = [
-      ["stripe_webhook_verified", "stripe_webhook", true],
-      ["simpletexting_verified", "simpletexting", true],
-      ["jobber_sync_verified", "jobber_sync", false],
-      ["resend_verified", "resend_email", true],
+    const serviceMap: Array<[string, string]> = [
+      ["stripe_webhook_verified", "stripe_webhook"],
+      ["simpletexting_verified", "simpletexting"],
+      ["resend_verified", "resend_email"],
     ];
-    for (const [key, checkName, configurationOnly] of serviceMap) {
+    for (const [key, checkName] of serviceMap) {
       const entry = healthError ? undefined : checks.find((check) => check.check_name === checkName);
       const timestamp = entry?.status === "ok" ? entry.last_ok_at ?? entry.updated_at
         : entry?.last_failure_at ?? entry?.updated_at;
@@ -95,10 +92,8 @@ Deno.serve(async (req) => {
       let detail = healthError ? "Health checks unavailable; verification required" : "No recent health check found";
       if (entry && recent) {
         status = entry.status === "fail" ? "fail" : entry.status === "warn" ? "warn"
-          : entry.status === "ok" && !configurationOnly ? "pass" : "unknown";
-        detail = configurationOnly
-          ? `Recorded configuration check: ${entry.status} @ ${timestamp}; live webhook/provider delivery not verified`
-          : `Recorded sync health: ${entry.status} @ ${timestamp}`;
+          : "unknown";
+        detail = `Recorded configuration check: ${entry.status} @ ${timestamp}; live webhook/provider delivery not verified`;
       }
       probes.push({
         item_key: key,
@@ -113,7 +108,7 @@ Deno.serve(async (req) => {
       .from("sync_schedules")
       .select("schedule_type,enabled,last_run_at");
     const enabledSchedules = (schedules ?? []).filter(
-      (s: { enabled: boolean }) => s.enabled,
+      (s: { enabled: boolean; schedule_type: string }) => s.enabled && s.schedule_type !== "jobber",
     );
     const staleSchedules = enabledSchedules.filter(
       (s: { last_run_at: string | null }) => !within(s.last_run_at, 24),
@@ -158,18 +153,18 @@ Deno.serve(async (req) => {
 
     const counts = await Promise.all([
       admin.from("platform_leads").select("id", { count: "exact", head: true }).gte("created_at", weekIso),
-      admin.from("platform_quotes").select("id,status,sent_at,approved_at").gte("created_at", weekIso),
-      admin.from("jobber_jobs").select("id,status").gte("created_at", weekIso),
-      admin.from("platform_invoices").select("id,status").gte("created_at", weekIso),
-      admin.from("platform_payments").select("id,amount").gte("created_at", weekIso),
-      admin.from("sms_messages").select("id,status,direction").gte("created_at", weekIso).limit(500),
+      admin.from("platform_quotes").select("status,sent_at,approved_at").gte("created_at", weekIso),
+      admin.from("platform_jobs").select("status").is("deleted_at", null).gte("created_at", weekIso),
+      admin.from("platform_invoices").select("id", { count: "exact", head: true }).gte("created_at", weekIso),
+      admin.from("platform_payments").select("id", { count: "exact", head: true }).gte("created_at", weekIso),
+      admin.from("sms_messages").select("status,direction").gte("created_at", weekIso).limit(500),
     ]);
 
     const leadCount = counts[0].count ?? 0;
     const quotes = (counts[1].data as Array<{ status: string; sent_at: string | null; approved_at: string | null }>) ?? [];
     const jobs = (counts[2].data as Array<{ status: string }>) ?? [];
-    const invoices = (counts[3].data as Array<{ status: string }>) ?? [];
-    const payments = counts[4].data ?? [];
+    const invoiceCount = counts[3].count ?? 0;
+    const paymentCount = counts[4].count ?? 0;
     const sms = (counts[5].data as Array<{ status: string; direction: string }>) ?? [];
 
     probes.push({ item_key: "test_lead_created", status: leadCount > 0 ? "pass" : "warn", detail: `${leadCount} leads in last 7d`, link_url: "/platform/leads" });
@@ -180,8 +175,8 @@ Deno.serve(async (req) => {
     probes.push({ item_key: "approval_sms_received", status: outboundSms.some((m) => m.status === "delivered" || m.status === "sent") ? "pass" : "warn", detail: `${outboundSms.length} outbound SMS`, link_url: "/platform/communications" });
     probes.push({ item_key: "quote_converted_to_job", status: quotes.some((q) => q.status === "converted") ? "pass" : "warn", detail: `${quotes.filter((q) => q.status === "converted").length} converted`, link_url: "/platform/jobs" });
     probes.push({ item_key: "job_started_completed", status: jobs.some((j) => j.status === "completed" || j.status === "complete") ? "pass" : "warn", detail: `${jobs.filter((j) => j.status?.includes("complet")).length} completed jobs`, link_url: "/platform/jobs" });
-    probes.push({ item_key: "invoice_created", status: invoices.length > 0 ? "pass" : "warn", detail: `${invoices.length} invoices`, link_url: "/platform/invoices" });
-    probes.push({ item_key: "test_payment_completed", status: payments.length > 0 ? "pass" : "warn", detail: `${payments.length} payments`, link_url: "/platform/payments" });
+    probes.push({ item_key: "invoice_created", status: invoiceCount > 0 ? "pass" : "warn", detail: `${invoiceCount} invoices`, link_url: "/platform/invoices" });
+    probes.push({ item_key: "test_payment_completed", status: paymentCount > 0 ? "pass" : "warn", detail: `${paymentCount} payments`, link_url: "/platform/payments" });
 
     const { count: reviewQ } = await admin.from("review_request_queue").select("id", { count: "exact", head: true }).gte("created_at", weekIso);
     probes.push({ item_key: "review_request_queued", status: (reviewQ ?? 0) > 0 ? "pass" : "warn", detail: `${reviewQ ?? 0} review requests`, link_url: "/platform/communications" });

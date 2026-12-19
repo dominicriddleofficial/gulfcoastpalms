@@ -5,7 +5,6 @@ import { transformSync } from "esbuild";
 import * as intake from "../../../supabase/functions/_shared/public-intake";
 import * as proof from "../../../supabase/functions/_shared/attachment-proof";
 import * as policy from "../../../supabase/functions/_shared/security-policy";
-import { jobberConnection } from "../../../supabase/functions/_shared/jobber-connection";
 import { RELAY_BUSINESSES } from "../../../supabase/functions/_shared/external-lead-contract";
 type Handler = (req: Request) => Promise<Response>;
 function evaluate(file: string, scope: Record<string, unknown>) {
@@ -18,7 +17,7 @@ function evaluate(file: string, scope: Record<string, unknown>) {
 }
 function fixture() {
   const state = { allowed: true, saveError: false, duplicate: false, claim: true, proofError: false, inserted: 0, uploads: [] as string[], alerts: 0, external: 0,
-    rpcs: [] as Array<{ name: string; params: Record<string, unknown> }>, legacyReads: 0, scoped: false, mapping: true, ambiguous: false, dbError: false, user: true, membership: true };
+    rpcs: [] as Array<{ name: string; params: Record<string, unknown> }>, credentialReads: 0, dbError: false, user: true, membership: true };
   const queries: Array<{ table: string; filter: string; value: unknown }> = [];
   const db = {
     auth: { getUser: async () => ({ data: { user: state.user ? { id: "synthetic-user" } : null }, error: null }) },
@@ -34,20 +33,22 @@ function fixture() {
     storage: { from: (bucket: string) => ({ upload: async (path: string) => { expect(bucket).toBe("applications"); state.uploads.push(path); return { error: state.proofError ? new Error("private") : null }; } }) },
     from: (table: string) => {
       const filters: Record<string, unknown> = {};
-      const token = { id: "synthetic-connection", business_id: null, access_token: "synthetic-access", refresh_token: "synthetic-refresh", expires_at: new Date(Date.now() + 86400000).toISOString() };
-      const result = () => ({ error: table === "jobber_tokens" && state.dbError || table === "jobber_tokens" && filters.business_id === null && state.ambiguous ? new Error("private") : null,
+      if (table === "jobber_tokens" || table === "jobber_oauth_states") {
+        state.credentialReads++;
+        throw new Error("The retired integration must never read credentials");
+      }
+      const result = () => ({ error: null,
         data: table === "platform_user_profiles" ? { must_change_password: false } : table === "user_business_access" ? (state.membership ? [{ business_id: filters.business_id ?? RELAY_BUSINESSES.GCP, role_name: "owner" }, { business_id: RELAY_BUSINESSES.PPS, role_name: "owner" }] : [])
-        : table === "businesses" ? (filters.shortcode ? (state.mapping ? { id: RELAY_BUSINESSES.GCP } : null) : [])
-        : table === "jobber_tokens" ? filters.business_id === null ? token : state.scoped ? { ...token, business_id: filters.business_id } : null : { id: "synthetic-application" } });
+        : table === "businesses" ? [] : { id: "synthetic-application" } });
       const chain = { select: () => chain, eq: (filter: string, value: unknown) => { filters[filter] = value; queries.push({ table, filter, value }); return chain; },
-        is: (filter: string, value: unknown) => { filters[filter] = value; if (table === "jobber_tokens") state.legacyReads++; return chain; },
+        is: (filter: string, value: unknown) => { filters[filter] = value; return chain; },
         insert: () => { state.inserted++; return chain; }, update: () => chain, upsert: () => chain, maybeSingle: async () => result(), single: async () => result(),
         then: (resolve: (r: ReturnType<typeof result>) => unknown) => Promise.resolve(result()).then(resolve) };
       return chain;
     }
   };
   const env: Record<string, string> = { SUPABASE_URL: "https://fixture.invalid", SUPABASE_SERVICE_ROLE_KEY: "synthetic-service", JOBBER_CLIENT_ID: "synthetic-client", JOBBER_CLIENT_SECRET: "synthetic-provider" };
-  const scope = { ...intake, ...proof, ...policy, jobberConnection, createClient: () => db, DOMINIC_PHONE: "+10000000000", console: { log: () => {}, error: () => {}, warn: () => {} },
+  const scope = { ...intake, ...proof, ...policy, createClient: () => db, DOMINIC_PHONE: "+10000000000", console: { log: () => {}, error: () => {}, warn: () => {} },
     fetch: async () => { state.external++; return new Response(JSON.stringify({ data: { account: { name: "Fixture" } }, access_token: "synthetic-access", refresh_token: "synthetic-refresh", expires_in: 3600 }), { status: 200 }); },
     Deno: { env: { get: (key: string) => env[key] } } };
   const authorize = evaluate("supabase/functions/_shared/authorize.ts", scope).authorizeRequest;
@@ -102,13 +103,49 @@ describe("actual anonymous application upload + submit contract", () => {
   it("refuses disguised HTML, incorrect MIME, oversized files and denied admission without storing", async () => { const f = fixture(); for (const req of [fileRequest("jpg", "image/jpeg", new TextEncoder().encode("<html>")), fileRequest("png", "image/jpeg", png), fileRequest("jpg", "image/jpeg", new Uint8Array(5*1024*1024+1))]) expect((await f.run("application-upload", req)).status).not.toBe(200); f.state.allowed=false; expect((await f.run("application-upload",fileRequest("png","image/png",png))).status).toBe(429); expect(f.state.uploads).toHaveLength(0); });
   it("bounds application bodies before outbound effects", async () => { const f=fixture(); expect((await f.run("submit-application",visitor({ full_name:"Synthetic",phone:"8505550100",unknown:"x".repeat(17000) }))).status).toBe(413); expect(f.state.inserted).toBe(0); expect(f.state.external).toBe(0); });
 });
-describe("real Jobber sync/status/refresh entry points with synthetic provider only", () => {
-  const staff = (business: string) => new Request("https://fixture.invalid", { method: "POST", headers: { Authorization: "Bearer synthetic-session" }, body: JSON.stringify({ businessId: business, action: "test" }) });
-  const oauth = (business: string, action: string) => new Request(`https://fixture.invalid?business_id=${business}&action=${action}`, { headers: { Authorization: "Bearer synthetic-session" } });
-  it("uses the uniquely verified incumbent GCP mapping for sync and status", async () => { const f=fixture(); expect((await f.run("jobber-sync",staff(RELAY_BUSINESSES.GCP))).status).toBe(200); expect(f.state.external).toBe(1); expect(f.state.legacyReads).toBe(1); const r=await f.run("jobber-oauth",oauth(RELAY_BUSINESSES.GCP,"status")); expect((await r.json()).connected).toBe(true); expect(f.queries).toContainEqual({table:"businesses",filter:"id",value:RELAY_BUSINESSES.GCP}); });
-  it("denies PPS legacy sync/status/refresh before reading or refreshing the global credential", async () => { const f=fixture(); const r=await f.run("jobber-sync",staff(RELAY_BUSINESSES.PPS)); expect((await r.json()).needs_reconnect).toBe(true); const status=await f.run("jobber-oauth",oauth(RELAY_BUSINESSES.PPS,"status")); expect((await status.json()).connected).toBe(false); expect((await f.run("jobber-oauth",oauth(RELAY_BUSINESSES.PPS,"refresh"))).status).toBe(404); expect(f.state.legacyReads).toBe(0); expect(f.state.external).toBe(0); });
-  it("retains an explicitly scoped new PPS connection without changing its business", async () => { const f=fixture(); f.state.scoped=true; const r=await f.run("jobber-sync",staff(RELAY_BUSINESSES.PPS)); expect((await r.json()).success).toBe(true); expect(f.state.legacyReads).toBe(0); expect(f.queries.some(q=>q.table==="businesses"&&q.filter==="shortcode")).toBe(false); });
-  it("refreshes only a verified scoped connection through the actual handler using a synthetic provider", async () => { const f=fixture();f.state.scoped=true;const r=await f.run("jobber-oauth",oauth(RELAY_BUSINESSES.PPS,"refresh"));expect((await r.json()).success).toBe(true);expect(f.state.legacyReads).toBe(0);expect(f.state.external).toBe(1);expect(f.queries).toContainEqual({table:"jobber_tokens",filter:"id",value:"synthetic-connection"}); });
-  it.each(["mapping","ambiguous","lookup"])("fails closed for %s failure with a neutral owner/reconnect status", async mode=>{ const f=fixture();f.state.mapping=mode!=="mapping";f.state.ambiguous=mode==="ambiguous";f.state.dbError=mode==="lookup";const r=await f.run("jobber-sync",staff(RELAY_BUSINESSES.GCP));expect(r.status).toBe(503);expect((await r.json()).needs_reconnect).toBe(true);expect(f.state.external).toBe(0); });
-  it("preserves positive verified staff and tenant checks",async()=>{const f=fixture();f.state.membership=false;expect((await f.run("jobber-sync",staff(RELAY_BUSINESSES.GCP))).status).toBe(403);f.state.user=false;expect((await f.run("jobber-sync",staff(RELAY_BUSINESSES.GCP))).status).toBe(401);expect(f.state.legacyReads).toBe(0);});
+describe("retired Jobber endpoints", () => {
+  const staff = (business: string, action = "full", token = "synthetic-session") =>
+    new Request("https://fixture.invalid", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ businessId: business, action }) });
+  const oauth = (business: string, action: string) =>
+    new Request(`https://fixture.invalid?business_id=${business}&action=${action}`, { headers: { Authorization: "Bearer synthetic-session" } });
+
+  it.each([RELAY_BUSINESSES.GCP, RELAY_BUSINESSES.PPS])("rejects imports and never accesses the provider or credentials for %s", async business => {
+    const f = fixture();
+    for (const action of ["full", "test", "test_query", "historical"]) {
+      const res = await f.run("jobber-sync", staff(business, action));
+      expect(res.status).toBe(410);
+      expect(await res.json()).toMatchObject({ success: false, needs_reconnect: false });
+    }
+    const status = await f.run("jobber-oauth", oauth(business, "status"));
+    expect(status.status).toBe(200);
+    expect(await status.json()).toMatchObject({ connected: false, needs_reconnect: false, retired: true });
+    for (const action of ["authorize", "callback", "refresh"]) {
+      expect((await f.run("jobber-oauth", oauth(business, action))).status).toBe(410);
+    }
+    expect(f.state.external).toBe(0);
+    expect(f.state.credentialReads).toBe(0);
+    expect(f.queries.some(q => q.table.startsWith("jobber_"))).toBe(false);
+    expect(f.state.inserted).toBe(0);
+    expect(f.state.rpcs.every(r => r.name === "is_restricted_climber")).toBe(true);
+  });
+
+  it("refuses even an internal scheduled sync without any DB or provider work", async () => {
+    const f = fixture();
+    expect((await f.run("jobber-sync", staff(RELAY_BUSINESSES.GCP, "full", "synthetic-service"))).status).toBe(410);
+    expect(f.queries).toHaveLength(0);
+    expect(f.state.rpcs).toHaveLength(0);
+    expect(f.state.external).toBe(0);
+  });
+
+  it("preserves staff identity and business checks for both endpoints", async () => {
+    const f = fixture();
+    f.state.membership = false;
+    for (const expected of [403, 401]) {
+      expect((await f.run("jobber-sync", staff(RELAY_BUSINESSES.GCP))).status).toBe(expected);
+      expect((await f.run("jobber-oauth", oauth(RELAY_BUSINESSES.GCP, "refresh"))).status).toBe(expected);
+      f.state.user = false;
+    }
+    expect(f.state.credentialReads).toBe(0);
+    expect(f.state.external).toBe(0);
+  });
 });

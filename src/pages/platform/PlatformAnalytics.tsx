@@ -1,17 +1,15 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import PlatformLayout from "@/components/platform/PlatformLayout";
 import ConversionFunnelWidget from "@/components/platform/ConversionFunnelWidget";
 import { useBusinessContext } from "@/contexts/BusinessContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   AreaChart, Area, BarChart, Bar, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
-import { TrendingUp, TrendingDown, DollarSign, Briefcase, Trophy, Users, MapPin, BarChart3, Calendar, RefreshCw } from "lucide-react";
+import { type LucideIcon, TrendingUp, TrendingDown, DollarSign, Briefcase, Trophy, BarChart3, Calendar, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
-import { useUserRole } from "@/hooks/useUserRole";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { Link } from "react-router-dom";
 import { fetchAllPages } from "@/lib/fetchAllPages";
@@ -23,22 +21,10 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const GREEN = "var(--accent-color)";
 const GREEN_DIM = "#8195a2";
 const GREEN_FAINT = "#61717f";
-const RED = "#f87171";
 const CARD_BORDER = "rgba(255,255,255,0.08)";
 
-// A job counts as "completed" if it's not cancelled/deleted AND either has an
-// explicit completion status OR is scheduled in the past. Jobber imports rarely
-// carry a "completed" status, so the past-dated fallback is what catches them.
-function isJobCompleted(j: UnifiedJob, now: Date = new Date()): boolean {
-  const s = (j.status || "").toLowerCase().trim();
-  if (["deleted", "archived", "canceled", "cancelled", "void", "draft"].includes(s)) return false;
-  if (["completed", "complete", "done", "paid", "invoiced", "requires_invoicing"].includes(s)) return true;
-  if (!j.scheduled_start) return false;
-  return new Date(j.scheduled_start) < now;
-}
-
 // USPS state name → 2-letter abbreviation. Used to merge "Florida" (manual
-// entry) with "FL" (Jobber sync) into one service-area bucket.
+// entry) with "FL" (Jobber import) into one service-area bucket.
 const STATE_NAME_TO_CODE: Record<string, string> = {
   alabama: "AL", alaska: "AK", arizona: "AZ", arkansas: "AR", california: "CA",
   colorado: "CO", connecticut: "CT", delaware: "DE", "district of columbia": "DC",
@@ -149,247 +135,6 @@ type UnifiedJob = {
   title: string | null;
 };
 
-const EXCLUDED_JOB_STATUSES = new Set([
-  "archived", "canceled", "cancelled", "deleted", "draft", "void",
-]);
-
-type PlatformJobRow = {
-  id: string;
-  status: string | null;
-  scheduled_start: string | null;
-  total: number | string | null;
-  title: string | null;
-  source_record_id: string | null;
-  source_system: string | null;
-  deleted_at: string | null;
-  customer: { display_name: string | null } | null;
-  property: { address_1: string | null; city: string | null; state: string | null; zip: string | null } | null;
-};
-
-function platformAddressString(p: PlatformJobRow["property"]): string | null {
-  if (!p) return null;
-  const cityStateZip = [p.city, p.state, p.zip].filter(Boolean).join(" ");
-  return [p.address_1, cityStateZip].filter(Boolean).join(", ") || null;
-}
-
-async function fetchPlatformJobsUnified(
-  businessId: string,
-  startIso: string,
-  endIso: string,
-): Promise<{ jobs: UnifiedJob[]; importedJobberIds: Set<string> }> {
-  const { data } = await supabase
-    .from("platform_jobs")
-    .select(
-      `id, status, scheduled_start, total, title, source_record_id, source_system, deleted_at,
-       customer:platform_customers(display_name),
-       property:platform_properties(address_1, city, state, zip)`,
-    )
-    .eq("business_id", businessId)
-    .is("deleted_at", null)
-    .gte("scheduled_start", startIso.slice(0, 10))
-    .lt("scheduled_start", endIso.slice(0, 10));
-
-  const importedJobberIds = new Set<string>();
-  const rows = (data || []) as unknown as PlatformJobRow[];
-
-  // Fallback: when a platform_jobs row has no linked property but was synced
-  // from Jobber, recover the address string from the source jobber_jobs row.
-  const missingJobberIds: string[] = [];
-  for (const r of rows) {
-    if (!r.property && r.source_system === "jobber" && r.source_record_id) {
-      missingJobberIds.push(r.source_record_id);
-    }
-  }
-  const jobberAddrMap = new Map<string, string | null>();
-  if (missingJobberIds.length > 0) {
-    const { data: jobberRows } = await supabase
-      .from("jobber_jobs")
-      .select("id, property_address")
-      .in("id", missingJobberIds);
-    for (const jr of (jobberRows || []) as Array<{ id: string; property_address: string | null }>) {
-      jobberAddrMap.set(jr.id, jr.property_address);
-    }
-  }
-
-  const jobs: UnifiedJob[] = [];
-  for (const r of rows) {
-    const s = (r.status || "").toLowerCase();
-    if (EXCLUDED_JOB_STATUSES.has(s)) continue;
-    if (r.source_record_id) importedJobberIds.add(r.source_record_id);
-    const fallbackAddr =
-      r.source_record_id ? jobberAddrMap.get(r.source_record_id) ?? null : null;
-    jobs.push({
-      id: r.id,
-      scheduled_start: r.scheduled_start,
-      total_amount: Number(r.total) || 0,
-      client_name: r.customer?.display_name ?? null,
-      property_address: platformAddressString(r.property) ?? fallbackAddr,
-      status: r.status,
-      title: r.title,
-    });
-  }
-  return { jobs, importedJobberIds };
-}
-
-async function fetchLegacyJobs(yearStart: string, yearEnd: string): Promise<UnifiedJob[]> {
-  const { data } = await supabase
-    .from("jobs")
-    .select("id, job_date, revenue, customer_name, city, service_type, status")
-    .gte("job_date", yearStart.slice(0, 10))
-    .lt("job_date", yearEnd.slice(0, 10));
-
-  return (data || []).map(j => ({
-    id: j.id,
-    scheduled_start: j.job_date ? `${j.job_date}T00:00:00Z` : null,
-    total_amount: Number(j.revenue) || 0,
-    client_name: j.customer_name || null,
-    property_address: j.city ? `${j.city}` : null,
-    status: j.status || null,
-    title: j.service_type || null,
-  }));
-}
-
-async function fetchLegacyInvoices(yearStart: string, yearEnd: string): Promise<UnifiedJob[]> {
-  const { data } = await supabase
-    .from("invoices")
-    .select("id, amount, created_at, customer_name, status")
-    .gte("created_at", yearStart)
-    .lt("created_at", yearEnd);
-
-  return (data || []).map(i => ({
-    id: `inv-${i.id}`,
-    scheduled_start: i.created_at || null,
-    total_amount: Number(i.amount) || 0,
-    client_name: i.customer_name || null,
-    property_address: null,
-    status: i.status || null,
-    title: null,
-  }));
-}
-
-function deduplicateByRevenue(jobberJobs: UnifiedJob[], legacyJobs: UnifiedJob[], legacyInvoices: UnifiedJob[]): UnifiedJob[] {
-  // If jobber has data for a period, prefer it. Otherwise use legacy.
-  // Simple approach: use all jobber jobs, then add legacy jobs that don't overlap by client+date
-  const jobberKeys = new Set(
-    jobberJobs.map(j => `${j.client_name?.toLowerCase()}-${j.scheduled_start?.slice(0, 10)}`)
-  );
-
-  const uniqueLegacyJobs = legacyJobs.filter(j => {
-    const key = `${j.client_name?.toLowerCase()}-${j.scheduled_start?.slice(0, 10)}`;
-    return !jobberKeys.has(key);
-  });
-
-  // For invoices, only include if we don't already have revenue from jobs
-  // Skip invoices entirely if we have job data to avoid double-counting
-  const hasJobData = jobberJobs.length > 0 || legacyJobs.length > 0;
-
-  return [...jobberJobs, ...uniqueLegacyJobs, ...(hasJobData ? [] : legacyInvoices)];
-}
-
-async function fetchAnalytics(businessId: string | null, year: number) {
-  if (!businessId) return null;
-
-  const yearStart = `${year}-01-01T00:00:00Z`;
-  const yearEnd = `${year + 1}-01-01T00:00:00Z`;
-  const prevYearStart = `${year - 1}-01-01T00:00:00Z`;
-  const prevYearEnd = `${year}-01-01T00:00:00Z`;
-  const twoYearsAgoStart = `${year - 2}-01-01T00:00:00Z`;
-  const twoYearsAgoEnd = `${year - 1}-01-01T00:00:00Z`;
-
-  const now = new Date();
-  const samePeriodEnd = new Date(year - 1, now.getMonth(), now.getDate()).toISOString();
-
-  // Fetch Jobber + Platform data in parallel for all four ranges
-  const [
-    jobberCurrent, jobberPrev, jobberTwoAgo, jobberPrevSamePeriod,
-    platformCurrent, platformPrev, platformTwoAgo, platformPrevSamePeriod,
-  ] = await Promise.all([
-    supabase.from("jobber_jobs").select("id, title, status, scheduled_start, total_amount, client_name, property_address")
-      .eq("business_id", businessId).gte("scheduled_start", yearStart).lt("scheduled_start", yearEnd),
-    supabase.from("jobber_jobs").select("id, title, status, scheduled_start, total_amount, client_name, property_address")
-      .eq("business_id", businessId).gte("scheduled_start", prevYearStart).lt("scheduled_start", prevYearEnd),
-    supabase.from("jobber_jobs").select("id, scheduled_start, total_amount, client_name, property_address, title, status")
-      .eq("business_id", businessId).gte("scheduled_start", twoYearsAgoStart).lt("scheduled_start", twoYearsAgoEnd),
-    supabase.from("jobber_jobs").select("id, total_amount, scheduled_start, client_name, property_address, title, status")
-      .eq("business_id", businessId).gte("scheduled_start", prevYearStart).lt("scheduled_start", samePeriodEnd),
-    fetchPlatformJobsUnified(businessId, yearStart, yearEnd),
-    fetchPlatformJobsUnified(businessId, prevYearStart, prevYearEnd),
-    fetchPlatformJobsUnified(businessId, twoYearsAgoStart, twoYearsAgoEnd),
-    fetchPlatformJobsUnified(businessId, prevYearStart, samePeriodEnd),
-  ]);
-
-  // Fetch legacy data for all three year ranges
-  const [legacyCur, legacyPrev, legacyTwoAgo, legacyInvCur, legacyInvPrev, legacyInvTwoAgo,
-    legacySamePeriod, legacyInvSamePeriod] = await Promise.all([
-    fetchLegacyJobs(yearStart, yearEnd),
-    fetchLegacyJobs(prevYearStart, prevYearEnd),
-    fetchLegacyJobs(twoYearsAgoStart, twoYearsAgoEnd),
-    fetchLegacyInvoices(yearStart, yearEnd),
-    fetchLegacyInvoices(prevYearStart, prevYearEnd),
-    fetchLegacyInvoices(twoYearsAgoStart, twoYearsAgoEnd),
-    fetchLegacyJobs(prevYearStart, samePeriodEnd),
-    fetchLegacyInvoices(prevYearStart, samePeriodEnd),
-  ]);
-
-  const toUnifiedJobber = (data: any[], importedIds: Set<string>): UnifiedJob[] =>
-    (data || [])
-      .filter(j => !importedIds.has(j.id))
-      .map(j => ({
-        id: j.id,
-        scheduled_start: j.scheduled_start || null,
-        total_amount: Number(j.total_amount) || 0,
-        client_name: j.client_name || null,
-        property_address: j.property_address || null,
-        status: j.status || null,
-        title: j.title || null,
-      }));
-
-  // Union platform_jobs + jobber_jobs (dedup by source_record_id), then add
-  // legacy data only when neither modern source has anything for the range.
-  const merge = (
-    platform: { jobs: UnifiedJob[]; importedJobberIds: Set<string> },
-    jobber: any,
-    legacyJobs: UnifiedJob[],
-    legacyInv: UnifiedJob[],
-  ): UnifiedJob[] => {
-    const jobberUnified = toUnifiedJobber(jobber.data || [], platform.importedJobberIds);
-    const modern = [...platform.jobs, ...jobberUnified];
-    if (modern.length > 0) return modern;
-    return deduplicateByRevenue([], legacyJobs, legacyInv);
-  };
-
-  return {
-    currentYear: merge(platformCurrent, jobberCurrent, legacyCur, legacyInvCur),
-    prevYear: merge(platformPrev, jobberPrev, legacyPrev, legacyInvPrev),
-    twoYearsAgo: merge(platformTwoAgo, jobberTwoAgo, legacyTwoAgo, legacyInvTwoAgo),
-    prevYearSamePeriod: merge(platformPrevSamePeriod, jobberPrevSamePeriod, legacySamePeriod, legacyInvSamePeriod),
-    unscheduled: [] as UnifiedJob[],
-    year,
-  };
-}
-
-function groupByMonth(jobs: UnifiedJob[]): number[] {
-  const months = Array(12).fill(0);
-  jobs.forEach(j => {
-    if (j.scheduled_start) {
-      const m = new Date(j.scheduled_start).getMonth();
-      months[m] += j.total_amount;
-    }
-  });
-  return months;
-}
-
-function countByMonth(jobs: UnifiedJob[]): number[] {
-  const months = Array(12).fill(0);
-  jobs.forEach(j => {
-    if (j.scheduled_start) {
-      const m = new Date(j.scheduled_start).getMonth();
-      months[m]++;
-    }
-  });
-  return months;
-}
-
 function groupByCity(jobs: UnifiedJob[]): Array<{ city: string; count: number; revenue: number }> {
   const map: Record<string, { label: string; count: number; revenue: number }> = {};
   jobs.forEach(j => {
@@ -419,7 +164,7 @@ function groupByService(jobs: UnifiedJob[]): Array<{ service: string; count: num
 }
 
 function StatCard({ label, value, sub, icon: Icon, highlight }: {
-  label: string; value: string; sub?: string; icon: any; highlight?: boolean;
+  label: string; value: string; sub?: string; icon: LucideIcon; highlight?: boolean;
 }) {
   return (
     <div className="command-kpi space-y-2">
@@ -510,38 +255,18 @@ async function fetchServiceJobs(businessId: string, year: number) {
 export default function PlatformAnalytics() {
   const reducedMotion = usePrefersReducedMotion();
   const { selectedBusinessId } = useBusinessContext();
-  const queryClient = useQueryClient();
-  const { isOwner } = useUserRole();
   const currentActualYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(currentActualYear);
   const [periodKind, setPeriodKind] = useState<PeriodKind>("ytd");
-  const [syncing, setSyncing] = useState(false);
   const years = Array.from({ length: currentActualYear - 2023 }, (_, i) => 2024 + i);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["platform-analytics", selectedBusinessId, selectedYear],
     queryFn: () => fetchServiceJobs(selectedBusinessId as string, selectedYear),
     enabled: !!selectedBusinessId,
     refetchOnMount: true,
     refetchOnWindowFocus: true,
   });
-
-  const handleSyncHistorical = async () => {
-    setSyncing(true);
-    try {
-      const { data: fnData, error } = await supabase.functions.invoke("jobber-sync", {
-        body: { action: "full", historical: true, businessId: selectedBusinessId },
-      });
-      if (error) throw error;
-      toast.success(`Historical sync complete — ${fnData?.records_synced || 0} records synced`);
-      queryClient.invalidateQueries({ queryKey: ["platform-analytics"] });
-      queryClient.invalidateQueries({ queryKey: ["conversion-funnel"] });
-    } catch (err: any) {
-      toast.error(`Sync failed: ${err.message || "Unknown error"}`);
-    } finally {
-      setSyncing(false);
-    }
-  };
 
   if (!selectedBusinessId) {
     return <PlatformLayout><p className="text-muted-foreground text-center py-20 font-body text-sm">Select a business to view analytics</p></PlatformLayout>;
@@ -625,16 +350,17 @@ export default function PlatformAnalytics() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={handleSyncHistorical}
-              disabled={syncing}
+              onClick={() => void refetch({ cancelRefetch: false })}
+              aria-label="Refresh job analytics"
+              disabled={isFetching}
               className={cn(
                 "flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-body text-[11px] font-medium transition-all border",
                 "text-muted-foreground border-[rgba(var(--biz-accent-rgb),0.2)] hover:text-foreground hover:border-[rgba(var(--biz-accent-rgb),0.4)] hover:bg-[rgba(var(--biz-accent-rgb),0.05)]",
-                syncing && "opacity-60 pointer-events-none"
+                isFetching && "opacity-60 pointer-events-none"
               )}
             >
-              <RefreshCw className={cn("w-3 h-3", syncing && "animate-spin")} />
-              {syncing ? "Syncing…" : "Sync Historical Data"}
+              <RefreshCw className={cn("w-3 h-3", isFetching && "animate-spin")} />
+              {isFetching ? "Refreshing…" : "Refresh jobs"}
             </button>
             <select aria-label="Period" value={periodKind} onChange={(e) => setPeriodKind(e.target.value as PeriodKind)} className="h-8 rounded-lg border border-border bg-background px-2 font-body text-xs text-foreground">
               {PERIOD_OPTIONS.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}

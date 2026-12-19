@@ -8,6 +8,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "d
 const html = await fs.readFile(path.join(root, "index.html"), "utf8");
 const homepage = new JSDOM(html);
 const { document } = homepage.window;
+// Rollup can move a shared preload helper into a manual PDF chunk, which
+// would make every public visit load the export engine before any download.
+for (const tag of document.querySelectorAll('link[rel="modulepreload"]')) {
+  if (/\/(?:pdf-|html2pdf-|jspdf-)/i.test(tag.getAttribute("href") ?? "")) {
+    throw new Error("PDF export must stay off the initial page load");
+  }
+}
 const hints = Array.from(document.querySelectorAll('link[data-gcp-home-hero]'));
 const picture = document.querySelector('[data-gcp-page="/"] .cine-hero picture');
 if (!picture || !document.querySelector('style[data-gcp-first-view]')?.textContent.includes('.cine-hero')) throw new Error("Missing cinematic first view");

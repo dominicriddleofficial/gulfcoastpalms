@@ -26,9 +26,9 @@ Deno.serve(async (req) => {
 
   const checks: Array<{ name: string; run: () => Promise<{ status: Status; message: string; details?: Record<string, unknown> }> }> = [
     { name: "pg_cron", run: async () => {
-        const { count, error } = await supabase.from("audit_logs").select("id", { count: "exact", head: true }).limit(1);
+        const { error } = await supabase.from("audit_logs").select("id").limit(1);
         if (error) return { status: "warn", message: "audit_logs read failed" };
-        return { status: "ok", message: "DB reachable", details: { audit_rows_sample: count ?? 0 } };
+        return { status: "ok", message: "DB reachable" };
       } },
     { name: "sms_queue", run: async () => {
         const { count: pending } = await supabase.from("sms_queue").select("id", { count: "exact", head: true }).eq("status", "pending");
@@ -43,13 +43,6 @@ Deno.serve(async (req) => {
           .eq("status", "pending").lte("scheduled_for", since);
         const status: Status = (stale ?? 0) > 0 ? "warn" : "ok";
         return { status, message: `stale_pending=${stale ?? 0}` };
-      } },
-    { name: "jobber_sync", run: async () => {
-        const { data } = await supabase.from("sync_schedules").select("last_run_at, business_id").eq("schedule_type", "jobber").order("last_run_at", { ascending: false }).limit(1).maybeSingle();
-        if (!data?.last_run_at) return { status: "warn", message: "no jobber sync recorded" };
-        const ageMin = (Date.now() - new Date(data.last_run_at).getTime()) / 60000;
-        const status: Status = ageMin > 120 ? "fail" : ageMin > 60 ? "warn" : "ok";
-        return { status, message: `last_run=${Math.round(ageMin)}m ago` };
       } },
     { name: "simpletexting", run: async () => {
         const has = !!Deno.env.get("SIMPLETEXTING_API_KEY");

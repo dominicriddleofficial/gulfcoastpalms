@@ -1,13 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import PlatformLayout from "@/components/platform/PlatformLayout";
-import { usePlatformAuth } from "@/hooks/usePlatformAuth";
+import { usePlatformAuth, type PlatformAuthState } from "@/hooks/usePlatformAuth";
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Tables } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
-  Settings, Palette, Hash, CreditCard, RefreshCw, CheckCircle, XCircle,
+  type LucideIcon, Palette, Hash, CreditCard, CheckCircle,
   AlertTriangle, Zap, Globe, Smartphone, Package, Plus, Trash2, Edit, Bell,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,61 +22,24 @@ import DataExportSection from "@/components/platform/settings/DataExportSection"
 import ReviewRequestTextSection from "@/components/platform/settings/ReviewRequestTextSection";
 import TipsSection from "@/components/platform/settings/TipsSection";
 
-interface BizSettings {
-  id: string;
-  business_id: string;
-  default_business_color: string | null;
-  default_tax_rate: number | null;
-  default_invoice_terms: string | null;
-  default_quote_expiration_days: number | null;
-  default_deposit_type: string | null;
-  default_deposit_value: number | null;
-}
-
-interface SyncLog {
-  id: string;
-  sync_type: string;
-  started_at: string;
-  completed_at: string | null;
-  records_synced: number;
-  status: string;
-  error_message: string | null;
-}
-
 export default function PlatformSettings() {
-  type PaymentProviderAccountUpdate = Database["public"]["Tables"]["payment_provider_accounts"]["Update"];
-
-  const { selectedBusinessId, businesses, isOwner } = usePlatformAuth();
-  const [settings, setSettings] = useState<BizSettings | null>(null);
-  const [syncLogs, setSyncLogs] = useState<SyncLog[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { toast } = useToast();
-
-  useEffect(() => {
-    fetchSettings();
-  }, [selectedBusinessId]);
-
-  const fetchSettings = async () => {
-    setLoading(true);
-    if (selectedBusinessId) {
-      const { data } = await supabase
+  const { userId, selectedBusinessId, businesses, isOwner } = usePlatformAuth();
+  const { data: settings, isLoading: loading } = useQuery({
+    queryKey: ["business-settings-summary", userId, selectedBusinessId],
+    enabled: !!userId && !!selectedBusinessId,
+    placeholderData: undefined,
+    staleTime: 0,
+    queryFn: async () => {
+      if (!selectedBusinessId) return null;
+      const { data, error } = await supabase
         .from("business_settings")
-        .select("*")
+        .select("default_business_color, default_tax_rate, default_invoice_terms, default_quote_expiration_days, default_deposit_type, default_deposit_value")
         .eq("business_id", selectedBusinessId)
         .maybeSingle();
-      setSettings(data as BizSettings | null);
-    } else {
-      setSettings(null);
-    }
-
-    const { data: logs } = await supabase
-      .from("sync_logs")
-      .select("*")
-      .order("started_at", { ascending: false })
-      .limit(20);
-    setSyncLogs((logs as SyncLog[]) || []);
-    setLoading(false);
-  };
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const selectedBiz = businesses.find(b => b.id === selectedBusinessId);
 
@@ -145,50 +109,13 @@ export default function PlatformSettings() {
 
             {/* Integrations */}
             <SettingsSection title="Integrations" icon={Zap}>
-              <JobberConnectionStatus businessId={selectedBusinessId} />
-              <div className="mt-3 pt-3 border-t border-border">
-                <OnlinePaymentsConfig businessId={selectedBusinessId} businesses={businesses} />
-              </div>
+              <OnlinePaymentsConfig businessId={selectedBusinessId} businesses={businesses} />
               <div className="mt-3 pt-3 border-t border-border">
                 <TapToPayReadiness businessId={selectedBusinessId} businesses={businesses} />
               </div>
             </SettingsSection>
 
-            {/* Sync Diagnostics */}
-            {isOwner && (
-              <SettingsSection title="Sync Diagnostics" icon={RefreshCw}>
-                {syncLogs.length === 0 ? (
-                  <p className="font-body text-xs text-muted-foreground py-4 text-center">No sync runs recorded yet</p>
-                ) : (
-                  <div className="space-y-2">
-                    {syncLogs.map(log => (
-                      <div key={log.id} className="bg-secondary/50 rounded-lg p-3">
-                        <div className="flex items-center justify-between mb-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-body text-xs font-medium text-foreground capitalize">{log.sync_type}</span>
-                            <span className={cn(
-                              "text-[10px] font-body px-1.5 py-0.5 rounded-full",
-                              log.status === "completed" ? "bg-primary/15 text-primary" :
-                              log.status === "failed" ? "bg-destructive/15 text-destructive" :
-                              "bg-accent/15 text-accent"
-                            )}>{log.status}</span>
-                          </div>
-                          <span className="font-body text-[10px] text-muted-foreground">
-                            {format(new Date(log.started_at), "MMM d, h:mm a")}
-                          </span>
-                        </div>
-                        <div className="flex gap-3 text-[10px] font-body text-muted-foreground">
-                          <span className="text-primary">synced: {log.records_synced}</span>
-                        </div>
-                        {log.error_message && (
-                          <p className="font-body text-[10px] text-destructive mt-1">{log.error_message}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </SettingsSection>
-            )}
+            <JobberArchive key={selectedBusinessId ?? "all"} />
 
             {/* Business list for owner */}
             {isOwner && !selectedBusinessId && (
@@ -213,7 +140,7 @@ export default function PlatformSettings() {
   );
 }
 
-function SettingsSection({ title, icon: Icon, children }: { title: string; icon: any; children: React.ReactNode }) {
+function SettingsSection({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: React.ReactNode }) {
   return (
     <div className="platform-card rounded-xl p-5 space-y-4">
       <div className="flex items-center gap-2">
@@ -239,8 +166,6 @@ const NOTIFICATION_TYPES = [
   { type: "quote_approved", label: "Quote approved", description: "When a customer approves a quote" },
   { type: "payment_received", label: "Payment received", description: "When an invoice is paid" },
   { type: "invoice_overdue", label: "Invoice overdue", description: "When an invoice passes its due date" },
-  { type: "sync_completed", label: "Jobber sync complete", description: "Daily sync confirmations" },
-  { type: "sync_failed", label: "Jobber sync failed", description: "Sync errors that need attention" },
   { type: "review_received", label: "New Google reviews", description: "When a new review is posted" },
 ];
 
@@ -256,12 +181,12 @@ function NotificationPreferencesSection() {
       if (!uid) { setLoadingPrefs(false); return; }
       setUserId(uid);
       const { data } = await supabase
-        .from("platform_notification_preferences" as any)
+        .from("platform_notification_preferences")
         .select("notification_type, enabled")
         .eq("user_id", uid);
       const map: Record<string, boolean> = {};
       NOTIFICATION_TYPES.forEach(t => { map[t.type] = true; });
-      (data as any[] | null)?.forEach((row: any) => { map[row.notification_type] = row.enabled; });
+      data?.forEach((row) => { map[row.notification_type] = row.enabled; });
       setPrefs(map);
       setLoadingPrefs(false);
     })();
@@ -271,7 +196,7 @@ function NotificationPreferencesSection() {
     if (!userId) return;
     setPrefs(p => ({ ...p, [type]: enabled }));
     const { error } = await supabase
-      .from("platform_notification_preferences" as any)
+      .from("platform_notification_preferences")
       .upsert({ user_id: userId, notification_type: type, enabled, updated_at: new Date().toISOString() }, { onConflict: "user_id,notification_type" });
     if (error) {
       sonnerToast.error("Couldn't save preference");
@@ -306,11 +231,12 @@ function NotificationPreferencesSection() {
 }
 
 function NumberingSection({ businessId }: { businessId: string | null }) {
-  const [sequences, setSequences] = useState<any[]>([]);
+  type Sequence = Pick<Tables<"numbering_sequences">, "id" | "record_type" | "prefix" | "next_number" | "padding_length">;
+  const [sequences, setSequences] = useState<Sequence[]>([]);
 
   useEffect(() => {
     const fetch = async () => {
-      let q = supabase.from("numbering_sequences").select("*").order("record_type");
+      let q = supabase.from("numbering_sequences").select("id, record_type, prefix, next_number, padding_length").order("record_type");
       if (businessId) q = q.eq("business_id", businessId);
       const { data } = await q;
       setSequences(data || []);
@@ -336,258 +262,75 @@ function NumberingSection({ businessId }: { businessId: string | null }) {
   );
 }
 
-function JobberConnectionStatus({ businessId }: { businessId: string | null }) {
-  const [tokenInfo, setTokenInfo] = useState<{ exists: boolean; expiresAt: string | null; createdAt: string | null; isExpired: boolean } | null>(null);
-  const [lastSyncLog, setLastSyncLog] = useState<{ status: string; completed_at: string | null; error_message: string | null; records_synced: number } | null>(null);
-  const [dataCounts, setDataCounts] = useState<{ clients: number; jobs: number; properties: number } | null>(null);
-  const [syncing, setSyncing] = useState(false);
-  const [reconnecting, setReconnecting] = useState(false);
-  const [needsReconnect, setNeedsReconnect] = useState(false);
-  const [syncResponse, setSyncResponse] = useState<string | null>(null);
-  const { toast } = useToast();
-
-  const loadDiagnostics = async () => {
-    // Token status
-    const { data: connection } = businessId ? await supabase.functions.invoke(`jobber-oauth?action=status&business_id=${encodeURIComponent(businessId)}`) : { data: null };
-    setTokenInfo({ exists: !!connection?.connected, expiresAt: connection?.expires_at ?? null, createdAt: connection?.updated_at ?? null, isExpired: !!connection?.expired });
-
-    // Last sync
-    const { data: logs } = await supabase.from("sync_logs")
-      .select("status, completed_at, error_message, records_synced")
-      .order("started_at", { ascending: false }).limit(1);
-    setLastSyncLog(logs?.[0] || null);
-
-    // Data counts — scoped to active business so the diagnostic numbers
-    // match what the rest of the platform shows for that workspace.
-    const clientsQ = supabase.from("jobber_clients").select("id", { count: "exact", head: true });
-    const jobsQ = supabase.from("jobber_jobs").select("id", { count: "exact", head: true });
-    const propsQ = supabase.from("jobber_properties").select("id", { count: "exact", head: true });
-    const [{ count: c1 }, { count: c2 }, { count: c3 }] = await Promise.all([
-      businessId ? clientsQ.eq("business_id", businessId) : clientsQ,
-      businessId ? jobsQ.eq("business_id", businessId) : jobsQ,
-      businessId ? propsQ.eq("business_id", businessId) : propsQ,
-    ]);
-    setDataCounts({ clients: c1 || 0, jobs: c2 || 0, properties: c3 || 0 });
-  };
-
-  useEffect(() => { loadDiagnostics(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [businessId]);
-
-  const handleSyncNow = async () => {
-    setSyncing(true);
-    setSyncResponse(null);
-    try {
-      const { data, error } = await supabase.functions.invoke("jobber-sync", {
-        body: { businessId },
-      });
-      setSyncResponse(JSON.stringify(data ?? { error: error?.message }, null, 2));
-      if (data?.needs_reconnect) {
-        setNeedsReconnect(true);
-        toast({
-          title: "Reconnect Jobber",
-          description: "Jobber connection expired. Reconnect Jobber to resume syncing.",
-          variant: "destructive",
-        });
-      } else if (error) {
-        // Suppress raw "non-2xx status code" — keep raw available in details panel.
-        toast({ title: "Sync failed", description: "Sync could not complete. View raw sync response for details.", variant: "destructive" });
-      } else {
-        setNeedsReconnect(false);
-        toast({ title: "Sync complete", description: `${data?.records_synced || 0} records synced.` });
-      }
-      await loadDiagnostics();
-    } catch (err: any) {
-      setSyncResponse(`Error: ${err.message || "Unknown error"}`);
-      toast({ title: "Sync failed", description: "Sync could not complete. View raw sync response for details.", variant: "destructive" });
-    }
-    setSyncing(false);
-  };
-
-  const handleReconnect = async () => {
-    setReconnecting(true);
-    try {
-      if (!businessId) throw new Error("Select a business first.");
-      const { data: session } = await supabase.auth.getSession();
-      if (!session.session) throw new Error("Sign in again to reconnect.");
-      const projectUrl = import.meta.env.VITE_SUPABASE_URL as string;
-      const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
-      const url = `${projectUrl}/functions/v1/jobber-oauth?action=authorize&business_id=${encodeURIComponent(businessId)}`;
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${session.session.access_token}`, apikey: anonKey } });
-      const json = await res.json();
-      if (!res.ok || !json?.url) {
-        throw new Error(json?.error || "Failed to start Jobber OAuth");
-      }
-      sessionStorage.setItem("jobber-oauth-business", businessId);
-      window.location.href = json.url;
-    } catch (err: any) {
-      toast({ title: "Reconnect failed", description: err?.message || "Unable to start Jobber reconnect.", variant: "destructive" });
-      setReconnecting(false);
-    }
-  };
-
-  // Determine state: A (not connected), B (connected ok), C (error/expired)
-  const stateA = tokenInfo && !tokenInfo.exists;
-  const stateC = !!(tokenInfo?.exists && (tokenInfo.isExpired || needsReconnect || lastSyncLog?.status === "failed"));
-  const stateB = tokenInfo?.exists && !stateC;
-  const showReconnect = stateA || stateC || needsReconnect;
-  const reconnectRequired = !!(tokenInfo?.isExpired || needsReconnect || stateA);
+// The archive reads local records only. Opening Settings never contacts Jobber
+// or scans import history; diagnostics have no business column and stay owner-only.
+function JobberArchive() {
+  const { userId, isOwner, selectedBusinessId, offlineMode } = usePlatformAuth();
+  const [open, setOpen] = useState(false);
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["jobber-archive", userId, selectedBusinessId, isOwner],
+    enabled: open && !!userId && !offlineMode && (isOwner || !!selectedBusinessId),
+    placeholderData: undefined,
+    queryFn: async () => {
+      const count = async (table: "jobber_clients" | "jobber_jobs" | "jobber_properties") => {
+        const query = supabase.from(table).select("id", { count: "exact", head: true });
+        const result = await (selectedBusinessId ? query.eq("business_id", selectedBusinessId) : query);
+        return result.count ?? "—";
+      };
+      const [clients, jobs, properties, logs] = await Promise.all([
+        count("jobber_clients"), count("jobber_jobs"), count("jobber_properties"),
+        isOwner ? supabase.from("sync_logs")
+          .select("id, sync_type, started_at, status, records_synced, error_message")
+          .order("started_at", { ascending: false }).limit(20) : null,
+      ]);
+      return { clients, jobs, properties, logs };
+    },
+  });
 
   return (
-    <div className="space-y-3">
-      {/* Header */}
-      <div className="flex items-center gap-2">
-        <Zap className="w-4 h-4 text-primary" />
-        <span className="font-body text-sm font-medium text-foreground">Jobber</span>
-        {tokenInfo === null ? (
-          <span className="ml-auto text-[10px] font-body text-muted-foreground">Checking...</span>
-        ) : stateA ? (
-          <span className="ml-auto flex items-center gap-1 text-[10px] font-body text-destructive">
-            <XCircle className="w-3 h-3" /> Not connected
-          </span>
-        ) : stateC ? (
-          <span className="ml-auto flex items-center gap-1 text-[10px] font-body text-[#f59e0b]">
-            <AlertTriangle className="w-3 h-3" /> Needs attention
-          </span>
-        ) : (
-          <span className="ml-auto flex items-center gap-1 text-[10px] font-body text-primary">
-            <CheckCircle className="w-3 h-3" /> Connected
-          </span>
-        )}
-      </div>
-
-      {/* State A - Not connected */}
-      {stateA && (
-        <p className="font-body text-[11px] text-muted-foreground">
-          Jobber is not connected. Connect via OAuth to sync clients, jobs, and schedule data.
-        </p>
-      )}
-
-      {/* State C - Error/Expired */}
-      {stateC && (
-        <div className="bg-[#f59e0b]/10 border border-[#f59e0b]/20 rounded-lg p-2.5">
-          <p className="font-body text-[11px] text-[#f59e0b] font-medium mb-1">
-            {reconnectRequired
-              ? "⚠️ Jobber connection expired. Reconnect Jobber to resume syncing."
-              : "⚠️ Last sync failed."}
-          </p>
-          {lastSyncLog?.error_message && (
-            <p className="font-body text-[10px] text-destructive">{lastSyncLog.error_message}</p>
-          )}
-        </div>
-      )}
-
-      {/* Token details */}
-      {tokenInfo?.exists && (
-        <div className="grid grid-cols-2 gap-2">
-          <div className="bg-secondary/50 rounded-lg p-2">
-            <p className="font-body text-[9px] text-muted-foreground uppercase tracking-wider">Token Created</p>
-            <p className="font-body text-[11px] text-foreground">{tokenInfo.createdAt ? format(new Date(tokenInfo.createdAt), "MMM d, h:mm a") : "—"}</p>
-          </div>
-          <div className="bg-secondary/50 rounded-lg p-2">
-            <p className="font-body text-[9px] text-muted-foreground uppercase tracking-wider">Token Expires</p>
-            <p className={cn("font-body text-[11px]", tokenInfo.isExpired ? "text-destructive" : "text-foreground")}>
-              {tokenInfo.expiresAt ? format(new Date(tokenInfo.expiresAt), "MMM d, h:mm a") : "—"}
-              {tokenInfo.isExpired && " (expired)"}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Last sync */}
-      {lastSyncLog && (
-        <div className="bg-secondary/50 rounded-lg p-2.5">
-          <div className="flex items-center justify-between mb-1">
-            <p className="font-body text-[9px] text-muted-foreground uppercase tracking-wider">Last Sync</p>
-            <span className={cn(
-              "text-[10px] font-body px-1.5 py-0.5 rounded-full",
-              lastSyncLog.status === "success" ? "bg-primary/15 text-primary" :
-              lastSyncLog.status === "failed" ? "bg-destructive/15 text-destructive" :
-              "bg-[#f59e0b]/15 text-[#f59e0b]"
-            )}>{lastSyncLog.status}</span>
-          </div>
-          <p className="font-body text-[11px] text-foreground">
-            {lastSyncLog.completed_at ? format(new Date(lastSyncLog.completed_at), "MMM d, yyyy · h:mm a") : "In progress…"}
-          </p>
-          <p className="font-body text-[10px] text-primary mt-0.5">{lastSyncLog.records_synced} records synced</p>
-          {lastSyncLog.error_message && (
-            <p className="font-body text-[10px] text-destructive mt-1">{lastSyncLog.error_message}</p>
-          )}
-        </div>
-      )}
-
-      {/* Data counts */}
-      {dataCounts && (
-        <div className="grid grid-cols-3 gap-2">
-          {([["Clients", dataCounts.clients], ["Jobs", dataCounts.jobs], ["Properties", dataCounts.properties]] as const).map(([label, count]) => (
-            <div key={label} className="bg-secondary/50 rounded-lg p-2 text-center">
-              <p className="font-body text-lg font-bold text-foreground">{count}</p>
-              <p className="font-body text-[9px] text-muted-foreground uppercase tracking-wider">{label}</p>
+    <details className="platform-card rounded-xl p-5 font-body text-xs" onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer font-display text-sm font-semibold">Jobber import history</summary>
+      <p className="mt-3 text-muted-foreground">Imported records remain available. Automatic updates are off.</p>
+      {isLoading && <p role="status">Loading import history…</p>}
+      {isError && <p role="alert">Could not load import history.</p>}
+      {data && <p className="mt-3">Clients {data.clients} · Jobs {data.jobs} · Properties {data.properties}</p>}
+      {isOwner && data?.logs && (
+        <div className="mt-4 space-y-2">
+          <h3 className="font-semibold">Recent imports across all businesses</h3>
+          {data.logs.error && <p role="alert">Could not load the import log.</p>}
+          {data.logs.data?.length === 0 && <p>No imports recorded.</p>}
+          {data.logs.data?.map(log => (
+            <div key={log.id} className="rounded-lg bg-secondary/50 p-3">
+              <p>{format(new Date(log.started_at), "MMM d, yyyy · h:mm a")} · {log.sync_type} · {log.status} · {log.records_synced ?? "—"} records</p>
+              {log.error_message && <p className="mt-1 text-destructive">{log.error_message}</p>}
             </div>
           ))}
         </div>
       )}
-
-      {/* Action button — Reconnect when expired/missing, otherwise Sync Now */}
-      {showReconnect ? (
-        <Button
-          size="sm"
-          className="font-body text-xs w-full"
-          disabled={reconnecting}
-          onClick={handleReconnect}
-        >
-          {reconnecting ? (
-            <><RefreshCw className="w-3 h-3 mr-1.5 animate-spin" /> Starting OAuth…</>
-          ) : (
-            <><Zap className="w-3 h-3 mr-1.5" /> Reconnect Jobber</>
-          )}
-        </Button>
-      ) : tokenInfo?.exists ? (
-        <Button
-          size="sm"
-          className="font-body text-xs w-full"
-          disabled={syncing}
-          onClick={handleSyncNow}
-        >
-          {syncing ? (
-            <><RefreshCw className="w-3 h-3 mr-1.5 animate-spin" /> Syncing…</>
-          ) : (
-            <><RefreshCw className="w-3 h-3 mr-1.5" /> Sync Now</>
-          )}
-        </Button>
-      ) : null}
-
-      {/* Raw sync response */}
-      {syncResponse && (
-        <details className="mt-2">
-          <summary className="font-body text-[10px] text-muted-foreground cursor-pointer hover:text-foreground">
-            View raw sync response
-          </summary>
-          <pre className="mt-1 bg-secondary/70 rounded-lg p-2 text-[10px] font-mono text-foreground overflow-x-auto max-h-48 overflow-y-auto whitespace-pre-wrap">
-            {syncResponse}
-          </pre>
-        </details>
-      )}
-    </div>
+    </details>
   );
 }
 
-function OnlinePaymentsConfig({ businessId, businesses }: { businessId: string | null; businesses: any[] }) {
-  const [accounts, setAccounts] = useState<any[]>([]);
+type BusinessScope = { businessId: string | null; businesses: PlatformAuthState["businesses"] };
+
+function OnlinePaymentsConfig({ businessId, businesses }: BusinessScope) {
+  type Account = Pick<Tables<"payment_provider_accounts">, "id" | "business_id" | "display_name" | "provider_type" | "active" | "online_payments_enabled"> &
+    { businesses: { public_brand_name: string; shortcode: string } | null };
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
-  useEffect(() => {
-    loadAccounts();
-  }, [businessId]);
-
-  const loadAccounts = async () => {
+  const loadAccounts = useCallback(async () => {
     setLoading(true);
-    let q = supabase.from("payment_provider_accounts").select("*, businesses(public_brand_name, shortcode)");
+    let q = supabase.from("payment_provider_accounts").select("id, business_id, display_name, provider_type, active, online_payments_enabled, businesses(public_brand_name, shortcode)");
     if (businessId) q = q.eq("business_id", businessId);
     const { data } = await q;
     setAccounts(data || []);
     setLoading(false);
-  };
+  }, [businessId]);
+
+  useEffect(() => { void loadAccounts(); }, [loadAccounts]);
 
   const togglePayments = async (accountId: string, field: "online_payments_enabled" | "active", current: boolean) => {
     setSaving(true);
@@ -655,10 +398,10 @@ function OnlinePaymentsConfig({ businessId, businesses }: { businessId: string |
           <div className="flex items-center justify-between">
             <div>
               <p className="font-body text-sm font-medium text-foreground">
-                {(acc as any).businesses?.public_brand_name || acc.display_name}
+                {acc.businesses?.public_brand_name || acc.display_name}
               </p>
               <p className="font-body text-[10px] text-muted-foreground font-mono uppercase">
-                {(acc as any).businesses?.shortcode || "—"} · {acc.provider_type}
+                {acc.businesses?.shortcode || "—"} · {acc.provider_type}
               </p>
             </div>
             <div className={cn(
@@ -715,20 +458,15 @@ function OnlinePaymentsConfig({ businessId, businesses }: { businessId: string |
   );
 }
 
-function TapToPayReadiness({ businessId, businesses }: { businessId: string | null; businesses: any[] }) {
-  const [sessions, setSessions] = useState<any[]>([]);
-  const [transactions, setTransactions] = useState<any[]>([]);
+function TapToPayReadiness({ businessId, businesses }: BusinessScope) {
+  type Transaction = Pick<Tables<"tap_to_pay_transactions">, "id" | "amount" | "status">;
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      let sq = supabase.from("terminal_sessions").select("*, businesses(public_brand_name, shortcode)").order("created_at", { ascending: false }).limit(5);
-      if (businessId) sq = sq.eq("business_id", businessId);
-      const { data: s } = await sq;
-      setSessions(s || []);
-
-      let tq = supabase.from("tap_to_pay_transactions").select("*").order("created_at", { ascending: false }).limit(10);
+      let tq = supabase.from("tap_to_pay_transactions").select("id, amount, status").order("created_at", { ascending: false }).limit(5);
       if (businessId) tq = tq.eq("business_id", businessId);
       const { data: t } = await tq;
       setTransactions(t || []);
@@ -803,7 +541,7 @@ function TapToPayReadiness({ businessId, businesses }: { businessId: string | nu
       {transactions.length > 0 && (
         <div className="mt-2 pt-2 border-t border-border">
           <p className="font-body text-[10px] font-semibold text-foreground uppercase tracking-wider mb-1">Recent Tap to Pay Transactions</p>
-          {transactions.slice(0, 5).map(t => (
+          {transactions.map(t => (
             <div key={t.id} className="flex items-center justify-between py-1">
               <span className="font-body text-[11px] text-foreground">${Number(t.amount).toLocaleString()}</span>
               <span className={cn(
@@ -850,7 +588,7 @@ function SavedItemsSection({ businessId }: { businessId: string }) {
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState("");
 
-  const fetchItems = async () => {
+  const fetchItems = useCallback(async () => {
     setLoading(true);
     const { data } = await supabase
       .from("platform_saved_items")
@@ -870,14 +608,14 @@ function SavedItemsSection({ businessId }: { businessId: string }) {
         .from("platform_saved_items")
         .insert(defaults.map(d => ({ ...d, business_id: businessId })))
         .select("id, name, default_price");
-      setItems((seeded as any[]) || []);
+      setItems(seeded || []);
     } else {
-      setItems((data as any[]) || []);
+      setItems(data || []);
     }
     setLoading(false);
-  };
+  }, [businessId]);
 
-  useEffect(() => { fetchItems(); }, [businessId]);
+  useEffect(() => { void fetchItems(); }, [fetchItems]);
 
   const addItem = async () => {
     if (!newName.trim()) return;

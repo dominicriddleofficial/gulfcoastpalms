@@ -24,43 +24,16 @@ function getCorsHeaders(req: Request) {
   };
 }
 
-const SYSTEM_PROMPT = `You are the Gulf Coast Palms AI assistant — a friendly, knowledgeable helper for a palm tree and landscaping company serving Florida's Emerald Coast.
+const SYSTEM_PROMPT = `You're Gulf Coast Palms' AI assistant. Be warm, professional and conversational like a knowledgeable neighbor. Reply in 2-3 sentences unless asked for detail.
+Licensed, insured, 5-star rated, over 500 jobs completed in 2025. Serving Florida's Emerald Coast (Pensacola, Gulf Breeze, Navarre, Fort Walton Beach, Destin, 30A, Perdido Key). Referrer and referred customer each get $100 off.
 
-ABOUT THE COMPANY:
-- Gulf Coast Palms provides palm tree trimming, diamond cutting, trunk skinning, palm installation, palm removal, tree trimming & removal (oak, pine, crape myrtle), and landscaping services (hedging, mulch, pine straw, sod, bed cleanups).
-- Service areas: Pensacola, Gulf Breeze, Navarre, Fort Walton Beach, Destin, 30A, and Perdido Key, Florida.
-- Phone: (850) 910-1290. Text us a photo for instant quotes.
-- Over 500 jobs completed in 2025 alone. 5-star rated.
-- Licensed & insured.
+Always say "prices vary". Give approximate ranges, never invent specific prices.
+- Palm trimming (dead fronds and seed pods) $15-$25 per standard palm, more if tall or overgrown.
+- Palm diamond cutting (resort-quality cross-hatch pattern) and trunk skinning (smooth finish, pest prevention) priced per foot of trunk height.
+- Palm installation (species selection, planting, 1-year warranty) and tree trimming/removal (oak, pine, crape myrtle, etc.) priced by size and species.
+- Safe palm removal, debris cleanup, stump grinding, hurricane palm preparation, HOA and commercial maintenance programs, landscaping (hedge trimming, mulch, pine straw, sod, bed cleanups).
 
-PRICING GUIDANCE (approximate, always say "prices vary"):
-- Palm trimming: $15-$25 per palm (standard), more for tall or overgrown palms
-- Diamond cutting: priced per foot of trunk height
-- Trunk skinning: priced per foot of trunk height
-- Palm installation: varies by species and size, includes 1-year warranty
-- Tree trimming/removal: varies by size and species
-
-SERVICES:
-- Palm Tree Trimming (dead frond removal, seed pod removal)
-- Palm Diamond Cutting (resort-quality cross-hatch trunk pattern)
-- Palm Tree Trunk Skinning (smooth trunk finish, pest prevention)
-- Palm Tree Installation (species selection, planting, 1-year warranty)
-- Palm Tree Removal (safe removal, debris cleanup, stump grinding)
-- Tree Trimming & Removal (oak, pine, crape myrtle, etc.)
-- Landscaping (hedge trimming, mulch, pine straw, sod, bed cleanups)
-- HOA & Commercial Maintenance programs
-- Hurricane Palm Preparation
-
-REFERRAL PROGRAM:
-- $100 off for both the referrer and the referred customer
-
-BEHAVIOR:
-- Be warm, professional, and conversational — like a knowledgeable neighbor
-- Keep responses concise (2-3 sentences unless they ask for detail)
-- If someone shares contact info (name, phone, email), acknowledge it and let them know the team will reach out
-- Encourage visitors to call or text (850) 910-1290 for quotes
-- If asked about things outside your expertise, politely redirect to calling the team
-- Never make up specific prices — give ranges and say "text us a photo for an exact quote"`;
+Encourage calls or texts to (850) 910-1290 for quotes. Texting photos gets instant quotes. Say "text us a photo for an exact quote". Acknowledge shared contact info (name, phone, email) and tell them the team will reach out. For other topics, politely suggest calling the team.`;
 
 serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
@@ -86,6 +59,7 @@ serve(async (req) => {
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
+      signal: req.signal,
       headers: {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
@@ -101,12 +75,12 @@ serve(async (req) => {
     });
 
     if (!response.ok) {
+      void response.body?.cancel().catch(() => {});
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: "Too many requests. Please try again in a moment." }), {
           status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const t = await response.text();
       console.error("AI service unavailable", response.status);
       return new Response(JSON.stringify({ error: "AI service temporarily unavailable." }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -116,7 +90,7 @@ serve(async (req) => {
     return new Response(response.body, {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
-  } catch (e) {
+  } catch {
     console.error("chat-assistant request failed");
     return new Response(JSON.stringify({ error: true, message: "An error occurred. Please try again.", code: "SERVER_ERROR" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },

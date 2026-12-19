@@ -16,11 +16,10 @@ type HealthRow = {
 const TRACKED: { key: string; label: string }[] = [
   { key: "simpletexting", label: "SimpleTexting (SMS)" },
   { key: "stripe_webhook", label: "Stripe webhooks" },
-  { key: "jobber_sync", label: "Jobber sync" },
-  { key: "resend", label: "Resend (email)" },
+  { key: "resend_email", label: "Resend (email)" },
   { key: "review_queue", label: "Review queue" },
   { key: "recurring_processor", label: "Recurring processor" },
-  { key: "cron_health", label: "Cron health check" },
+  { key: "pg_cron", label: "Cron health check" },
 ];
 
 export default function ReliabilitySection() {
@@ -31,7 +30,7 @@ export default function ReliabilitySection() {
         .from("system_health_checks")
         .select(
           "check_name, status, last_ok_at, last_failure_at, message, updated_at",
-        );
+        ).in("check_name", TRACKED.map(({ key }) => key));
       return (data as HealthRow[]) ?? [];
     },
     refetchInterval: 60_000,

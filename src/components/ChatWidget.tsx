@@ -1,25 +1,20 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect } from "react";
 import { MessageSquare, X, Send, Loader2 } from "lucide-react";
 import { submitLead } from "@/lib/submit-lead";
 import { trackEvent } from "@/lib/analytics";
-
-type Msg = { role: "user" | "assistant"; content: string };
+import { chatBody, MAX_CHAT_INPUT, streamChat, type ChatMessage } from "@/lib/publicChat";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assistant`;
 
 const ChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
-  const [messages, setMessages] = useState<Msg[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [visitorId] = useState(() => {
-    const stored = localStorage.getItem("gcp_visitor_id");
-    if (stored) return stored;
-    const id = crypto.randomUUID();
-    localStorage.setItem("gcp_visitor_id", id);
-    return id;
-  });
+  const active = useRef<AbortController | null>(null);
+  const tooLong = input.trim().length > MAX_CHAT_INPUT;
+  useEffect(() => () => active.current?.abort(), []);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -73,102 +68,39 @@ const ChatWidget = () => {
   };
 
   const sendMessage = async () => {
-    if (!input.trim() || isLoading) return;
-    const userMsg: Msg = { role: "user", content: input.trim() };
-    setMessages((prev) => [...prev, userMsg]);
+    if (!input.trim() || tooLong || active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    const userMsg: ChatMessage = { role: "user", content: input.trim() };
+    const transcript = [...messages, userMsg];
+    setMessages(transcript);
     setInput("");
-    setIsLoading(true); trackEvent("chat_message_sent", { source: "ai_chat" });
-
-    checkForContactInfo(userMsg.content);
-
-    let assistantSoFar = "";
-    const allMessages = [...messages, userMsg];
+    setIsLoading(true);
 
     try {
+      trackEvent("chat_message_sent", { source: "ai_chat" });
+      checkForContactInfo(userMsg.content);
       const resp = await fetch(CHAT_URL, {
         method: "POST",
+        signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ messages: allMessages, visitor_id: visitorId }),
+        body: chatBody(messages, userMsg),
       });
+      if (!resp.ok || !resp.body) throw new Error("Chat request failed");
 
-      if (!resp.ok || !resp.body) {
-        const errorData = await resp.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to get response");
-      }
-
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let textBuffer = "";
-      let streamDone = false;
-
-      while (!streamDone) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        textBuffer += decoder.decode(value, { stream: true });
-
-        let newlineIndex: number;
-        while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
-          let line = textBuffer.slice(0, newlineIndex);
-          textBuffer = textBuffer.slice(newlineIndex + 1);
-          if (line.endsWith("\r")) line = line.slice(0, -1);
-          if (line.startsWith(":") || line.trim() === "") continue;
-          if (!line.startsWith("data: ")) continue;
-          const jsonStr = line.slice(6).trim();
-          if (jsonStr === "[DONE]") { streamDone = true; break; }
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const content = parsed.choices?.[0]?.delta?.content as string | undefined;
-            if (content) {
-              assistantSoFar += content;
-              setMessages((prev) => {
-                const last = prev[prev.length - 1];
-                if (last?.role === "assistant") {
-                  return prev.map((m, i) => (i === prev.length - 1 ? { ...m, content: assistantSoFar } : m));
-                }
-                return [...prev, { role: "assistant", content: assistantSoFar }];
-              });
-            }
-          } catch {
-            textBuffer = line + "\n" + textBuffer;
-            break;
-          }
-        }
-      }
-
-      // Flush remaining buffer
-      if (textBuffer.trim()) {
-        for (let raw of textBuffer.split("\n")) {
-          if (!raw) continue;
-          if (raw.endsWith("\r")) raw = raw.slice(0, -1);
-          if (raw.startsWith(":") || raw.trim() === "") continue;
-          if (!raw.startsWith("data: ")) continue;
-          const jsonStr = raw.slice(6).trim();
-          if (jsonStr === "[DONE]") continue;
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const content = parsed.choices?.[0]?.delta?.content as string | undefined;
-            if (content) {
-              assistantSoFar += content;
-              setMessages((prev) => {
-                const last = prev[prev.length - 1];
-                if (last?.role === "assistant") {
-                  return prev.map((m, i) => (i === prev.length - 1 ? { ...m, content: assistantSoFar } : m));
-                }
-                return [...prev, { role: "assistant", content: assistantSoFar }];
-              });
-            }
-          } catch { /* ignore */ }
-        }
-      }
-    } catch (err) {
-      console.error("Chat error:", err);
+      await streamChat(resp.body, (content) => {
+        if (!controller.signal.aborted) setMessages([...transcript, { role: "assistant", content }]);
+      });
+    } catch {
+      if (controller.signal.aborted) return;
       setMessages((prev) => [...prev, { role: "assistant", content: "Sorry, I'm having trouble right now. Please call us at (850) 910-1290 for immediate help!" }]);
+    } finally {
+      active.current = null;
+      if (!controller.signal.aborted) setIsLoading(false);
     }
-
-    setIsLoading(false);
   };
 
   return (
@@ -229,6 +161,7 @@ const ChatWidget = () => {
 
           {/* Input */}
           <div className="border-t border-border p-3">
+            {tooLong && <p role="alert" className="mb-2 text-sm">Please split your message into parts of 2,000 characters or fewer.</p>}
             <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="flex gap-2">
               <input
                 ref={inputRef}
@@ -241,7 +174,7 @@ const ChatWidget = () => {
               />
               <button
                 type="submit"
-                disabled={!input.trim() || isLoading}
+                disabled={!input.trim() || tooLong || isLoading}
                 className="p-2 rounded-lg bg-primary text-primary-foreground disabled:opacity-50 hover:bg-primary/90 transition-colors"
                 aria-label="Send message"
               >

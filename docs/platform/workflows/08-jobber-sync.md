@@ -1,24 +1,9 @@
-# Jobber Sync Behavior
+# Historical Jobber imports
 
-Read-only mirror of Jobber data into `jobber_*` tables for reporting and the legacy schedule view.
+The CRM reads imported jobs, clients, properties and assignments from the local database. Keep the source identifiers and business scope intact. The schedule combines native and imported visits. Customer history and analytics exclude duplicate mirrors by source ID.
 
-## Architecture
+Schedule and Analytics refresh from the CRM. Settings loads import counts when the archive opens. Only the owner can load the old import log. A past synchronization error does not indicate a current outage.
 
-- OAuth tokens stored in `jobber_tokens` (single row per workspace)
-- Cron `run_jobber_auto_sync` (every 30 min) calls edge function `jobber-sync` per business
-- `jobber-sync` paginates GraphQL endpoints, upserts into `jobber_jobs`, `jobber_clients`, `jobber_visits`, `jobber_invoices`
-- Each batch writes a `sync_logs` row with `sync_type='jobber'`, `status='success'|'error'`
-- `system_health_checks.jobber_sync` reflects the last result
+Both legacy endpoints retain authorization checks for cached clients. The status action reports a retired connection. Import, authorization and refresh requests return HTTP 410 without reading provider credentials, sending requests or writing records.
 
-## Disabling per business
-
-`sync_schedules` row with `(business_id, schedule_type='jobber', enabled=false)` skips that business in the cron.
-
-## Manual run
-
-Owner can trigger from `/platform/backend-health` → "Run Jobber sync now".
-
-## Stale detection
-
-- Dashboard banner if `sync_schedules.last_run_at` is > 2 hours old
-- Reconciliation flags Jobber jobs missing from `platform_jobs` for the same customer
+The database scheduler is independent of the website build. See [the operations checklist](../runbooks/03-jobber-stale.md) to verify its state.

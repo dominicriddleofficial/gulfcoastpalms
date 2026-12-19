@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useGoogleMapsKey } from "@/hooks/useGoogleMapsKey";
 import {
   ChevronLeft,
   ChevronRight,
@@ -70,7 +71,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useUserRole } from "@/hooks/useUserRole";
-import { useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Pencil, Trash2 } from "lucide-react";
 import YearlyTrimmingToggle from "@/components/platform/schedule/YearlyTrimmingToggle";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -112,7 +112,6 @@ export default function PlatformSchedule() {
   const { selectedBusinessId, businesses, userId } = usePlatformAuth();
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [scheduleTab, setScheduleTab] = useState<ScheduleTab>("day");
-  const [syncing, setSyncing] = useState(false);
   const [selectedJob, setSelectedJob] = useState<JobberJob | null>(null);
   const [contactJob, setContactJob] = useState<JobberJob | null>(null);
   // When admin taps "View on Map" inside the Crew tab we jump to the Map tab
@@ -137,28 +136,13 @@ export default function PlatformSchedule() {
     [weekRange.start],
   );
 
-  // Google Maps key for route view
-  const { data: mapsKey, error: mapsKeyError } = useQuery({
-    queryKey: ["google-maps-key"],
-    queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke("maps-config");
-      if (error) throw error;
-      if (!data?.apiKey) {
-        throw new Error(data?.error || "Maps API key unavailable");
-      }
-      return data.apiKey as string;
-    },
-    enabled: scheduleTab === "map",
-    staleTime: Infinity,
-    retry: 2,
-  });
-
+  const { apiKey: mapsKey, error: mapsKeyError } = useGoogleMapsKey(scheduleTab === "map", 2);
   const {
-    data: jobberJobsRaw,
-    isPending: loading,
+    data: jobberJobs = [],
+    isPending: isLoading,
+    isFetching,
     refetch: refetchJobs,
   } = useQuery(scheduleWeekQuery(selectedBusinessId, weekRange));
-  const jobberJobs: JobberJob[] = jobberJobsRaw ?? [];
 
   // Per-day counts for the week strip indicators.
   const weekDayCounts = useMemo(() => {
@@ -171,46 +155,17 @@ export default function PlatformSchedule() {
     return counts;
   }, [jobberJobs]);
 
-  const { data: lastSyncTime, refetch: refetchSync } = useQuery({
-    queryKey: ["schedule-last-sync"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("sync_logs")
-        .select("completed_at")
-        .eq("status", "success")
-        .in("sync_type", ["full", "jobs", "visits"])
-        .order("started_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      return data?.completed_at ?? null;
-    },
-  });
-
-  const activeJobs = jobberJobs;
-  const isLoading = loading;
-
-  const handleSync = async () => {
-    setSyncing(true);
-    try {
-      const { error } = await supabase.functions.invoke("jobber-sync", {
-        body: { businessId: selectedBusinessId },
-      });
-      if (error) throw error;
-      toast.success("Jobber sync complete");
-      await Promise.all([refetchJobs(), refetchSync()]);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Sync failed";
-      toast.error(message);
-    }
-    setSyncing(false);
+  const refreshSchedule = async () => {
+    const result = await refetchJobs({ cancelRefetch: false });
+    if (result.isError) toast.error("Could not refresh the schedule.");
   };
 
   const scheduledJobs = useMemo(() => {
-    return activeJobs.filter((job) => {
+    return jobberJobs.filter((job) => {
       if (!job.scheduled_start) return false;
       return isWithinInterval(new Date(job.scheduled_start), { start: selectedRange.start, end: selectedRange.end });
     });
-  }, [activeJobs, selectedRange]);
+  }, [jobberJobs, selectedRange]);
 
   const groupedJobs = useMemo(() => {
     const groups: Record<string, JobberJob[]> = {};
@@ -223,9 +178,6 @@ export default function PlatformSchedule() {
   }, [scheduledJobs]);
 
   const selectedBiz = businesses.find((b) => b.id === selectedBusinessId);
-  const scheduleSourceLabel = lastSyncTime
-    ? "Using platform + imported schedule data"
-    : "Using platform + historical schedule data";
 
   const renderJobCard = (job: JobberJob, isCombined: boolean) => {
     const statusKey = getStatusKey(job);
@@ -283,7 +235,7 @@ export default function PlatformSchedule() {
 
           {/* Job title */}
           <p className="font-display text-[20px] leading-snug font-extrabold text-foreground mb-2 break-words">
-            {job.title || job.client_name || "Jobber Job"}
+            {job.title || job.client_name || "Job"}
           </p>
 
           {/* Detail rows */}
@@ -355,12 +307,12 @@ export default function PlatformSchedule() {
               {selectedBiz && <InlineBadge shortcode={selectedBiz.shortcode} color={selectedBiz.default_business_color} />}
             </div>
             <p className="font-body text-xs text-muted-foreground">
-              {scheduledJobs.length} jobs · {scheduleSourceLabel}
+              {scheduledJobs.length} {scheduledJobs.length === 1 ? "job" : "jobs"}
             </p>
           </div>
-          <Button size="sm" variant="outline" className="font-body text-xs gap-1.5" disabled={syncing} onClick={handleSync}>
-            <RefreshCw className={cn("w-3.5 h-3.5", syncing && "animate-spin")} />
-            {syncing ? "Syncing…" : "Sync Now"}
+          <Button size="sm" variant="outline" className="font-body text-xs gap-1.5" disabled={!selectedBusinessId || isFetching} onClick={refreshSchedule} aria-label="Refresh schedule">
+            <RefreshCw className={cn("w-3.5 h-3.5", isFetching && "animate-spin")} />
+            {isFetching ? "Refreshing…" : "Refresh"}
           </Button>
         </div>
 
@@ -383,7 +335,7 @@ export default function PlatformSchedule() {
           ))}
         </div>
 
-        {/* Week strip — Jobber-style tap-any-day navigation */}
+        {/* Week strip — tap-any-day navigation */}
         <div className="bg-card border border-border rounded-2xl p-2">
           <div className="flex items-center gap-1">
             <button
@@ -504,7 +456,7 @@ export default function PlatformSchedule() {
           </Suspense>
         ) : (
           <>
-            {/* Date nav — Jobber-style */}
+            {/* Date navigation */}
             <div className="flex items-center justify-between bg-card border border-border rounded-2xl p-2.5 gap-2">
               <button
                 onClick={() => setSelectedDate((d) => subDays(d, scheduleTab === "list" ? 7 : 1))}
@@ -1103,8 +1055,9 @@ function JobDetail({
             )}
           />
           <DetailRow label="Business" value={bizStyle.label} />
-          <DetailRow label="Source" value="Jobber sync" />
-          <DetailRow label="Jobber ID" value={job.id} mono />
+          <DetailRow label="Source" value={job.source === "platform" ? "Platform" : "Imported from Jobber"} />
+          <DetailRow label="Record ID" value={job.id} mono />
+          {job.jobber_id && job.jobber_id !== job.id && <DetailRow label="Jobber ID" value={job.jobber_id} mono />}
           {total > 0 && (
             <DetailRow label="Total" value={`$${total.toFixed(2)}`} />
           )}
@@ -1487,7 +1440,7 @@ function RescheduleSheet({
         <div className="space-y-1">
           <h3 className="font-display text-[20px] font-extrabold text-foreground">Reschedule visit</h3>
           <p className="font-body text-[13px] text-muted-foreground">
-            Updates the scheduled time on this Jobber visit.
+            Updates the scheduled time for this visit.
           </p>
         </div>
         <div className="space-y-3">
@@ -1762,8 +1715,7 @@ function DeleteJobDialog({
         <AlertDialogHeader>
           <AlertDialogTitle className="font-display text-foreground">Delete this visit?</AlertDialogTitle>
           <AlertDialogDescription className="font-body text-muted-foreground">
-            This permanently removes "{jobLabel}" from your schedule. The next Jobber sync will re-add it
-            if it still exists in Jobber.
+            This permanently removes "{jobLabel}" from your schedule. This action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -13,29 +13,33 @@ export type SessionRoute = {
 /**
  * Fetches the full GPS trail for every clock_session on the given day for the
  * given business. Used by the Schedule → Map tab to draw route polylines per
- * crew. Updates every 20s while the tab is open.
+ * crew. Only poll while trails are shown. Live pins use useCrewToday separately.
  */
-export function useCrewRoutes(businessId: string | null, date: Date) {
+export function useCrewRoutes(businessId: string | null, date: Date, showTrails: boolean) {
   const dateKey = format(date, "yyyy-MM-dd");
   return useQuery<SessionRoute[]>({
     queryKey: ["crew-routes", businessId, dateKey],
-    enabled: !!businessId,
+    enabled: !!businessId && showTrails,
+    staleTime: 0, // Refresh immediately when trails are switched back on.
+    placeholderData: undefined, // Never reuse another day or business's trail.
     refetchInterval: 20_000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { data: sessions, error } = await supabase
         .from("platform_clock_sessions")
         .select("id, employee_user_id, clock_out_at")
         .eq("business_id", businessId)
-        .eq("schedule_date", dateKey);
+        .eq("schedule_date", dateKey)
+        .abortSignal(signal);
       if (error) throw error;
       const sessionIds = (sessions ?? []).map((s) => s.id);
-      if (sessionIds.length === 0) return [];
+      if (sessionIds.length === 0 || signal.aborted) return [];
       const { data: pts, error: gErr } = await supabase
         .from("platform_gps_points")
         .select("clock_session_id, lat, lng, captured_at")
         .in("clock_session_id", sessionIds)
         .order("captured_at", { ascending: true })
-        .limit(5000);
+        .limit(5000)
+        .abortSignal(signal);
       if (gErr) throw gErr;
       const grouped = new Map<string, GpsPoint[]>();
       for (const p of (pts ?? []) as Array<{ clock_session_id: string; lat: number; lng: number; captured_at: string }>) {

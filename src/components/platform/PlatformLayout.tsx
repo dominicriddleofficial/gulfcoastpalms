@@ -273,39 +273,6 @@ export default function PlatformLayout({ children }: Props) {
   );
   const pageTitle = location.pathname === "/platform/arborist-quotes" ? "Arborist Quotes" : currentPage?.label || "Platform";
 
-  // Check once per user and workspace during rapid tab changes. A failed
-  // check is never cached. The actual sync still uses the 30-minute threshold.
-  useEffect(() => {
-    const businessId = auth.selectedBusinessId;
-    if (auth.loading || auth.offlineMode || !auth.userId || !businessId) return;
-    void queryClient.fetchQuery({
-      queryKey: ["jobber-auto-sync-check", auth.userId, businessId],
-      staleTime: 60_000,
-      retry: false,
-      queryFn: async ({ signal }) => {
-        const { data: connection, error } = await supabase.functions.invoke(
-          `jobber-oauth?action=status&business_id=${encodeURIComponent(businessId)}`,
-        );
-        if (error) throw error;
-        if (!connection?.connected || signal.aborted) return false;
-        const { data: lastSync, error: syncError } = await supabase.from("sync_logs")
-          .select("completed_at")
-          .eq("status", "success")
-          .order("started_at", { ascending: false })
-          .limit(1);
-        if (syncError) throw syncError;
-        const completedAt = lastSync?.[0]?.completed_at;
-        if (!signal.aborted && (!completedAt || Date.parse(completedAt) < Date.now() - 30 * 60_000)) {
-          const { error } = await supabase.functions.invoke("jobber-sync", { body: { businessId } });
-          if (error) throw error;
-        }
-        return true;
-      },
-    }).catch(err => {
-      if (import.meta.env.DEV) console.error("[AutoSync] Check failed:", err);
-    });
-  }, [auth.loading, auth.offlineMode, auth.selectedBusinessId, auth.userId, queryClient]);
-
   const workspaceTheme = getWorkspaceThemeFromBusiness(selectedBiz);
 
   return (

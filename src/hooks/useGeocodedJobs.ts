@@ -2,77 +2,74 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 export type GeocodedAddress = { lat: number; lng: number };
+type GeocodeResponse = { results?: Record<string, Partial<GeocodedAddress> & { status: string }> };
 
-/**
- * Resolves a list of addresses to coordinates.
- * 1. Reads cached successes from `geocode_cache`.
- * 2. Calls the `geocode` edge function for any missing addresses (which itself caches).
- */
+/** Resolve cached addresses first, then request missing coordinates in batches of 25. */
 export function useGeocodedAddresses(addresses: string[]) {
   const [coords, setCoords] = useState<Record<string, GeocodedAddress>>({});
   const [loading, setLoading] = useState(false);
 
-  // Stable signature to drive effect
-  const key = [...new Set(addresses.filter(Boolean))].sort().join("|");
+  // Reordering jobs or repeating an address should not trigger more requests.
+  const key = JSON.stringify([...new Set(addresses.filter(Boolean))].sort());
 
   useEffect(() => {
-    let cancelled = false;
-    const unique = [...new Set(addresses.filter(Boolean))];
-    if (unique.length === 0) {
+    const unique: string[] = JSON.parse(key);
+    if (!unique.length) {
       setCoords({});
+      setLoading(false);
       return;
     }
 
-    (async () => {
-      setLoading(true);
-      const next: Record<string, GeocodedAddress> = {};
+    const controller = new AbortController();
+    const { signal } = controller;
+    const next: Record<string, GeocodedAddress> = Object.create(null);
+    setLoading(true);
 
-      // 1. Read cache first
+    async function resolveAddresses() {
       const { data: cached } = await supabase
         .from("geocode_cache")
-        .select("address, lat, lng, status")
+        .select("address, lat, lng")
         .in("address", unique)
-        .eq("status", "success");
+        .eq("status", "success")
+        .abortSignal(signal);
+      if (signal.aborted) return;
 
-      const cachedAddresses = new Set<string>();
-      (cached ?? []).forEach((row: any) => {
+      for (const row of cached ?? []) {
         if (row.lat != null && row.lng != null) {
           next[row.address] = { lat: Number(row.lat), lng: Number(row.lng) };
-          cachedAddresses.add(row.address);
+        }
+      }
+
+      const missing = unique.filter((address) => !next[address]);
+      for (let i = 0; i < missing.length && !signal.aborted; i += 25) {
+        try {
+          const { data } = await supabase.functions.invoke<GeocodeResponse>("geocode", {
+            body: { addresses: missing.slice(i, i + 25) },
+            signal,
+          });
+          if (signal.aborted) return;
+          for (const [address, result] of Object.entries(data?.results ?? {})) {
+            if (result?.status === "success" && result.lat != null && result.lng != null) {
+              next[address] = { lat: Number(result.lat), lng: Number(result.lng) };
+            }
+          }
+        } catch (error) {
+          if (!signal.aborted) console.error("[useGeocodedAddresses] geocode failed", error);
+        }
+      }
+    }
+
+    resolveAddresses()
+      .catch((error) => {
+        if (!signal.aborted) console.error("[useGeocodedAddresses] cache read failed", error);
+      })
+      .finally(() => {
+        if (!signal.aborted) {
+          setCoords(next);
+          setLoading(false);
         }
       });
-
-      const missing = unique.filter((a) => !cachedAddresses.has(a));
-
-      // 2. Geocode missing via edge function (batches of 25)
-      if (missing.length > 0) {
-        for (let i = 0; i < missing.length; i += 25) {
-          const batch = missing.slice(i, i + 25);
-          try {
-            const { data } = await supabase.functions.invoke("geocode", { body: { addresses: batch } });
-            if (data?.results) {
-              Object.entries(data.results).forEach(([addr, r]: [string, any]) => {
-                if (r?.status === "success" && r.lat != null && r.lng != null) {
-                  next[addr] = { lat: Number(r.lat), lng: Number(r.lng) };
-                }
-              });
-            }
-          } catch (e) {
-            console.error("[useGeocodedAddresses] geocode failed", e);
-          }
-        }
-      }
-
-      if (!cancelled) {
-        setCoords(next);
-        setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => controller.abort();
   }, [key]);
 
   return { coords, loading };

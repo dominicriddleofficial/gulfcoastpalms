@@ -80,6 +80,7 @@ function HealthTab() {
       const { data, error } = await supabase
         .from("system_health_checks")
         .select("check_name, status, last_ok_at, last_failure_at, message, updated_at")
+        .neq("check_name", "jobber_sync")
         .order("check_name");
       if (error) throw error;
       return (data || []) as HealthRow[];
